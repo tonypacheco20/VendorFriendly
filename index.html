@@ -409,6 +409,79 @@ textarea { min-height: 88px; resize: vertical; }
   .dock { max-width: 860px; margin: 0 auto; left: 50%; right: auto; transform: translateX(-50%); border-radius: 16px 16px 0 0; }
 }
 
+/* ---------- Card scanner ---------- */
+.tag {
+  display: inline-block; font-size: 0.72rem; font-weight: 700; line-height: 1;
+  padding: 4px 8px; border-radius: 999px; margin: 2px 4px 0 0;
+  background: var(--red-soft); color: var(--red-deep);
+  border: 1px solid var(--line);
+}
+.tag.tag-alt { background: var(--orange-soft); color: var(--ink); }
+.item .tags { margin-top: 4px; white-space: normal; }
+
+.scan-screen {
+  position: fixed; inset: 0; z-index: 70;
+  background: var(--paper); color: var(--ink);
+  display: flex; flex-direction: column;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.scan-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 14px; border-bottom: 3px solid var(--red);
+  position: sticky; top: 0; background: var(--paper); z-index: 2;
+}
+.scan-head h2 { margin: 0; font-size: 1.15rem; }
+.scan-cam {
+  position: relative; flex: 1 1 auto; min-height: 320px;
+  background: #0b0a0c; overflow: hidden;
+}
+.scan-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan-guide {
+  position: absolute; border-radius: 14px;
+  border: 3px solid var(--orange);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+.scan-guide::after {
+  content: ""; position: absolute; left: 4%; right: 4%; bottom: 3%; height: 7%;
+  border: 2px dashed rgba(255, 255, 255, 0.7); border-radius: 6px;
+}
+.scan-tip {
+  position: absolute; left: 12px; right: 12px; bottom: 8px; margin: 0; text-align: center;
+  color: #fff; font-size: 0.85rem; font-weight: 650; text-shadow: 0 1px 3px #000;
+}
+.scan-cam-off { display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--surface-2); min-height: 200px; }
+.scan-msg {
+  background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--orange);
+  border-radius: 12px; padding: 12px 14px; margin: 12px 0; font-weight: 500;
+}
+.scan-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 14px 4px; }
+.scan-actions .btn { flex: 1 1 140px; justify-content: center; text-align: center; }
+.scan-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.scan-foot { padding: 0 14px 8px; margin: 4px 0; }
+.scan-work { padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.scan-preview { max-height: 38vh; max-width: 70%; border-radius: 10px; box-shadow: var(--shadow); object-fit: contain; background: var(--surface-2); }
+.scan-preview.sm { height: 96px; width: auto; max-width: 30%; flex: 0 0 auto; }
+.scan-status { font-weight: 650; margin: 0; }
+.scan-bar { width: min(320px, 90%); height: 8px; border-radius: 8px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--line); }
+.scan-bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--orange)); transition: width 0.25s; }
+.scan-body { padding: 12px 14px 24px; }
+.scan-read { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.scan-fix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 4px; }
+.scan-fix .btn { grid-column: 1 / -1; }
+.scan-h3 { margin: 14px 0 8px; font-size: 1rem; }
+.scan-cands { gap: 8px; }
+.scan-cand { width: 100%; text-align: left; cursor: pointer; font: inherit; min-height: 72px; }
+.scan-cand .thumb { width: 52px; height: 72px; }
+.scan-cand p { white-space: normal; }
+.scan-tag { color: var(--ok) !important; font-weight: 700; font-size: 0.75rem !important; }
+.scan-lang-note { margin-top: 12px; }
+.scan-lang-note .chip-row { margin-top: 10px; }
+.scan-picked { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 12px; }
+.scan-big { width: 38%; max-width: 150px; border-radius: 10px; box-shadow: var(--shadow); background: var(--surface-2); }
+.scan-body .lbl { font-size: 0.8rem; font-weight: 650; color: var(--muted); margin: 14px 0 6px; }
+
   </style>
   <script>
   (function () {
@@ -441,6 +514,12 @@ textarea { min-height: 88px; resize: vertical; }
   <div id="overlay"></div>
   <script>
 (() => {
+  var __defProp = Object.defineProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+
   // js/ledger.js
   var TZ = "America/Chicago";
   var CURRENCY = "USD";
@@ -911,6 +990,7 @@ textarea { min-height: 88px; resize: vertical; }
   // js/db.js
   var DB_NAME = "vendorfriendly";
   var DB_VERSION = 1;
+  var SCHEMA_VERSION = 2;
   var LS_KEY = "vendorfriendly-data-v1";
   function nowIso() {
     return (/* @__PURE__ */ new Date()).toISOString();
@@ -922,6 +1002,18 @@ textarea { min-height: 88px; resize: vertical; }
   function emptyData() {
     return { shows: [], entries: [], inventory: [], settings: defaultSettings() };
   }
+  var INVENTORY_DEFAULTS = {
+    variant: "",
+    language: "English",
+    apiId: "",
+    tcgplayerUrl: "",
+    tcgplayerMarketCents: 0,
+    tcgplayerPriceKey: ""
+  };
+  function normalizeLine(l) {
+    if (!l || typeof l !== "object") return l;
+    return { ...l, variant: l.variant || "", language: String(l.language || "").trim() || "English" };
+  }
   function normalize(data) {
     const d = data || emptyData();
     d.shows = (Array.isArray(d.shows) ? d.shows : []).map((s) => {
@@ -931,8 +1023,20 @@ textarea { min-height: 88px; resize: vertical; }
       return { ...s, dateStart, dateEnd, date: dateStart };
     });
     d.entries = Array.isArray(d.entries) ? d.entries : [];
-    d.inventory = Array.isArray(d.inventory) ? d.inventory : [];
+    d.inventory = (Array.isArray(d.inventory) ? d.inventory : []).map((i) => ({
+      ...INVENTORY_DEFAULTS,
+      ...i,
+      variant: i.variant || "",
+      language: String(i.language || "").trim() || "English"
+    }));
+    d.entries = d.entries.map((e) => {
+      if (!e || !["sale", "buy", "trade"].includes(e.type)) return e;
+      const out = { ...e };
+      for (const k of ["lines", "given", "received"]) if (Array.isArray(e[k])) out[k] = e[k].map(normalizeLine);
+      return out;
+    });
     d.settings = { ...defaultSettings(), ...d.settings || {} };
+    d.schema = SCHEMA_VERSION;
     return d;
   }
   function applyStockDelta(data, lines, direction, now) {
@@ -947,7 +1051,7 @@ textarea { min-height: 88px; resize: vertical; }
     }
   }
   function sameLot(item, line) {
-    return (item.cardName || "") === (line.cardName || "") && (item.cardNumber || "") === (line.cardNumber || "") && (item.set || "") === (line.set || "") && (item.rarity || "") === (line.rarity || "") && (item.condition || "NM") === (line.condition || "NM") && (Number(item.costCents) || 0) === (Number(line.costCents) || Number(line.priceCents) || 0);
+    return (item.cardName || "") === (line.cardName || "") && (item.cardNumber || "") === (line.cardNumber || "") && (item.set || "") === (line.set || "") && (item.rarity || "") === (line.rarity || "") && (item.variant || "") === (line.variant || "") && (item.language || "English") === (line.language || "English") && (item.condition || "NM") === (line.condition || "NM") && (Number(item.costCents) || 0) === (Number(line.costCents) || Number(line.priceCents) || 0);
   }
   function addLinesToInventory(data, lines, now) {
     const created = [];
@@ -969,6 +1073,12 @@ textarea { min-height: 88px; resize: vertical; }
           cardNumber: line.cardNumber || "",
           set: line.set || "",
           rarity: line.rarity || "",
+          variant: line.variant || "",
+          language: line.language || "English",
+          apiId: line.apiId || "",
+          tcgplayerUrl: line.tcgplayerUrl || "",
+          tcgplayerMarketCents: Number(line.tcgplayerMarketCents) || 0,
+          tcgplayerPriceKey: line.tcgplayerPriceKey || "",
           condition: line.condition || "NM",
           qty,
           costCents,
@@ -1252,6 +1362,12 @@ textarea { min-height: 88px; resize: vertical; }
     data.entries = data.entries.filter((x) => x.id !== id && x.source !== feeSource);
     await saveData(data);
   }
+  async function addInventoryLines(lines) {
+    const data = await loadData();
+    const created = addLinesToInventory(data, lines, nowIso());
+    await saveData(data);
+    return created;
+  }
   async function putInventoryItem(item) {
     const data = await loadData();
     const now = nowIso();
@@ -1266,7 +1382,9 @@ textarea { min-height: 88px; resize: vertical; }
       listPriceCents: 0,
       imageUrl: "",
       notes: "",
+      ...INVENTORY_DEFAULTS,
       ...item,
+      language: String(item.language || "").trim() || "English",
       id: item.id || uid(),
       updatedAt: now,
       createdAt: item.createdAt || now
@@ -1353,7 +1471,9 @@ textarea { min-height: 88px; resize: vertical; }
         listPriceCents: 0,
         imageUrl: "",
         notes: "",
+        ...INVENTORY_DEFAULTS,
         ...rest,
+        language: String(rest.language || "").trim() || "English",
         id,
         createdAt: item.createdAt || nowIso(),
         updatedAt: nowIso()
@@ -1367,9 +1487,291 @@ textarea { min-height: 88px; resize: vertical; }
     return data;
   }
 
+  // js/scanparse.js
+  var KNOWN_PREFIXES = [
+    "SWSH",
+    "HGSS",
+    "SVP",
+    "SMP",
+    "XYP",
+    "BWP",
+    "DPP",
+    "PROMO",
+    "TG",
+    "GG",
+    "SV",
+    "SM",
+    "XY",
+    "BW",
+    "DP",
+    "NP",
+    "RC",
+    "SH",
+    "H",
+    "PR",
+    "LP",
+    "P"
+  ];
+  var DIGITISH = "0-9OoDQIl|!SsBZz";
+  var DIGIT_FIX = { O: "0", o: "0", D: "0", Q: "0", I: "1", l: "1", "|": "1", "!": "1", S: "5", s: "5", B: "8", Z: "2", z: "2" };
+  function fixDigits(s) {
+    return String(s || "").replace(/[OoDQIl|!SsBZz]/g, (c) => DIGIT_FIX[c] || c);
+  }
+  function isDigitish(s) {
+    return new RegExp("^[" + DIGITISH + "]+$").test(s);
+  }
+  function splitNumberToken(raw) {
+    const tok = String(raw || "").replace(/[^0-9A-Za-z|!]/g, "");
+    if (!tok) return null;
+    const up = tok.toUpperCase();
+    for (const p of KNOWN_PREFIXES) {
+      if (up.length > p.length && up.startsWith(p)) {
+        const rest = tok.slice(p.length);
+        if (isDigitish(rest) && /[0-9]/.test(fixDigits(rest))) {
+          return { prefix: p, digits: fixDigits(rest) };
+        }
+      }
+    }
+    if (isDigitish(tok)) return { prefix: "", digits: fixDigits(tok) };
+    const m = tok.match(/^([A-Za-z]{1,4}?)([0-9OoIl|]{1,4})$/);
+    if (m && /^[A-Z]+$/.test(m[1].toUpperCase()) && !isDigitish(m[1])) return { prefix: m[1].toUpperCase(), digits: fixDigits(m[2]) };
+    return null;
+  }
+  function stripLeadingZeros(d) {
+    const t = String(d).replace(/^0+(?=\d)/, "");
+    return t || "0";
+  }
+  function apiNumber(prefix, digits) {
+    if (prefix) return prefix + digits.replace(/^0+(?=\d{3,})/, "");
+    return stripLeadingZeros(digits);
+  }
+  function parseNumbers(text) {
+    const src = String(text || "").replace(/[\u2044\u2215\uFF0F\\]/g, "/").replace(/[\u2013\u2014]/g, "-");
+    const out = [];
+    const seen = /* @__PURE__ */ new Set();
+    const push = (h) => {
+      const key = [h.number, h.total || "", h.kind].join("|");
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(h);
+    };
+    const frac = /([A-Za-z]{0,4}[0-9OoDQIl|!SsBZz]{1,4})\s*\/\s*([A-Za-z]{0,4}[0-9OoDQIl|!SsBZz]{1,4})/g;
+    let m;
+    while (m = frac.exec(src)) {
+      const a = splitNumberToken(m[1]);
+      const b = splitNumberToken(m[2]);
+      if (!a || !b) continue;
+      const num2 = Number(a.digits);
+      const tot = Number(b.digits);
+      if (!(num2 >= 0) || !(tot >= 1)) continue;
+      if (!a.prefix && !/[0-9]/.test(m[1])) continue;
+      if (!b.prefix && !/[0-9]/.test(m[2])) continue;
+      const baseOk = !(num2 > tot + 150 || tot < 8 && num2 > tot);
+      if (a.digits.length > 4 || b.digits.length > 4) continue;
+      const plausible = (b.prefix ? tot >= 2 : tot >= 8 && tot <= 400) ? 1 : 0.4;
+      const base = {
+        prefix: a.prefix,
+        kind: "fraction"
+      };
+      if (baseOk) {
+        push({
+          ...base,
+          number: apiNumber(a.prefix, a.digits),
+          total: String(tot),
+          printed: m[0].replace(/\s+/g, ""),
+          score: 3 * plausible + (/[0-9]{2,}/.test(m[1]) ? 0.3 : 0)
+        });
+      }
+      const numVars = [a.digits];
+      if (!a.prefix && a.digits.length === 4) numVars.push(a.digits.slice(1), a.digits.slice(0, 3));
+      if (!a.prefix && a.digits.length >= 2 && a.digits.length <= 3 && /[17]$/.test(a.digits)) numVars.push(a.digits.slice(0, -1));
+      const totVars = [b.digits];
+      if (!b.prefix && b.digits.length === 4) totVars.push(b.digits.slice(0, 3), b.digits.slice(1));
+      for (const nd of numVars) {
+        for (const td of totVars) {
+          if (nd === a.digits && td === b.digits) continue;
+          const t3 = Number(td);
+          if (Number(nd) > t3 + 150) continue;
+          if (!b.prefix && !(t3 >= 8 && t3 <= 400)) continue;
+          push({
+            ...base,
+            number: apiNumber(a.prefix, nd),
+            total: String(t3),
+            printed: (a.prefix + nd + "/" + b.prefix + td).replace(/\s+/g, ""),
+            score: 2.6
+          });
+        }
+      }
+    }
+    const gal = /(?<![A-Za-z])[A-Z1I]G\s?([0-9OI]{1,2})\s*\/\s*[A-Z1I]?G?\s?([0-9OI]{2})(?![0-9])/g;
+    while (m = gal.exec(src)) {
+      if (out.some((h) => h.kind === "fraction" && (h.prefix === "TG" || h.prefix === "GG"))) break;
+      const dn = fixDigits(m[1]).padStart(2, "0");
+      const dt = fixDigits(m[2]);
+      for (const p of ["TG", "GG"]) {
+        push({ number: p + dn, total: String(Number(dt)), prefix: p, printed: p + dn + "/" + p + dt + "?", kind: "fraction", score: 2.7 });
+      }
+    }
+    const promo = /\b(SWSH|SVP|SMP|XYP|BWP|HGSS|SM|XY|BW|DP|NP|PR)\s*(?:EN\s*)?[- ]?\s*([0-9OoIl|SB]{1,3}\d?)\b/gi;
+    while (m = promo.exec(src)) {
+      const prefix = m[1].toUpperCase();
+      const digits = fixDigits(m[2]);
+      if (!/^\d{1,4}$/.test(digits)) continue;
+      if (!/[0-9]/.test(m[2]) && digits.length < 2) continue;
+      const printed = prefix + digits;
+      push({ number: apiNumber(prefix, digits), total: "", prefix, printed, kind: "promo", score: 2 });
+    }
+    if (!out.some((h) => h.kind === "fraction")) {
+      for (const run of digitRuns(src, 5, 9)) {
+        for (const tl of [3, 2]) {
+          if (run.length < tl + 2) continue;
+          const sepAt = run.length - tl - 1;
+          const sep = run[sepAt];
+          if (sep !== "1" && sep !== "7") continue;
+          const numPart = run.slice(Math.max(0, sepAt - 3), sepAt);
+          const totPart = run.slice(sepAt + 1);
+          const n = Number(numPart);
+          const t = Number(totPart);
+          if (!numPart || !(t >= 20 && t <= 400) || !(n >= 1 && n <= t + 120)) continue;
+          push({ number: stripLeadingZeros(numPart), total: String(t), prefix: "", printed: numPart + "/" + totPart + "?", kind: "loose", score: 0.6 });
+        }
+      }
+    }
+    out.sort((x, y) => y.score - x.score);
+    return out;
+  }
+  function digitRuns(text, min = 1, max = 6) {
+    const runs = [];
+    const re = /[0-9OoIl|SB]{1,12}/g;
+    let m;
+    const t = String(text || "");
+    while (m = re.exec(t)) {
+      const raw = m[0];
+      if (!/[0-9]/.test(raw)) continue;
+      const d = fixDigits(raw);
+      if (d.length >= min && d.length <= max) runs.push(d);
+    }
+    return runs;
+  }
+  var STAGE_WORDS = /^(basic|stage|stagel|stage1|stage2|1|2|pokemon|pok[eé]mon|trainer|item|supporter|stadium|tool|energy|special|evolves?|from|put|on|the|restored|mega|break|level|up|lv|hp|ability|ancient|future|tera)$/i;
+  var SUFFIXES = /* @__PURE__ */ new Set(["ex", "gx", "v", "vmax", "vstar", "vunion", "break", "prime", "star", "lv.x", "tag", "team"]);
+  function parseName(text) {
+    const lines = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    let best = { name: "", words: [], line: "", score: 0 };
+    for (const rawLine of lines) {
+      if (/^(ability|when |once |you may|this )/i.test(rawLine)) continue;
+      if (/\bevolves\b|\bput\b.*\bon\b|\bprize\b|\bdiscard\b/i.test(rawLine)) continue;
+      let line = rawLine.replace(/[|_~=<>{}\[\]\\\/@#$%^*+"“”`´]/g, " ").replace(/\b\d{1,3}\s*H\s?P\b/gi, " ").replace(/\bH\s?P\s*\d{1,3}\b/gi, " ").replace(/\b(basic|stage\s*[12l]|restored|mega|break)\b/gi, " ").replace(/\b(pok[eé]mon|pokémon)\b/gi, " ").replace(/\s+/g, " ").trim();
+      if (!line) continue;
+      const words = line.split(" ").map(cleanNameWord).filter(Boolean);
+      const kept = [];
+      for (const w of words) {
+        const lower = w.toLowerCase();
+        if (SUFFIXES.has(lower) || /[A-Za-z]{2,}/.test(w)) kept.push(w);
+        else if (/^[Vv]$/.test(w)) kept.push("V");
+      }
+      while (kept.length > 1 && kept[0].length <= 2 && !SUFFIXES.has(kept[0].toLowerCase())) kept.shift();
+      while (kept.length > 1 && kept[kept.length - 1].length <= 1 && !SUFFIXES.has(kept[kept.length - 1].toLowerCase())) kept.pop();
+      if (!kept.length) continue;
+      const joined = kept.join(" ");
+      const letters = (joined.match(/[A-Za-z]/g) || []).length;
+      if (letters < 3) continue;
+      const alphaRatio = letters / Math.max(1, joined.replace(/\s/g, "").length);
+      const score = letters * alphaRatio - (STAGE_WORDS.test(kept[0]) && kept.length === 1 ? 5 : 0);
+      if (score > best.score) best = { name: joined, words: kept, line: rawLine, score };
+    }
+    return { name: best.name, words: best.words, line: best.line };
+  }
+  function cleanNameWord(w) {
+    let s = String(w || "").replace(/^[^A-Za-z0-9\u00C0-\u017F]+|[^A-Za-z0-9\u00C0-\u017F.'!?:-]+$/g, "");
+    if (!s) return "";
+    s = s.replace(/(?<=[A-Za-z\u00C0-\u017F])0(?=[A-Za-z\u00C0-\u017F])/g, "o").replace(/(?<=[a-z])1(?=[a-z])/g, "l").replace(/(?<=[a-z])5(?=[a-z])/g, "s");
+    s = s.replace(/^0(?=[A-Za-z]{2,})/, "O");
+    if (/^\d+$/.test(s)) return "";
+    return s;
+  }
+  function nameSimilarity(a, b) {
+    const x = normName(a);
+    const y = normName(b);
+    if (!x || !y) return 0;
+    if (x === y) return 1;
+    const d = levenshtein(x, y);
+    let sim = 1 - d / Math.max(x.length, y.length);
+    const bx = baseName(a);
+    const by = baseName(b);
+    if (bx && by) {
+      const d2 = levenshtein(bx, by);
+      sim = Math.max(sim, 0.92 * (1 - d2 / Math.max(bx.length, by.length)));
+    }
+    return Math.max(0, sim);
+  }
+  function normName(s) {
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+  }
+  function baseName(s) {
+    return normName(s).split(" ").filter((w) => !SUFFIXES.has(w)).join(" ");
+  }
+  function levenshtein(a, b) {
+    const m = a.length;
+    const n = b.length;
+    if (!m) return n;
+    if (!n) return m;
+    let prev = Array.from({ length: n + 1 }, (_, i) => i);
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      for (let j = 1; j <= n; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[n];
+  }
+  function nameSearchTokens(name) {
+    return normName(name).split(" ").filter((w) => w.length >= 3 && !SUFFIXES.has(w)).sort((a, b) => b.length - a.length);
+  }
+  function detectEdition(text) {
+    const t = String(text || "");
+    if (/\b1\s*st\s*[.,]?\s*ed[il1]t[il1]on\b/i.test(t) || /\bed[il1]t[il1]on\s*[1l|I]\b/i.test(t) || /\b[1l|I]\s*st\b[\s\S]{0,12}\bed[il1]t[il1]on\b/i.test(t) || /\bfirst\s+edition\b/i.test(t)) {
+      return "strong";
+    }
+    if (/\bed[il1]t[il1]on\b/i.test(t) || /\bEDIT[I1]ON\b/.test(t) || /\bEDIT\b\s*[1l]ON/i.test(t)) return "weak";
+    if (/(^|\s)1st(\s|$)/i.test(t)) return "weak";
+    return "none";
+  }
+  function detectScript(text) {
+    const t = String(text || "");
+    const count = (re) => (t.match(re) || []).length;
+    const kana = count(/[\u3040-\u30FF]/g);
+    const han = count(/[\u4E00-\u9FFF]/g);
+    const hangul = count(/[\uAC00-\uD7AF\u1100-\u11FF]/g);
+    const latin = count(/[A-Za-z]/g);
+    const total = kana + han + hangul + latin;
+    if (!total) return { script: "unknown", share: 0 };
+    const nonLatin = kana + han + hangul;
+    const share = nonLatin / total;
+    let script = "latin";
+    if (share > 0.4) script = kana > 0 ? "japanese" : hangul > han ? "korean" : "chinese";
+    return { script, share };
+  }
+  function looksNonEnglish({ nameText = "", nameConfidence = 100, wordCount = 0, topNameSim = 1, matched = true, script = "latin" } = {}) {
+    if (script && script !== "latin" && script !== "unknown") return true;
+    const readable = /[A-Za-z]{3,}/.test(nameText);
+    if (!readable && wordCount === 0) return true;
+    if (!matched) return nameConfidence < 60 || !readable;
+    return topNameSim < 0.35 && nameConfidence < 70;
+  }
+  var LANGUAGES = ["English", "Japanese", "Korean", "Chinese", "German", "French", "Italian", "Spanish", "Portuguese", "Other"];
+  function normalizeLanguage(s) {
+    const t = String(s || "").trim();
+    if (!t) return "English";
+    const hit = LANGUAGES.find((l) => l.toLowerCase() === t.toLowerCase());
+    return hit || t;
+  }
+
   // js/cards.js
   var API = "https://api.pokemontcg.io/v2/cards";
   var PAGE_SIZE = 8;
+  var SELECT = "id,name,number,rarity,set,images,tcgplayer";
   function tcgplayerSearchUrl(card) {
     const parts = [card?.cardName || card?.name, card?.set, card?.cardNumber || card?.number].map((s) => String(s || "").trim()).filter(Boolean);
     const q = encodeURIComponent(parts.join(" "));
@@ -1396,15 +1798,21 @@ textarea { min-height: 88px; resize: vertical; }
       rarity: apiCard.rarity || "",
       set: apiCard.set && apiCard.set.name || "",
       setId: apiCard.set && apiCard.set.id || "",
-      imageUrl: apiCard.images && apiCard.images.small || ""
+      imageUrl: apiCard.images && apiCard.images.small || "",
+      imageLarge: apiCard.images && apiCard.images.large || "",
+      printedTotal: apiCard.set && apiCard.set.printedTotal || 0,
+      series: apiCard.set && apiCard.set.series || "",
+      releaseDate: apiCard.set && apiCard.set.releaseDate || "",
+      tcgUrl: apiCard.tcgplayer && apiCard.tcgplayer.url || "",
+      tcgPrices: apiCard.tcgplayer && apiCard.tcgplayer.prices || null
     };
   }
   async function searchCards(raw, { signal, pageSize = PAGE_SIZE } = {}) {
     const query = buildCardQuery(raw);
     if (!query) return { cards: [], error: null, rateLimited: false, offline: false };
-    const url = API + "?q=" + encodeURIComponent(query) + "&pageSize=" + encodeURIComponent(String(pageSize)) + "&select=" + encodeURIComponent("id,name,number,rarity,set,images");
+    const url = API + "?q=" + encodeURIComponent(query) + "&pageSize=" + encodeURIComponent(String(pageSize)) + "&select=" + encodeURIComponent(SELECT);
     try {
-      const res = await fetch(url, { signal, headers: { Accept: "application/json" } });
+      const res = await fetchWithRetry(url, { signal });
       if (res.status === 429) {
         return {
           cards: [],
@@ -1434,6 +1842,147 @@ textarea { min-height: 88px; resize: vertical; }
         offline
       };
     }
+  }
+  var retry = { delayMs: 350 };
+  async function fetchWithRetry(url, { signal, tries = 4, timeoutMs = 9e3 } = {}) {
+    let last;
+    for (let i = 0; i < tries; i++) {
+      if (signal && signal.aborted) throw new DOMException("Aborted", "AbortError");
+      try {
+        const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : 0;
+        const onAbort = () => ctl && ctl.abort();
+        if (signal) signal.addEventListener("abort", onAbort, { once: true });
+        let res;
+        try {
+          res = await fetch(url, { signal: ctl ? ctl.signal : signal, headers: { Accept: "application/json" } });
+        } finally {
+          clearTimeout(timer);
+          if (signal) signal.removeEventListener("abort", onAbort);
+        }
+        last = res;
+        if (res.ok || res.status < 500 && res.status !== 429) return res;
+      } catch (err) {
+        if (signal && signal.aborted) throw err;
+        last = err;
+        if (i === tries - 1) throw err;
+      }
+      await new Promise((r) => setTimeout(r, retry.delayMs * (i + 1)));
+    }
+    if (last instanceof Error) throw last;
+    return last;
+  }
+  async function queryCards(q, { signal, pageSize = 12 } = {}) {
+    const url = API + "?q=" + encodeURIComponent(q) + "&pageSize=" + pageSize + "&select=" + encodeURIComponent(SELECT);
+    const res = await fetchWithRetry(url, { signal });
+    if (!res.ok) {
+      const e = new Error("catalog " + res.status);
+      e.status = res.status;
+      throw e;
+    }
+    const body = await res.json();
+    return (body.data || []).map(normalizeCard).filter(Boolean);
+  }
+  async function scanLookup(hints, { signal } = {}) {
+    const tried = [];
+    const deadline = Date.now() + 4e4;
+    const pool = /* @__PURE__ */ new Map();
+    let error = null;
+    const add = (cards, tag) => {
+      for (const c of cards) {
+        const prev = pool.get(c.apiId);
+        pool.set(c.apiId, { ...c, via: prev ? prev.via + "+" + tag : tag });
+      }
+    };
+    const run = async (q, tag, pageSize) => {
+      if (Date.now() > deadline) {
+        error = error || "The card catalog is slow right now.";
+        return;
+      }
+      tried.push(q);
+      try {
+        add(await queryCards(q, { signal, pageSize }), tag);
+      } catch (err) {
+        if (err && err.name === "AbortError") throw err;
+        error = err.status === 429 ? "The card catalog is busy. Try again in a moment." : "Could not reach the card catalog.";
+      }
+    };
+    const hyps = [];
+    if (hints.number) hyps.push({ number: hints.number, total: hints.total });
+    for (const a of hints.alts || []) hyps.push(a);
+    const nameTokens = nameSearchTokens(hints.name || "");
+    for (const h of hyps) {
+      const n = escapeLucene(h.number);
+      if (!n) continue;
+      if (h.total) {
+        await run('number:"' + n + '" set.printedTotal:' + Number(h.total), "num+total", 12);
+      } else {
+        const extra = nameTokens[0] ? ' name:"' + escapeLucene(nameTokens[0]) + '*"' : "";
+        await run('number:"' + n + '"' + extra, "num", 12);
+      }
+      if ([...pool.values()].some((c) => c.via.includes("num"))) break;
+    }
+    const strong = [...pool.values()].filter((c) => c.number && hyps.some((h) => sameNumber(c.number, h.number) && (!h.total || Number(c.printedTotal) === Number(h.total))));
+    const bestNameHit = strong.some((c) => nameSimilarity(c.name, hints.name || "") >= 0.7);
+    if ((!strong.length || hints.name && !bestNameHit) && nameTokens.length) {
+      await run('name:"' + escapeLucene(nameTokens[0]) + '*"', "name", 24);
+      if (nameTokens[1] && pool.size < 3) await run('name:"' + escapeLucene(nameTokens[1]) + '*"', "name2", 24);
+    }
+    if (!strong.length && hyps.length && hints.number && pool.size === 0 && !nameTokens.length) {
+      await run('number:"' + escapeLucene(hints.number) + '"', "num-only", 24);
+    }
+    const exactCards = [...pool.values()].filter((x) => hyps.some((h) => sameNumber(x.number, h.number) && h.total && Number(x.printedTotal) === Number(h.total)));
+    const nameLetters = (hints.name || "").replace(/[^A-Za-z]/g, "").length;
+    const nameAgrees = !nameLetters || nameLetters < 4 || exactCards.some((x) => nameSimilarity(x.name, hints.name) >= 0.5);
+    if ((!exactCards.length || !nameAgrees) && !signalAborted(signal)) {
+      const totals = [];
+      for (const h of hyps) if (h.total && Number(h.total) >= 20 && Number(h.total) <= 400 && !totals.includes(String(Number(h.total)))) totals.push(String(Number(h.total)));
+      for (const r of hints.runs || []) if (/^\d{3}$/.test(r) && Number(r) >= 20 && Number(r) <= 400 && !totals.includes(String(Number(r)))) totals.push(String(Number(r)));
+      for (const t of totals.slice(0, 3)) {
+        await run("set.printedTotal:" + t, "total", 250);
+      }
+    }
+    const ranked = rankCandidates([...pool.values()], hints, hyps);
+    return { cards: ranked, error: ranked.length ? null : error, tried };
+  }
+  function signalAborted(signal) {
+    return !!(signal && signal.aborted);
+  }
+  function sameNumber(a, b) {
+    const x = String(a || "").toUpperCase().replace(/^0+(?=\d)/, "");
+    const y = String(b || "").toUpperCase().replace(/^0+(?=\d)/, "");
+    if (x === y) return true;
+    const nx = x.replace(/^([A-Z]*)0+(?=\d)/, "$1");
+    const ny = y.replace(/^([A-Z]*)0+(?=\d)/, "$1");
+    return nx === ny;
+  }
+  function rankCandidates(cards, hints, hyps = []) {
+    const name = hints.name || "";
+    return cards.map((c) => {
+      const numHit = hyps.some((h) => sameNumber(c.number, h.number));
+      const totalHit = hyps.some((h) => h.total && Number(c.printedTotal) === Number(h.total));
+      const sim = name ? nameSimilarity(c.name, name) : 0;
+      const numSim = numHit ? 1 : hyps.reduce((m, h) => Math.max(m, numberSimilarity(c.number, h.number)), 0);
+      const runHit = (hints.runs || []).some((r) => sameNumber(c.number, r) || Number(r) === Number(c.printedTotal));
+      let numEv = numHit && totalHit ? 1 : numHit ? 0.7 : totalHit ? 0.35 + 0.4 * numSim : 0.3 * numSim;
+      if (!hyps.length) numEv = runHit ? 0.3 : 0;
+      const nameEv = name ? sim : 0.5;
+      const score = 0.5 * numEv + 0.5 * nameEv;
+      return { ...c, numHit, totalHit, nameSim: sim, score };
+    }).sort((a, b) => b.score - a.score || (b.releaseDate || "").localeCompare(a.releaseDate || "")).slice(0, 12);
+  }
+  function numberSimilarity(a, b) {
+    const x = String(a || "").toUpperCase().replace(/^0+(?=\d)/, "");
+    const y = String(b || "").toUpperCase().replace(/^0+(?=\d)/, "");
+    if (!x || !y) return 0;
+    const m = Math.max(x.length, y.length);
+    return 1 - editDistance(x, y) / m;
+  }
+  function editDistance(a, b) {
+    const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return dp[a.length][b.length];
   }
   function debounce(fn, ms) {
     let t = 0;
@@ -1485,7 +2034,11 @@ textarea { min-height: 88px; resize: vertical; }
     "qty",
     "cost",
     "price",
-    "inventory_id"
+    "inventory_id",
+    "variant",
+    "language",
+    "tcgplayer_url",
+    "tcgplayer_market"
   ];
   function csvEscape(v) {
     const s = v == null ? "" : String(v);
@@ -1643,6 +2196,14 @@ textarea { min-height: 88px; resize: vertical; }
               return line ? moneyOut(line.priceCents) : "";
             case "inventory_id":
               return line?.inventoryId || "";
+            case "variant":
+              return line?.variant || "";
+            case "language":
+              return line ? line.language || "English" : "";
+            case "tcgplayer_url":
+              return line?.tcgplayerUrl || "";
+            case "tcgplayer_market":
+              return line?.tcgplayerMarketCents ? moneyOut(line.tcgplayerMarketCents) : "";
             default:
               return "";
           }
@@ -1679,7 +2240,11 @@ textarea { min-height: 88px; resize: vertical; }
         qty: item.qty,
         costCents: item.costCents,
         priceCents: item.listPriceCents,
-        inventoryId: item.id
+        inventoryId: item.id,
+        variant: item.variant,
+        language: item.language,
+        tcgplayerUrl: item.tcgplayerUrl,
+        tcgplayerMarketCents: item.tcgplayerMarketCents
       }, "stock");
     }
     return rows.map((r) => r.map(csvEscape).join(",")).join("\n") + "\n";
@@ -1718,6 +2283,10 @@ textarea { min-height: 88px; resize: vertical; }
           qty: Number(row.qty) || 0,
           costCents: num(row, "cost"),
           listPriceCents: num(row, "price"),
+          variant: row.variant || "",
+          language: row.language || "English",
+          tcgplayerUrl: row.tcgplayer_url || "",
+          tcgplayerMarketCents: num(row, "tcgplayer_market"),
           notes: row.notes || ""
         });
         continue;
@@ -1768,7 +2337,10 @@ textarea { min-height: 88px; resize: vertical; }
           qty: Number(row.qty) || 1,
           costCents: num(row, "cost"),
           priceCents: num(row, "price"),
-          inventoryId: row.inventory_id || null
+          inventoryId: row.inventory_id || null,
+          variant: row.variant || "",
+          language: row.language || "English",
+          tcgplayerUrl: row.tcgplayer_url || ""
         };
         if (role === "given") entry.given.push(line);
         else if (role === "received") entry.received.push(line);
@@ -1812,6 +2384,8 @@ textarea { min-height: 88px; resize: vertical; }
           set: line.set || "",
           rarity: line.rarity || "",
           condition: line.condition || "",
+          variant: line.variant || "",
+          language: line.language || "English",
           qty: qty || 1,
           costCents: cost,
           soldPriceCents: price,
@@ -1881,7 +2455,7 @@ textarea { min-height: 88px; resize: vertical; }
     } else {
       for (const row of stmt.sold) {
         const when = formatDate(row.date) + (row.timeHM ? " " + formatTimeHM(row.timeHM) : "");
-        const who = row.cardName + (row.set ? " (" + row.set + ")" : "") + (row.condition ? " \xB7 " + row.condition : "");
+        const who = row.cardName + (row.set ? " (" + row.set + ")" : "") + (row.condition ? " \xB7 " + row.condition : "") + (row.variant ? " \xB7 " + row.variant : "") + (row.language && row.language !== "English" ? " \xB7 " + row.language : "");
         const qty = row.qty > 1 ? " \xD7" + row.qty : "";
         lines.push(
           when + "  " + who + qty + "  cost " + formatMoney(row.costCents) + "  sold " + formatMoney(row.soldPriceCents) + "  profit " + formatMoney(row.profitCents) + "  " + row.channelLabel + (row.showName && row.showName !== "No show" ? " \xB7 " + row.showName : "")
@@ -1925,6 +2499,8 @@ textarea { min-height: 88px; resize: vertical; }
       "set",
       "number",
       "condition",
+      "variant",
+      "language",
       "qty",
       "cost",
       "sold_price",
@@ -1933,7 +2509,7 @@ textarea { min-height: 88px; resize: vertical; }
       "show",
       "payment"
     ];
-    const esc2 = (v) => {
+    const esc3 = (v) => {
       const s = v == null ? "" : String(v);
       if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
       return s;
@@ -1949,6 +2525,8 @@ textarea { min-height: 88px; resize: vertical; }
           row.set,
           row.cardNumber,
           row.condition,
+          row.variant,
+          row.language,
           row.qty,
           money(row.costCents),
           money(row.soldPriceCents),
@@ -1956,21 +2534,21 @@ textarea { min-height: 88px; resize: vertical; }
           row.channelLabel,
           row.showName !== "No show" ? row.showName : "",
           row.paymentLabel
-        ].map(esc2).join(",")
+        ].map(esc3).join(",")
       );
     }
     rows.push("");
-    rows.push(["totals", "", "", "", "", "", "", "", "", "", "", "", ""].join(","));
-    rows.push(["total_made", money(stmt.totals.madeCents)].map(esc2).join(","));
-    rows.push(["total_spent", money(stmt.totals.spentCents)].map(esc2).join(","));
-    rows.push(["total_profit", money(stmt.totals.profitCents)].map(esc2).join(","));
-    rows.push(["fees_and_expenses", money(stmt.totals.expenseCents)].map(esc2).join(","));
-    rows.push(["inventory_buys", money(stmt.totals.buysCents)].map(esc2).join(","));
-    rows.push(["cost_of_goods", money(stmt.totals.cogsCents)].map(esc2).join(","));
-    rows.push(["tax_collected_to_remit", money(stmt.totals.taxCollectedCents)].map(esc2).join(","));
+    rows.push(["totals", ...Array(cols.length - 1).fill("")].join(","));
+    rows.push(["total_made", money(stmt.totals.madeCents)].map(esc3).join(","));
+    rows.push(["total_spent", money(stmt.totals.spentCents)].map(esc3).join(","));
+    rows.push(["total_profit", money(stmt.totals.profitCents)].map(esc3).join(","));
+    rows.push(["fees_and_expenses", money(stmt.totals.expenseCents)].map(esc3).join(","));
+    rows.push(["inventory_buys", money(stmt.totals.buysCents)].map(esc3).join(","));
+    rows.push(["cost_of_goods", money(stmt.totals.cogsCents)].map(esc3).join(","));
+    rows.push(["tax_collected_to_remit", money(stmt.totals.taxCollectedCents)].map(esc3).join(","));
     for (const p of PAYMENT_METHODS) {
       const amt = (stmt.totals.byPayment || {})[p.id] || 0;
-      if (amt) rows.push(["payment_" + p.id, money(amt)].map(esc2).join(","));
+      if (amt) rows.push(["payment_" + p.id, money(amt)].map(esc3).join(","));
     }
     return rows.join("\n") + "\n";
   }
@@ -1987,10 +2565,1219 @@ textarea { min-height: 88px; resize: vertical; }
     return [...keys].sort().reverse().map((ym) => ({ ym, label: formatMonth(ym, timeZone) }));
   }
 
-  // js/app.js
-  var $ = (sel, root = document) => root.querySelector(sel);
-  var $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  // js/scanner.js
+  var scanner_exports = {};
+  __export(scanner_exports, {
+    cameraMessage: () => cameraMessage,
+    openScanner: () => openScanner
+  });
+
+  // js/ocr.js
+  var CDN = "https://cdn.jsdelivr.net/npm/";
+  var OCR_URLS = {
+    script: CDN + "tesseract.js@6.0.1/dist/tesseract.min.js",
+    worker: CDN + "tesseract.js@6.0.1/dist/worker.min.js",
+    core: CDN + "tesseract.js-core@6.1.2",
+    lang: CDN + "@tesseract.js-data/eng@1.0.0/4.0.0_best_int"
+  };
+  var SCRIPT_SRI = "sha384-r1ru3tcf6FhnCFR4B7pIFG+BhFF9LlFtz/P1y4pblWn3AGs9y3lBx5SKLNf4+rED";
+  var scriptPromise = null;
+  var workerPromise = null;
+  function loadScript() {
+    if (typeof window !== "undefined" && window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (scriptPromise) return scriptPromise;
+    scriptPromise = new Promise((resolve, reject) => {
+      const el = document.createElement("script");
+      el.src = OCR_URLS.script;
+      el.integrity = SCRIPT_SRI;
+      el.crossOrigin = "anonymous";
+      el.async = true;
+      el.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error("Scanner library did not start"));
+      el.onerror = () => {
+        scriptPromise = null;
+        el.remove();
+        reject(new Error("Could not download the scanner library"));
+      };
+      document.head.appendChild(el);
+    });
+    return scriptPromise;
+  }
+  function getWorker(onStatus) {
+    if (workerPromise) return workerPromise;
+    workerPromise = (async () => {
+      onStatus && onStatus("Loading scanner\u2026", 0.02);
+      const T = await loadScript();
+      onStatus && onStatus("Loading scanner\u2026", 0.15);
+      const worker = await T.createWorker("eng", 1, {
+        workerPath: OCR_URLS.worker,
+        corePath: OCR_URLS.core,
+        langPath: OCR_URLS.lang,
+        logger: (m) => {
+          if (!onStatus || !m) return;
+          if (m.status === "loading tesseract core") onStatus("Loading scanner\u2026", 0.2 + 0.2 * (m.progress || 0));
+          else if (m.status === "loading language traineddata") onStatus("Loading scanner\u2026", 0.4 + 0.4 * (m.progress || 0));
+          else if (m.status === "initializing api") onStatus("Loading scanner\u2026", 0.9);
+        }
+      });
+      return worker;
+    })().catch((err) => {
+      workerPromise = null;
+      throw err;
+    });
+    return workerPromise;
+  }
+  function makeCanvas(w, h) {
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w));
+    c.height = Math.max(1, Math.round(h));
+    return c;
+  }
+  async function toCanvas(source, maxSide = 2400) {
+    let w;
+    let h;
+    let draw;
+    if (source instanceof HTMLCanvasElement) {
+      w = source.width;
+      h = source.height;
+      draw = (ctx2, dw, dh) => ctx2.drawImage(source, 0, 0, dw, dh);
+    } else if (source instanceof Blob) {
+      let bmp = null;
+      try {
+        bmp = await createImageBitmap(source, { imageOrientation: "from-image" });
+      } catch {
+      }
+      if (bmp) {
+        w = bmp.width;
+        h = bmp.height;
+        draw = (ctx2, dw, dh) => {
+          ctx2.drawImage(bmp, 0, 0, dw, dh);
+          bmp.close && bmp.close();
+        };
+      } else {
+        const url = URL.createObjectURL(source);
+        try {
+          const img = await new Promise((res, rej) => {
+            const i = new Image();
+            i.onload = () => res(i);
+            i.onerror = () => rej(new Error("That file is not an image the browser can open."));
+            i.src = url;
+          });
+          w = img.naturalWidth;
+          h = img.naturalHeight;
+          draw = (ctx2, dw, dh) => ctx2.drawImage(img, 0, 0, dw, dh);
+        } finally {
+          setTimeout(() => URL.revokeObjectURL(url), 1e3);
+        }
+      }
+    } else {
+      w = source.naturalWidth || source.width;
+      h = source.naturalHeight || source.height;
+      draw = (ctx2, dw, dh) => ctx2.drawImage(source, 0, 0, dw, dh);
+    }
+    const k = Math.min(1, maxSide / Math.max(w, h));
+    const c = makeCanvas(w * k, h * k);
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    draw(ctx, c.width, c.height);
+    return c;
+  }
+  function rotateCanvas(src, quarterTurns) {
+    const q = (quarterTurns % 4 + 4) % 4;
+    if (!q) return src;
+    const swap = q % 2 === 1;
+    const c = makeCanvas(swap ? src.height : src.width, swap ? src.width : src.height);
+    const ctx = c.getContext("2d");
+    ctx.translate(c.width / 2, c.height / 2);
+    ctx.rotate(q * Math.PI / 2);
+    ctx.drawImage(src, -src.width / 2, -src.height / 2);
+    return c;
+  }
+  function autoCropCard(src) {
+    const sw = 200;
+    const sh = Math.round(src.height / src.width * sw);
+    const small = makeCanvas(sw, sh);
+    const sctx = small.getContext("2d", { willReadFrequently: true });
+    sctx.drawImage(src, 0, 0, sw, sh);
+    const { data } = sctx.getImageData(0, 0, sw, sh);
+    const px = (x, y) => {
+      const i = (y * sw + x) * 4;
+      return [data[i], data[i + 1], data[i + 2]];
+    };
+    const ring = [];
+    const m = Math.max(2, Math.round(Math.min(sw, sh) * 0.04));
+    for (let x = 0; x < sw; x += 2) {
+      ring.push(px(x, 0), px(x, m), px(x, sh - 1), px(x, sh - 1 - m));
+    }
+    for (let y = 0; y < sh; y += 2) {
+      ring.push(px(0, y), px(m, y), px(sw - 1, y), px(sw - 1 - m, y));
+    }
+    const med = [0, 1, 2].map((ch2) => {
+      const v = ring.map((p) => p[ch2]).sort((a, b) => a - b);
+      return v[v.length >> 1];
+    });
+    const dist = (p) => Math.abs(p[0] - med[0]) + Math.abs(p[1] - med[1]) + Math.abs(p[2] - med[2]);
+    const ringDev = ring.map(dist).sort((a, b) => a - b);
+    const ringP80 = ringDev[Math.floor(ringDev.length * 0.8)];
+    if (ringP80 > 60) return src;
+    const thr = Math.max(55, ringP80 * 2.5 + 25);
+    const rows = new Array(sh).fill(0);
+    const cols = new Array(sw).fill(0);
+    for (let y = 0; y < sh; y++) {
+      for (let x = 0; x < sw; x++) {
+        if (dist(px(x, y)) > thr) {
+          rows[y]++;
+          cols[x]++;
+        }
+      }
+    }
+    const first = (arr, need) => arr.findIndex((v) => v >= need);
+    const last = (arr, need) => {
+      for (let i = arr.length - 1; i >= 0; i--) if (arr[i] >= need) return i;
+      return -1;
+    };
+    const y0 = first(rows, sw * 0.25);
+    const y1 = last(rows, sw * 0.25);
+    const x0 = first(cols, sh * 0.25);
+    const x1 = last(cols, sh * 0.25);
+    if (y0 < 0 || x0 < 0 || y1 <= y0 || x1 <= x0) return src;
+    const bw = x1 - x0 + 1;
+    const bh = y1 - y0 + 1;
+    const area = bw * bh / (sw * sh);
+    const aspect = bw / bh;
+    if (area < 0.25 || area > 0.93 || aspect < 0.55 || aspect > 0.95) return src;
+    const k = src.width / sw;
+    const pad = 4e-3 * src.width;
+    const cx = Math.max(0, Math.floor(x0 * k - pad));
+    const cy = Math.max(0, Math.floor(y0 * k - pad));
+    const cw = Math.min(src.width - cx, Math.ceil(bw * k + 2 * pad));
+    const ch = Math.min(src.height - cy, Math.ceil(bh * k + 2 * pad));
+    const out = makeCanvas(cw, ch);
+    out.getContext("2d").drawImage(src, cx, cy, cw, ch, 0, 0, cw, ch);
+    return out;
+  }
+  function prepRegion(card, rect, { targetH = 180, invert = false, maxScale = 5, sharpen = true, mode = "gray" } = {}) {
+    const [fx0, fy0, fx1, fy1] = rect;
+    const sx = Math.round(fx0 * card.width);
+    const sy = Math.round(fy0 * card.height);
+    const sw = Math.max(4, Math.round((fx1 - fx0) * card.width));
+    const sh = Math.max(4, Math.round((fy1 - fy0) * card.height));
+    const scale = Math.max(0.6, Math.min(maxScale, targetH / sh));
+    const dw = Math.round(sw * scale);
+    const dh = Math.round(sh * scale);
+    const pad = 14;
+    const out = makeCanvas(dw + pad * 2, dh + pad * 2);
+    const ctx = out.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(card, sx, sy, sw, sh, pad, pad, dw, dh);
+    const img = ctx.getImageData(pad, pad, dw, dh);
+    const d = img.data;
+    const n = dw * dh;
+    const gray = new Uint8ClampedArray(n);
+    const hist = new Uint32Array(256);
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const g = (d[p] * 299 + d[p + 1] * 587 + d[p + 2] * 114) / 1e3;
+      gray[i] = g;
+      hist[g | 0]++;
+    }
+    let acc = 0;
+    let lo = 0;
+    let hi = 255;
+    for (let v = 0; v < 256; v++) {
+      acc += hist[v];
+      if (acc >= n * 0.02) {
+        lo = v;
+        break;
+      }
+    }
+    acc = 0;
+    for (let v = 255; v >= 0; v--) {
+      acc += hist[v];
+      if (acc >= n * 0.02) {
+        hi = v;
+        break;
+      }
+    }
+    if (hi - lo < 30) {
+      lo = Math.max(0, lo - 20);
+      hi = Math.min(255, hi + 20);
+    }
+    const span = hi - lo || 1;
+    let otsu = 128;
+    if (mode !== "gray") {
+      let sum = 0;
+      for (let v = 0; v < 256; v++) sum += v * hist[v];
+      let wB = 0;
+      let sumB = 0;
+      let maxVar = -1;
+      for (let v = 0; v < 256; v++) {
+        wB += hist[v];
+        if (!wB) continue;
+        const wF = n - wB;
+        if (!wF) break;
+        sumB += v * hist[v];
+        const mB = sumB / wB;
+        const mF = (sum - sumB) / wF;
+        const between = wB * wF * (mB - mF) * (mB - mF);
+        if (between > maxVar) {
+          maxVar = between;
+          otsu = v;
+        }
+      }
+    }
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      let v = (gray[i] - lo) * 255 / span;
+      v = v < 0 ? 0 : v > 255 ? 255 : v;
+      if (mode === "white") v = v > 225 ? 0 : 255;
+      else if (mode === "dark") v = gray[i] < otsu ? 0 : 255;
+      if (invert) v = 255 - v;
+      d[p] = d[p + 1] = d[p + 2] = v;
+      d[p + 3] = 255;
+    }
+    if (mode === "adaptive" || mode === "adaptiveI") adaptiveThreshold(d, dw, dh, mode === "adaptiveI");
+    if (sharpen && mode === "gray") unsharp(d, dw, dh);
+    ctx.putImageData(img, pad, pad);
+    return out;
+  }
+  function adaptiveThreshold(d, w, h, brightText) {
+    const win = Math.max(15, Math.round(h * 0.45)) | 1;
+    const half = win >> 1;
+    const integral = new Float64Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) {
+      let row = 0;
+      for (let x = 0; x < w; x++) {
+        row += d[(y * w + x) * 4];
+        integral[(y + 1) * (w + 1) + x + 1] = integral[y * (w + 1) + x + 1] + row;
+      }
+    }
+    const out = new Uint8ClampedArray(w * h);
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - half);
+      const y1 = Math.min(h, y + half + 1);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - half);
+        const x1 = Math.min(w, x + half + 1);
+        const sum = integral[y1 * (w + 1) + x1] - integral[y0 * (w + 1) + x1] - integral[y1 * (w + 1) + x0] + integral[y0 * (w + 1) + x0];
+        const mean = sum / ((x1 - x0) * (y1 - y0));
+        const v = d[(y * w + x) * 4];
+        out[y * w + x] = brightText ? v > mean + 18 ? 0 : 255 : v < mean - 18 ? 0 : 255;
+      }
+    }
+    for (let i = 0; i < w * h; i++) {
+      d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = out[i];
+    }
+  }
+  function unsharp(d, w, h) {
+    const copy = new Uint8ClampedArray(d.length);
+    copy.set(d);
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const i = (y * w + x) * 4;
+        const v = 5 * copy[i] - copy[i - 4] - copy[i + 4] - copy[i - w * 4] - copy[i + w * 4];
+        const c = v < 0 ? 0 : v > 255 ? 255 : v;
+        d[i] = d[i + 1] = d[i + 2] = c;
+      }
+    }
+  }
+  function canvasToDataUrl(canvas, maxSide = 220, quality = 0.7) {
+    const k = Math.min(1, maxSide / Math.max(canvas.width, canvas.height));
+    const c = makeCanvas(canvas.width * k, canvas.height * k);
+    c.getContext("2d").drawImage(canvas, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", quality);
+  }
+  var NUM_WHITELIST = "0123456789/ABCDEFGHIJKLMNOPQRSTUVWXYZ ";
+  async function recognize(worker, canvas, { psm = "6", whitelist = "", words = false } = {}) {
+    await worker.setParameters({
+      tessedit_pageseg_mode: String(psm),
+      tessedit_char_whitelist: whitelist,
+      user_defined_dpi: "300",
+      preserve_interword_spaces: "1"
+    });
+    const res = await worker.recognize(canvas, {}, words ? { text: true, blocks: true } : { text: true });
+    const data = res.data || {};
+    const list = [];
+    if (words) {
+      for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) for (const w of l.words || []) list.push({ text: w.text, conf: w.confidence });
+    }
+    return { text: String(data.text || ""), conf: Number(data.confidence) || 0, words: list };
+  }
+  var REGIONS = {
+    nameLine: [0.04, 0.025, 0.74, 0.12],
+    nameTall: [0.03, 0.015, 0.78, 0.14],
+    bottom: [0.02, 0.92, 0.98, 0.995],
+    bottomLeft: [0.02, 0.92, 0.55, 0.995],
+    bottomRight: [0.45, 0.92, 0.98, 0.995],
+    stamp: [0, 0.49, 0.34, 0.64]
+  };
+  var NUMBER_PASSES = [
+    { key: "L-sparse", rect: [0.02, 0.9, 0.6, 0.995], th: 160, psm: "11" },
+    { key: "R-sparse", rect: [0.4, 0.9, 0.99, 0.995], th: 160, psm: "11" },
+    { key: "ML-inv", rect: [0.05, 0.91, 0.42, 0.965], th: 150, psm: "6", wl: true, inv: true },
+    { key: "VR-300", rect: [0.6, 0.925, 0.99, 0.99], th: 300, psm: "6", wl: true },
+    { key: "VR-300-inv", rect: [0.6, 0.925, 0.99, 0.99], th: 300, psm: "6", wl: true, inv: true },
+    { key: "RR-inv", rect: [0.68, 0.9, 0.99, 0.995], th: 160, psm: "11", inv: true },
+    { key: "RR2-inv", rect: [0.74, 0.92, 0.99, 0.99], th: 260, psm: "11", inv: true },
+    { key: "RR-380", rect: [0.68, 0.9, 0.99, 0.995], th: 380, psm: "6" },
+    { key: "L-sparse-inv", rect: [0.02, 0.9, 0.6, 0.995], th: 160, psm: "11", inv: true },
+    { key: "R-sparse-inv", rect: [0.4, 0.9, 0.99, 0.995], th: 160, psm: "11", inv: true },
+    { key: "ML-dark-300", rect: [0.05, 0.91, 0.42, 0.965], th: 300, psm: "6", wl: true, mode: "dark" },
+    { key: "L-gray-300", rect: [0.03, 0.915, 0.45, 0.975], th: 300, psm: "6", wl: true },
+    { key: "B-adaptive", rect: [0.02, 0.9, 0.98, 0.995], th: 200, psm: "6", wl: true, mode: "adaptive" }
+  ];
+  function bestHyps(list) {
+    return list.slice().sort((a, b) => b.score - a.score);
+  }
+  async function readCard(source, { worker, onStep, shouldStop } = {}) {
+    const t0 = Date.now();
+    const step = (s) => onStep && onStep(s);
+    const stop = () => shouldStop && shouldStop();
+    let canvas = await toCanvas(source);
+    const original = canvas;
+    canvas = autoCropCard(canvas);
+    const cropped = canvas !== original;
+    let turns = 0;
+    if (canvas.width > canvas.height * 1.05) {
+      canvas = rotateCanvas(canvas, 1);
+      turns = 1;
+    }
+    const debug = { cropped, turns, passes: [] };
+    const attempt = async (card2) => {
+      const nums2 = [];
+      const runs2 = [];
+      const noteNum = (label, r) => {
+        const hyps2 = parseNumbers(r.text);
+        for (const h of hyps2) {
+          const w = (r.words || []).filter((x) => x.text.replace(/[^0-9A-Za-z]/g, "").length && h.printed.replace(/[^0-9A-Za-z]/g, "").startsWith(x.text.replace(/[^0-9A-Za-z]/g, "")) || x.text.includes(h.printed));
+          h.conf = w.length ? Math.max(...w.map((x) => x.conf)) : r.conf;
+          h.pass = label;
+        }
+        debug.passes.push({ label, text: r.text.trim().slice(0, 80), conf: Math.round(r.conf), found: hyps2.map((h) => h.printed) });
+        nums2.push(...hyps2);
+        return hyps2;
+      };
+      step("Reading the set number\u2026");
+      const strongNow = () => nums2.some((h) => h.kind === "fraction" && h.score >= 3 && h.conf >= 60 || h.kind === "promo" && h.conf >= 60);
+      const windows = [];
+      for (const inv of [false, true]) {
+        for (let y = 0.895; y <= 0.955; y += 0.02) {
+          for (let x = 0.02; x + 0.32 <= 1; x += 0.1) {
+            windows.push({ key: "win" + (inv ? "-inv" : "") + "@" + x.toFixed(2) + "," + y.toFixed(3), rect: [x, y, x + 0.32, y + 0.055], th: 100, psm: "7", wl: true, inv });
+          }
+        }
+      }
+      for (const p of [...NUMBER_PASSES, ...windows]) {
+        if (stop()) break;
+        const canvasPass = prepRegion(card2, p.rect, { targetH: p.th, mode: p.mode || "gray", invert: !!p.inv, maxScale: 8 });
+        const r = await recognize(worker, canvasPass, { psm: p.psm, whitelist: p.wl ? NUM_WHITELIST : "", words: p.psm === "11" });
+        noteNum(p.key, r);
+        runs2.push(...digitRuns(r.text, 2, 4));
+        if (strongNow()) break;
+      }
+      step("Reading the name\u2026");
+      const cands = [];
+      for (const [rect, inv, ps] of [[REGIONS.nameLine, false, "7"], [REGIONS.nameLine, true, "7"], [REGIONS.nameTall, false, "6"], [REGIONS.nameTall, true, "6"]]) {
+        if (stop()) break;
+        const r = await recognize(worker, prepRegion(card2, rect, { targetH: 150, invert: inv }), { psm: ps });
+        const p = parseName(r.text);
+        debug.passes.push({ label: "name" + (inv ? "-inv" : "") + "-p" + ps, text: r.text.trim().slice(0, 60), conf: Math.round(r.conf), found: p.name ? [p.name] : [] });
+        if (p.name) cands.push({ name: p.name, words: p.words, conf: r.conf, raw: r.text });
+        if (cands.some((c) => c.conf >= 70)) break;
+      }
+      const key = (c) => c.name.toLowerCase().replace(/[^a-z]/g, "");
+      let name2 = { name: "", words: [], conf: 0, raw: "" };
+      let bestScore = -1;
+      for (const c of cands) {
+        const votes = cands.filter((o) => key(o) === key(c) || key(c).length > 4 && key(o).includes(key(c).slice(0, 5))).length;
+        const sc = c.conf + 25 * (votes - 1) + Math.min(10, key(c).length);
+        if (sc > bestScore) {
+          bestScore = sc;
+          name2 = c;
+        }
+      }
+      return { nums: nums2, name: name2, runs: runs2 };
+    };
+    let { nums, name, runs } = await attempt(canvas);
+    let card = canvas;
+    if (!nums.length && !stop()) {
+      step("Reading the whole card\u2026");
+      const full = await recognize(worker, prepRegion(canvas, [0, 0, 1, 1], { targetH: 1500, maxScale: 2 }), { psm: "11" });
+      const hy = parseNumbers(full.text);
+      debug.passes.push({ label: "full", text: full.text.replace(/\s+/g, " ").slice(0, 80), conf: Math.round(full.conf), found: hy.map((h) => h.printed) });
+      nums = hy;
+      runs = digitRuns(full.text, 2, 4);
+      if (!name.name) {
+        const p = parseName(full.text.split("\n").slice(0, 6).join("\n"));
+        if (p.name) name = { name: p.name, words: p.words, conf: full.conf, raw: p.line };
+      }
+    }
+    if (!nums.length && !name.name && !stop()) {
+      step("Trying the card the other way up\u2026");
+      card = rotateCanvas(canvas, 2);
+      const again = await attempt(card);
+      if (again.nums.length || again.name.name) {
+        nums = again.nums;
+        name = again.name;
+        runs = again.runs;
+        turns += 2;
+      } else card = canvas;
+    }
+    const hyps = bestHyps(nums);
+    const script = detectScript(name.raw || "");
+    debug.ms = Date.now() - t0;
+    return {
+      card,
+      // oriented, cropped canvas used for later passes (edition stamp)
+      number: hyps[0] || null,
+      alts: hyps.slice(1, 8),
+      runs: [...new Set(runs)].slice(0, 12),
+      name: name.name,
+      nameWords: name.words,
+      nameConf: name.conf,
+      nameRaw: name.raw,
+      script: script.script,
+      debug
+    };
+  }
+  async function readEdition(card, { worker, shouldStop } = {}) {
+    let best = "none";
+    let text = "";
+    const rank = { none: 0, weak: 1, strong: 2 };
+    for (const [inv, ps] of [[false, "6"], [true, "6"]]) {
+      if (shouldStop && shouldStop()) break;
+      const r = await recognize(worker, prepRegion(card, REGIONS.stamp, { targetH: 520, invert: inv, maxScale: 5 }), { psm: ps });
+      const e = detectEdition(r.text);
+      text += " | " + r.text.trim().replace(/\s+/g, " ");
+      if (rank[e] > rank[best]) best = e;
+      if (best === "strong") break;
+    }
+    if (best !== "strong" && !(shouldStop && shouldStop())) {
+      const r = await recognize(worker, prepRegion(card, [0, 0, 1, 1], { targetH: 1500, maxScale: 2 }), { psm: "11" });
+      const e = detectEdition(r.text);
+      text += " | full:" + r.text.trim().replace(/\s+/g, " ").slice(0, 60);
+      if (rank[e] > rank[best]) best = e;
+    }
+    return { edition: best, text: text.trim() };
+  }
+
+  // js/variants.js
+  var FINISHES = [
+    { id: "holo", label: "Holo" },
+    { id: "nonholo", label: "Non-holo" },
+    { id: "reverse", label: "Reverse holo" }
+  ];
+  var PRINTS = [
+    { id: "1st", label: "1st Edition" },
+    { id: "unlimited", label: "Unlimited" },
+    { id: "shadowless", label: "Shadowless" },
+    { id: "promo", label: "Promo" }
+  ];
+  var FIRST_EDITION_SETS = /* @__PURE__ */ new Set([
+    "base1",
+    "base2",
+    "base3",
+    "base5",
+    "gym1",
+    "gym2",
+    "neo1",
+    "neo2",
+    "neo3",
+    "neo4",
+    "ecard1",
+    "ecard2",
+    "ecard3"
+  ]);
+  var KEY_MAP = {
+    normal: { finish: "nonholo", print: "" },
+    holofoil: { finish: "holo", print: "" },
+    reverseHolofoil: { finish: "reverse", print: "" },
+    "1stEditionHolofoil": { finish: "holo", print: "1st" },
+    "1stEditionNormal": { finish: "nonholo", print: "1st" },
+    unlimitedHolofoil: { finish: "holo", print: "unlimited" },
+    unlimitedNormal: { finish: "nonholo", print: "unlimited" }
+  };
+  var HOLO_RARITY = /holo|illustration|ultra|secret|rainbow|amazing|radiant|shiny|\bV\b|VMAX|VSTAR|\bEX\b|\bGX\b|LEGEND|prime|break|star|hyper|double rare|ace spec|mega/i;
+  function priceKeys(card) {
+    const p = card && (card.tcgPrices || card.tcgplayer && card.tcgplayer.prices);
+    return p && typeof p === "object" ? Object.keys(p) : [];
+  }
+  function supportsFirstEdition(card) {
+    const keys = priceKeys(card);
+    if (keys.some((k) => k.startsWith("1stEdition"))) return true;
+    return FIRST_EDITION_SETS.has(String(card?.setId || card?.set?.id || ""));
+  }
+  function isPromo(card) {
+    const rarity = String(card?.rarity || "");
+    const setName = String(typeof card?.set === "string" ? card.set : card?.set?.name || "");
+    return /promo/i.test(rarity) || /promo|black star/i.test(setName);
+  }
+  function variantOptions(card, ocr = {}) {
+    const keys = priceKeys(card).filter((k) => KEY_MAP[k]);
+    const hasData = keys.length > 0;
+    const rarity = String(card?.rarity || "");
+    const finishes = /* @__PURE__ */ new Set();
+    for (const k of keys) finishes.add(KEY_MAP[k].finish);
+    if (!hasData) {
+      if (HOLO_RARITY.test(rarity)) {
+        finishes.add("holo");
+        if (/^rare holo$/i.test(rarity)) finishes.add("reverse");
+      } else if (rarity) {
+        finishes.add("nonholo");
+        finishes.add("reverse");
+      } else {
+        FINISHES.forEach((f) => finishes.add(f.id));
+      }
+    }
+    const prints = [];
+    const first = supportsFirstEdition(card);
+    if (first) prints.push("1st", "unlimited");
+    if (String(card?.setId || card?.set?.id || "") === "base1") prints.push("shadowless");
+    const promo = isPromo(card);
+    if (promo) prints.push("promo");
+    let defaultPrint = "";
+    if (first) defaultPrint = ocr.edition === "strong" || ocr.edition === "weak" ? "1st" : "unlimited";
+    else if (promo) defaultPrint = "promo";
+    let defaultFinish;
+    if (finishes.size === 1) defaultFinish = [...finishes][0];
+    else if (HOLO_RARITY.test(rarity) && finishes.has("holo")) defaultFinish = "holo";
+    else if (finishes.has("nonholo")) defaultFinish = "nonholo";
+    else defaultFinish = [...finishes][0] || "nonholo";
+    if (hasData && defaultPrint) {
+      const forPrint = keys.filter((k) => KEY_MAP[k].print === defaultPrint).map((k) => KEY_MAP[k].finish);
+      if (forPrint.length && !forPrint.includes(defaultFinish)) defaultFinish = forPrint[0];
+    }
+    const order = FINISHES.map((f) => f.id);
+    return {
+      finishes: order.filter((id) => finishes.has(id)),
+      prints,
+      defaultFinish,
+      defaultPrint,
+      hasData
+    };
+  }
+  var finishLabel = Object.fromEntries(FINISHES.map((f) => [f.id, f.label]));
+  var printLabel = Object.fromEntries(PRINTS.map((p) => [p.id, p.label]));
+  function composeVariant(finish, print) {
+    const f = finishLabel[finish] || "";
+    const p = printLabel[print] || "";
+    if (print === "promo" && !f) return "Promo";
+    if (!p) return f;
+    if (finish === "reverse") return (p + " " + f).trim();
+    return (p + " " + f).trim();
+  }
+  function priceKeyFor(card, finish, print) {
+    const keys = priceKeys(card);
+    const want = [];
+    const base = finish === "holo" ? "Holofoil" : finish === "reverse" ? "ReverseHolofoil" : "Normal";
+    if (finish === "reverse") want.push("reverseHolofoil");
+    else if (print === "1st") want.push("1stEdition" + base);
+    else if (print === "unlimited") want.push("unlimited" + base);
+    if (finish === "holo") want.push("holofoil");
+    if (finish === "nonholo") want.push("normal");
+    if (finish === "reverse") want.push("reverseHolofoil");
+    for (const k of want) if (keys.includes(k)) return k;
+    return "";
+  }
+  function tcgReference(card, finish, print) {
+    const key = priceKeyFor(card, finish, print);
+    const prices = card && (card.tcgPrices || card.tcgplayer?.prices) || {};
+    const market = key && prices[key] ? Number(prices[key].market ?? prices[key].mid) : NaN;
+    return {
+      url: card && (card.tcgUrl || card.tcgplayer?.url) || "",
+      marketCents: Number.isFinite(market) && market > 0 ? Math.round(market * 100) : 0,
+      priceKey: key
+    };
+  }
+  var VARIANT_CHOICES = [
+    "Non-holo",
+    "Holo",
+    "Reverse holo",
+    "1st Edition Non-holo",
+    "1st Edition Holo",
+    "Unlimited Non-holo",
+    "Unlimited Holo",
+    "Shadowless Non-holo",
+    "Shadowless Holo",
+    "Promo",
+    "Promo Holo"
+  ];
+
+  // js/scanner.js
+  var $ = (sel, root) => (root || document).querySelector(sel);
   function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+  function safeImg(url) {
+    try {
+      const u = new URL(url, location.href);
+      if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+    } catch {
+    }
+    return "";
+  }
+  function cameraMessage(err) {
+    const n = err && err.name;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return "This browser can\u2019t open the camera here (it needs a secure https page). Use Choose photo instead.";
+    }
+    if (n === "NotAllowedError" || n === "SecurityError") {
+      return "Camera permission is blocked. Allow the camera for this site in your browser settings, or use Choose photo.";
+    }
+    if (n === "NotFoundError" || n === "OverconstrainedError" || n === "DevicesNotFoundError") {
+      return "No camera was found on this device. Use Choose photo instead.";
+    }
+    if (n === "NotReadableError" || n === "AbortError") {
+      return "The camera is busy in another app. Close it and try again, or use Choose photo.";
+    }
+    return "The camera couldn\u2019t start. Use Choose photo instead.";
+  }
+  function openScanner(opts = {}) {
+    const host = opts.root || $("#overlay");
+    if (!host) return;
+    const mode = opts.mode === "fill" ? "fill" : "save";
+    const st = {
+      step: "capture",
+      stream: null,
+      camError: "",
+      card: null,
+      // oriented canvas for later passes
+      thumb: "",
+      reading: null,
+      cards: [],
+      lookupError: "",
+      picked: null,
+      finish: "",
+      print: "",
+      touchedPrint: false,
+      language: "English",
+      nonEnglish: false,
+      editionNote: "",
+      condition: "NM",
+      qty: 1,
+      cost: "",
+      busy: false,
+      cancelled: false,
+      status: "",
+      progress: 0,
+      scanId: 0
+    };
+    const root = document.createElement("div");
+    root.className = "scan-screen";
+    root.setAttribute("role", "dialog");
+    root.setAttribute("aria-modal", "true");
+    root.setAttribute("aria-label", "Scan a card");
+    host.appendChild(root);
+    function close() {
+      st.cancelled = true;
+      stopCamera();
+      document.removeEventListener("keydown", onKey);
+      root.remove();
+      opts.onClose && opts.onClose();
+    }
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+    function stopCamera() {
+      if (st.stream) {
+        st.stream.getTracks().forEach((t) => t.stop());
+        st.stream = null;
+      }
+    }
+    async function startCamera() {
+      st.camError = "";
+      stopCamera();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        st.camError = cameraMessage(null);
+        return render2();
+      }
+      try {
+        try {
+          st.stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
+            audio: false
+          });
+        } catch (err) {
+          if (err && (err.name === "OverconstrainedError" || err.name === "TypeError")) {
+            st.stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          } else throw err;
+        }
+      } catch (err) {
+        st.camError = cameraMessage(err);
+        if (!st.cancelled) render2();
+        return;
+      }
+      if (st.cancelled || st.step !== "capture") return stopCamera();
+      render2();
+    }
+    function guideRect(box) {
+      const cw = box.clientWidth;
+      const ch = box.clientHeight;
+      const gh = Math.min(ch * 0.82, cw * 0.92 * (88 / 63));
+      const gw = gh * (63 / 88);
+      return { x: (cw - gw) / 2, y: (ch - gh) / 2 - ch * 0.02, w: gw, h: gh, cw, ch };
+    }
+    function layoutGuide() {
+      const box = $(".scan-cam", root);
+      const g = $(".scan-guide", root);
+      if (!box || !g) return;
+      const r = guideRect(box);
+      g.style.width = r.w + "px";
+      g.style.height = r.h + "px";
+      g.style.left = r.x + "px";
+      g.style.top = r.y + "px";
+    }
+    function grabFrame() {
+      const video = $("video", root);
+      const box = $(".scan-cam", root);
+      if (!video || !video.videoWidth) return null;
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const r = guideRect(box);
+      const s = Math.max(r.cw / vw, r.ch / vh);
+      const ox = (vw * s - r.cw) / 2;
+      const oy = (vh * s - r.ch) / 2;
+      const slack = 0.03;
+      let sx = (r.x + ox) / s - r.w / s * slack;
+      let sy = (r.y + oy) / s - r.h / s * slack;
+      let sw = r.w / s * (1 + 2 * slack);
+      let sh = r.h / s * (1 + 2 * slack);
+      sx = Math.max(0, sx);
+      sy = Math.max(0, sy);
+      sw = Math.min(vw - sx, sw);
+      sh = Math.min(vh - sy, sh);
+      const c = document.createElement("canvas");
+      c.width = Math.round(sw);
+      c.height = Math.round(sh);
+      c.getContext("2d").drawImage(video, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      return c;
+    }
+    function setStatus(text, progress) {
+      st.status = text;
+      if (typeof progress === "number") st.progress = progress;
+      const s = $(".scan-status", root);
+      if (s) s.textContent = text;
+      const b = $(".scan-bar > i", root);
+      if (b) b.style.width = Math.round(st.progress * 100) + "%";
+    }
+    async function processImage(source) {
+      const myId = ++st.scanId;
+      st.step = "working";
+      st.progress = 0.02;
+      st.status = "Loading scanner\u2026";
+      stopCamera();
+      render2();
+      const stale = () => st.cancelled || myId !== st.scanId;
+      let worker;
+      try {
+        worker = await getWorker((text, p) => !stale() && setStatus(text, p));
+      } catch (err) {
+        if (stale()) return;
+        st.step = "capture";
+        st.camError = "";
+        st.fail = "The scanner needs an internet connection the first time it runs (about 7 MB, then it is saved on this phone). You can still enter the card by hand.";
+        st.step = "fail";
+        return render2();
+      }
+      if (stale()) return;
+      let reading;
+      try {
+        reading = await readCard(source, {
+          worker,
+          shouldStop: stale,
+          onStep: (s) => !stale() && setStatus(s, 0.9)
+        });
+      } catch (err) {
+        if (stale()) return;
+        st.fail = err && err.message ? err.message : "Could not read that photo.";
+        st.step = "fail";
+        return render2();
+      }
+      if (stale()) return;
+      st.card = reading.card;
+      st.thumb = canvasToDataUrl(reading.card, 240);
+      st.reading = reading;
+      setStatus("Looking it up\u2026", 0.95);
+      await lookup(reading);
+    }
+    function hintsFromReading(r, overrides = {}) {
+      const n = r.number;
+      return {
+        number: overrides.number ?? (n ? n.number : ""),
+        total: overrides.total ?? (n ? n.total : ""),
+        alts: overrides.alts ?? (r.alts || []).map((a) => ({ number: a.number, total: a.total })),
+        name: overrides.name ?? r.name,
+        runs: overrides.runs ?? r.runs ?? []
+      };
+    }
+    async function lookup(r, overrides) {
+      const myId = st.scanId;
+      const hints = hintsFromReading(r, overrides);
+      let out;
+      try {
+        out = await scanLookup(hints);
+      } catch (err) {
+        if (st.cancelled || myId !== st.scanId) return;
+        out = { cards: [], error: "Lookup failed." };
+      }
+      if (st.cancelled || myId !== st.scanId) return;
+      st.allCards = out.cards;
+      st.showAll = false;
+      st.cards = out.cards.slice(0, 5);
+      st.lookupError = out.error || "";
+      const top = st.cards[0];
+      st.nonEnglish = looksNonEnglish({
+        nameText: r.name,
+        nameConfidence: r.nameConf,
+        wordCount: (r.nameWords || []).length,
+        topNameSim: top ? top.nameSim : 0,
+        matched: !!top,
+        script: r.script
+      });
+      st.step = "results";
+      globalThis.__vfLastScan = {
+        number: r.number && r.number.printed,
+        name: r.name,
+        nameConf: Math.round(r.nameConf || 0),
+        candidates: st.cards.map((c) => ({ id: c.apiId, name: c.name, number: c.number, set: c.set, score: Math.round(c.score * 100) / 100 })),
+        error: st.lookupError,
+        nonEnglish: st.nonEnglish,
+        debug: r.debug
+      };
+      render2();
+    }
+    async function pick(card) {
+      st.picked = card;
+      const ed = st.reading ? st.reading.edition || "none" : "none";
+      const opt = variantOptions(card, { edition: ed });
+      st.finish = opt.defaultFinish;
+      st.print = opt.defaultPrint;
+      st.touchedPrint = false;
+      st.editionNote = "";
+      st.step = "confirm";
+      render2();
+      if (supportsFirstEdition(card) && st.card && ed === "none" && !st.reading.editionChecked) {
+        st.editionChecking = true;
+        render2();
+        try {
+          const worker = await getWorker();
+          const e = await readEdition(st.card, { worker, shouldStop: () => st.cancelled });
+          st.reading.edition = e.edition;
+          st.reading.editionChecked = true;
+          st.reading.editionText = e.text;
+          globalThis.__vfLastScan && (globalThis.__vfLastScan.edition = e.edition) && (globalThis.__vfLastScan.editionText = e.text);
+          if (st.picked === card && !st.touchedPrint) {
+            const o2 = variantOptions(card, { edition: e.edition });
+            st.print = o2.defaultPrint;
+            if (e.edition === "strong") st.editionNote = "Read \u201C1st Edition\u201D on the card.";
+            else if (e.edition === "weak") st.editionNote = "Found the word EDITION on the card. Confirm it is a 1st Edition stamp.";
+            else st.editionNote = "No 1st Edition stamp read. Check the card and change this if it has one.";
+          }
+        } catch {
+        }
+        st.editionChecking = false;
+        if (!st.cancelled && st.step === "confirm") render2();
+      } else if (ed === "strong") {
+        st.editionNote = "Read \u201C1st Edition\u201D on the card.";
+        render2();
+      }
+    }
+    function header(title) {
+      return `<header class="scan-head"><h2>${esc(title)}</h2><button type="button" class="btn scan-x" data-act="close" aria-label="Close scanner">Close</button></header>`;
+    }
+    function languageChips() {
+      return `<div class="chip-row" role="group" aria-label="Language">${LANGUAGES.map((l) => `<button type="button" class="chip${st.language === l ? " on" : ""}" data-lang="${esc(l)}" aria-pressed="${st.language === l}">${esc(l)}</button>`).join("")}</div>`;
+    }
+    function viewCapture() {
+      const cam = st.stream ? `<div class="scan-cam"><video playsinline muted autoplay></video><div class="scan-guide" aria-hidden="true"></div>
+          <p class="scan-tip">Fit the whole card inside the outline. Good light, no glare.</p></div>` : `<div class="scan-cam scan-cam-off"><div class="scan-msg" role="status">${st.camError ? esc(st.camError) : "Starting camera\u2026"}</div></div>`;
+      return `${header("Scan a card")}
+      ${cam}
+      <div class="scan-actions">
+        ${st.stream ? `<button type="button" class="btn btn-primary btn-lg" data-act="capture">Capture</button>` : `<button type="button" class="btn btn-lg" data-act="retry-cam">Try camera again</button>`}
+        <label class="btn btn-lg${st.stream ? "" : " btn-primary"}" for="scan-file">Choose photo</label>
+        <input id="scan-file" class="scan-file" type="file" accept="image/*" aria-label="Choose a photo of a card">
+      </div>
+      <p class="hint scan-foot">Reads the set number and name on this phone. English cards only for now. The first scan downloads about 7 MB.</p>
+      <div class="scan-actions"><button type="button" class="btn" data-act="manual-empty">Enter manually</button></div>`;
+    }
+    function viewWorking() {
+      return `${header("Scanning\u2026")}
+      <div class="scan-work">
+        ${st.thumb ? `<img class="scan-preview" alt="Your photo" src="${esc(st.thumb)}">` : ""}
+        <p class="scan-status" role="status" aria-live="polite">${esc(st.status)}</p>
+        <div class="scan-bar" aria-hidden="true"><i style="width:${Math.round(st.progress * 100)}%"></i></div>
+        <button type="button" class="btn" data-act="cancel-work">Cancel</button>
+      </div>`;
+    }
+    function viewFail() {
+      return `${header("Scanner")}
+      <div class="scan-work">
+        <div class="scan-msg" role="alert">${esc(st.fail || "Something went wrong.")}</div>
+        <div class="scan-actions">
+          <button type="button" class="btn btn-primary btn-lg" data-act="retake">Try again</button>
+          <button type="button" class="btn btn-lg" data-act="manual-empty">Enter manually</button>
+        </div>
+      </div>`;
+    }
+    function viewResults() {
+      const r = st.reading;
+      const n = r.number;
+      const read = `<div class="scan-read">
+        ${st.thumb ? `<img class="scan-preview sm" alt="Your photo" src="${esc(st.thumb)}">` : ""}
+        <div>
+          <p class="lbl" style="margin:0">We read</p>
+          <p style="margin:2px 0"><strong>${n ? esc(n.printed) : "no number"}</strong> \xB7 <strong>${r.name ? esc(r.name) : "no name"}</strong></p>
+          <p class="hint" style="margin:0">${n ? "Fix either one if it\u2019s off, then search again." : "Couldn\u2019t read the number. That is usually blur or glare: retake closer and steady, or type it in and search."}</p>
+        </div>
+      </div>
+      <form class="scan-fix" data-form="fix">
+        <label class="field"><span class="lbl">Number (like 025/165)</span><input name="number" type="text" inputmode="text" autocomplete="off" value="${esc(n ? n.printed : "")}"></label>
+        <label class="field"><span class="lbl">Name</span><input name="name" type="text" autocomplete="off" value="${esc(r.name || "")}"></label>
+        <button class="btn" type="submit">Search again</button>
+      </form>`;
+      let body;
+      if (st.cards.length) {
+        body = `<h3 class="scan-h3">Is it one of these?</h3>
+        <div class="list scan-cands">${st.cards.map((c, i) => {
+          const img = safeImg(c.imageUrl);
+          const tag = c.numHit && c.totalHit ? "Number + set size match" : c.numHit ? "Number matches" : c.nameSim >= 0.8 ? "Name matches" : "";
+          return `<button type="button" class="item scan-cand" data-pick="${i}">
+            ${img ? `<img class="thumb" alt="" src="${esc(img)}" loading="lazy">` : `<div class="thumb ph">Card</div>`}
+            <div class="meta"><h3>${esc(c.name)}</h3>
+              <p>${esc([c.set, c.number ? "#" + c.number + (c.printedTotal ? "/" + c.printedTotal : "") : "", c.rarity].filter(Boolean).join(" \xB7 "))}</p>
+              ${tag ? `<p class="scan-tag">${esc(tag)}</p>` : ""}
+            </div></button>`;
+        }).join("")}</div>`;
+      } else {
+        body = `<div class="scan-msg" role="status">${esc(st.lookupError || "No card in the catalog matched what we read.")}</div>`;
+      }
+      const note = st.nonEnglish || !st.cards.length ? `<div class="help scan-lang-note"><strong>Not an English card?</strong> Only English cards match automatically for now. For Japanese, Korean, Chinese or other languages, pick the language and log the card by hand.
+          ${languageChips()}</div>` : "";
+      return `${header("Pick your card")}
+      <div class="scan-body">
+        ${read}
+        ${body}
+        ${note}
+        <div class="scan-actions">
+          <button type="button" class="btn btn-lg" data-act="manual">None of these \u2013 enter manually</button>
+          <button type="button" class="btn btn-lg" data-act="retake">Retake</button>
+        </div>
+      </div>`;
+    }
+    function viewConfirm() {
+      const c = st.picked;
+      const opt = variantOptions(c, { edition: st.reading ? st.reading.edition : "none" });
+      const finishes = FINISHES.filter((f) => opt.finishes.includes(f.id));
+      const prints = PRINTS.filter((p) => opt.prints.includes(p.id));
+      const variant = composeVariant(st.finish, st.print);
+      const ref = tcgReference(c, st.finish, st.print);
+      const img = safeImg(c.imageLarge || c.imageUrl);
+      const chips = (items, current, attr, label) => `<div class="chip-row" role="group" aria-label="${label}">${items.map((i) => `<button type="button" class="chip${current === i.id ? " on" : ""}" data-${attr}="${i.id}" aria-pressed="${current === i.id}">${esc(i.label)}</button>`).join("")}</div>`;
+      const printsHtml = prints.length ? `<p class="lbl">Print</p>
+         ${chips(prints, st.print, "print", "Print")}
+         ${st.print === "" ? "" : ""}
+         <p class="hint" style="margin:6px 0 0">${st.editionChecking ? "Checking for a 1st Edition stamp\u2026" : esc(st.editionNote || (opt.prints.includes("shadowless") ? "Shadowless can\u2019t be read from a photo. Check the card: no shadow on the art box\u2019s right edge." : "Tap again to clear."))}</p>` : "";
+      const costRow = mode === "save" ? `<div class="grid-2">
+           <label class="field"><span class="lbl">Quantity</span><input name="qty" type="number" min="1" inputmode="numeric" value="${esc(String(st.qty))}"></label>
+           <label class="field"><span class="lbl">Cost paid (each)</span><input name="cost" type="text" inputmode="decimal" placeholder="0.00" value="${esc(st.cost)}"></label>
+         </div>` : "";
+      return `${header("Confirm card")}
+      <div class="scan-body">
+        <div class="scan-picked">
+          ${img ? `<img class="scan-big" alt="${esc(c.name)}" src="${esc(img)}">` : ""}
+          <div>
+            <h3 style="margin:0">${esc(c.name)}</h3>
+            <p class="hint" style="margin:2px 0">${esc([c.set, c.number ? "#" + c.number + (c.printedTotal ? "/" + c.printedTotal : "") : "", c.rarity].filter(Boolean).join(" \xB7 "))}</p>
+            <p style="margin:6px 0 0"><span class="tag">${esc(variant || "No variant")}</span> <span class="tag">${esc(st.language)}</span></p>
+          </div>
+        </div>
+        ${st.nonEnglish || st.language !== "English" ? `<div class="help"><strong>Heads up:</strong> matches come from the English catalog. If this isn\u2019t an English card, check the name, set and number before saving.</div>` : ""}
+        <p class="lbl">Finish</p>
+        ${chips(finishes, st.finish, "finish", "Finish")}
+        ${printsHtml}
+        <p class="lbl">Language</p>
+        ${languageChips()}
+        <form id="scan-confirm" class="scan-form">
+          <label class="field" style="margin-top:12px"><span class="lbl">Condition</span>
+            <select name="condition">${CONDITIONS.map((x) => `<option value="${x.id}"${st.condition === x.id ? " selected" : ""}>${esc(x.label)} (${x.id})</option>`).join("")}</select>
+          </label>
+          ${costRow}
+          ${ref.url ? `<p class="hint">TCGplayer reference${ref.marketCents ? " (market " + esc(formatMoney(ref.marketCents)) + ", not used as your price)" : ""}: <a href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer">open listing</a></p>` : ""}
+          <button class="btn btn-primary btn-lg" type="submit">${mode === "save" ? "Add to stock" : "Use this card"}</button>
+        </form>
+        <div class="scan-actions"><button type="button" class="btn" data-act="back-results">Back to matches</button></div>
+      </div>`;
+    }
+    function render2() {
+      if (st.cancelled) return;
+      const views = { capture: viewCapture, working: viewWorking, results: viewResults, confirm: viewConfirm, fail: viewFail };
+      const keepFile = st.step === "capture" && $("#scan-file", root);
+      root.innerHTML = (views[st.step] || viewCapture)();
+      root.dataset.step = st.step;
+      if (st.step === "capture") {
+        const video = $("video", root);
+        if (video && st.stream) {
+          video.srcObject = st.stream;
+          video.play().catch(() => {
+          });
+          video.addEventListener("loadedmetadata", layoutGuide);
+        }
+        layoutGuide();
+      }
+      const first = $("button.btn-primary, .scan-x", root);
+      if (first && !keepFile) first.focus({ preventScroll: true });
+    }
+    function formState() {
+      const f = $("#scan-confirm", root);
+      if (!f) return;
+      st.condition = f.condition.value;
+      if (f.qty) st.qty = Math.max(1, Number(f.qty.value) || 1);
+      if (f.cost) st.cost = f.cost.value;
+    }
+    root.addEventListener("click", async (e) => {
+      const t = e.target.closest("button");
+      if (!t) return;
+      if (t.dataset.lang) {
+        formState();
+        st.language = normalizeLanguage(t.dataset.lang);
+        return render2();
+      }
+      if (t.dataset.finish) {
+        formState();
+        st.finish = t.dataset.finish;
+        return render2();
+      }
+      if (t.dataset.print) {
+        formState();
+        st.touchedPrint = true;
+        st.print = st.print === t.dataset.print ? "" : t.dataset.print;
+        return render2();
+      }
+      if (t.dataset.pick != null) {
+        const c = st.cards[Number(t.dataset.pick)];
+        if (c) pick(c);
+        return;
+      }
+      switch (t.dataset.act) {
+        case "close":
+          return close();
+        case "capture": {
+          const frame = grabFrame();
+          if (!frame) return;
+          return processImage(frame);
+        }
+        case "more":
+          st.cards = st.allCards.slice(0, 12);
+          return render2();
+        case "retry-lookup": {
+          st.step = "working";
+          st.status = "Looking it up\u2026";
+          st.progress = 0.95;
+          render2();
+          return lookup(st.reading, {});
+        }
+        case "retry-cam":
+          return startCamera();
+        case "cancel-work":
+          st.scanId++;
+          st.step = "capture";
+          render2();
+          return startCamera();
+        case "retake":
+          st.scanId++;
+          st.step = "capture";
+          st.picked = null;
+          render2();
+          return startCamera();
+        case "back-results":
+          formState();
+          st.step = "results";
+          return render2();
+        case "manual":
+        case "manual-empty": {
+          const r = st.reading;
+          const prefill = t.dataset.act === "manual-empty" || !r ? {} : {
+            cardName: r.name || "",
+            cardNumber: r.number ? r.number.number : "",
+            language: st.language
+          };
+          prefill.language = st.language;
+          close();
+          return opts.onManual && opts.onManual(prefill);
+        }
+      }
+    });
+    root.addEventListener("change", (e) => {
+      const f = e.target;
+      if (f && f.id === "scan-file" && f.files && f.files[0]) {
+        const file = f.files[0];
+        f.value = "";
+        processImage(file);
+      }
+    });
+    root.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      if (form.dataset.form === "fix") {
+        const numText = form.number.value.trim();
+        const name = form.name.value.trim();
+        const parsed = numText ? parseNumbers(numText) : [];
+        let hit = parsed[0];
+        if (!hit && numText) {
+          const bare = numText.replace(/\s+/g, "");
+          hit = { number: bare.replace(/^0+(?=\d)/, ""), total: "", printed: bare, kind: "manual" };
+        }
+        const r = { ...st.reading, number: hit || null, alts: [], name };
+        st.reading = r;
+        st.step = "working";
+        st.status = "Looking it up\u2026";
+        st.progress = 0.95;
+        render2();
+        return lookup(r, {});
+      }
+      if (form.id === "scan-confirm") {
+        formState();
+        const c = st.picked;
+        const variant = composeVariant(st.finish, st.print);
+        const ref = tcgReference(c, st.finish, st.print);
+        const data = {
+          cardName: c.name,
+          cardNumber: c.number,
+          set: c.set,
+          rarity: c.rarity,
+          variant,
+          language: st.language,
+          condition: st.condition,
+          imageUrl: c.imageUrl,
+          apiId: c.apiId,
+          tcgplayerUrl: ref.url,
+          tcgplayerMarketCents: ref.marketCents,
+          tcgplayerPriceKey: ref.priceKey
+        };
+        if (mode === "save") {
+          data.qty = Math.max(1, Number(st.qty) || 1);
+          data.costCents = parseMoneyToCents(st.cost);
+        }
+        st.cancelled = true;
+        stopCamera();
+        document.removeEventListener("keydown", onKey);
+        root.remove();
+        if (mode === "save") opts.onSave && await opts.onSave(data);
+        else opts.onFill && opts.onFill(data);
+        opts.onClose && opts.onClose();
+      }
+    });
+    window.addEventListener("resize", layoutGuide);
+    render2();
+    startCamera();
+    return { close };
+  }
+
+  // js/app.js
+  var $2 = (sel, root = document) => root.querySelector(sel);
+  var $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  function esc2(s) {
     return String(s ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;",
       "<": "&lt;",
@@ -1999,7 +3786,7 @@ textarea { min-height: 88px; resize: vertical; }
       "'": "&#39;"
     })[c]);
   }
-  function safeImg(url) {
+  function safeImg2(url) {
     if (!url) return "";
     try {
       const u = new URL(url, location.href);
@@ -2007,6 +3794,17 @@ textarea { min-height: 88px; resize: vertical; }
     } catch {
     }
     return "";
+  }
+  function lineBits(l, { withLanguage = true, extra = [] } = {}) {
+    const lang = normalizeLanguage(l.language);
+    return [
+      l.set,
+      l.cardNumber ? "#" + l.cardNumber : "",
+      l.condition,
+      l.variant,
+      withLanguage ? lang : lang !== "English" ? lang : "",
+      ...extra
+    ].filter(Boolean);
   }
   function icon(name) {
     const common = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
@@ -2029,7 +3827,7 @@ textarea { min-height: 88px; resize: vertical; }
   }
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    const btn = $("#theme-toggle");
+    const btn = $2("#theme-toggle");
     if (btn) {
       btn.textContent = theme === "dark" ? "Light" : "Dark";
       btn.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
@@ -2091,13 +3889,13 @@ textarea { min-height: 88px; resize: vertical; }
     const fee = cardFeeCents(0, state.settings);
     const pct = state.settings.cardFeePct ?? 2.6;
     const flat = formatMoney(state.settings.cardFeeFlatCents ?? 10);
-    const cardNote = `<p class="hint" id="card-pay-note"${pay === "card" ? "" : " hidden"}>Card is taken on your reader (Square, PayPal Zettle, or similar). VendorFriendly only records the sale \u2014 it does not charge cards. A processing fee of ${esc(String(pct))}% + ${flat} will be logged as an expense on this sale.</p>`;
+    const cardNote = `<p class="hint" id="card-pay-note"${pay === "card" ? "" : " hidden"}>Card is taken on your reader (Square, PayPal Zettle, or similar). VendorFriendly only records the sale \u2014 it does not charge cards. A processing fee of ${esc2(String(pct))}% + ${flat} will be logged as an expense on this sale.</p>`;
     if (!lines.length) {
       return cardNote + `<p class="hint">Add your Cash App, Zelle, or PayPal details in Settings to show them here for the customer.</p>`;
     }
     const rows = lines.map(
       (l) => `<div class="pay-info-row"${l.id === pay || pay === "cash" || pay === "card" || pay === "other" ? "" : ""} data-info="${l.id}">
-      <span class="k">${esc(l.label)}</span> <strong>${esc(l.value)}</strong>
+      <span class="k">${esc2(l.label)}</span> <strong>${esc2(l.value)}</strong>
     </div>`
     ).join("");
     return `${cardNote}
@@ -2111,7 +3909,7 @@ textarea { min-height: 88px; resize: vertical; }
   }
   function paymentBreakdownHTML(totals, title) {
     const rows = PAYMENT_METHODS.filter((p) => (totals.byPayment || {})[p.id]).map(
-      (p) => `<div class="line"><span>${esc(p.label)}</span><span>${formatMoney(totals.byPayment[p.id])}</span></div>`
+      (p) => `<div class="line"><span>${esc2(p.label)}</span><span>${formatMoney(totals.byPayment[p.id])}</span></div>`
     ).join("");
     if (!rows) return "";
     return `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">${title || "By payment method"}</h3>${rows}</div>`;
@@ -2131,7 +3929,7 @@ textarea { min-height: 88px; resize: vertical; }
   }
   var toastTimer = 0;
   function toast(msg) {
-    const el = $("#toast");
+    const el = $2("#toast");
     if (!el) return;
     el.textContent = msg;
     el.hidden = false;
@@ -2170,6 +3968,9 @@ textarea { min-height: 88px; resize: vertical; }
         cardNumber: source.cardNumber || source.number || "",
         set: source.set || "",
         rarity: source.rarity || "",
+        variant: source.variant || "",
+        language: normalizeLanguage(source.language),
+        tcgplayerUrl: source.tcgplayerUrl || "",
         condition: source.condition || "NM",
         qty: addQty,
         costCents: Number(source.costCents) || 0,
@@ -2213,6 +4014,9 @@ textarea { min-height: 88px; resize: vertical; }
         cardNumber: l.cardNumber,
         set: l.set,
         rarity: l.rarity,
+        variant: l.variant || "",
+        language: normalizeLanguage(l.language),
+        tcgplayerUrl: l.tcgplayerUrl || "",
         condition: l.condition,
         qty: l.qty,
         costCents: l.costCents,
@@ -2269,40 +4073,40 @@ textarea { min-height: 88px; resize: vertical; }
     render();
   }
   function closeOverlay() {
-    const el = $("#overlay");
+    const el = $2("#overlay");
     if (el) el.innerHTML = "";
   }
   function readCheckoutOverrides() {
-    const root = $("#checkout-sheet");
+    const root = $2("#checkout-sheet");
     if (!root) return {};
-    const discountType = ($('[name="discountType"]', root) || {}).value || "amount";
-    const taxStatus = ($('[name="taxStatus"]', root) || {}).value || "inherit";
-    const rateRaw = ($('[name="taxRate"]', root) || {}).value;
+    const discountType = ($2('[name="discountType"]', root) || {}).value || "amount";
+    const taxStatus = ($2('[name="taxStatus"]', root) || {}).value || "inherit";
+    const rateRaw = ($2('[name="taxRate"]', root) || {}).value;
     return {
-      date: ($('[name="date"]', root) || {}).value || todayISO(),
-      timeHM: ($('[name="time"]', root) || {}).value || nowTimeHM(),
-      showId: ($('[name="showId"]', root) || {}).value || null,
-      paymentMethod: ($(".pay-chip.on", root) || {}).dataset?.pay || lastPayment(),
-      notes: ($('[name="notes"]', root) || {}).value || "",
-      channel: ($('[name="channel"]', root) || {}).value || "table",
+      date: ($2('[name="date"]', root) || {}).value || todayISO(),
+      timeHM: ($2('[name="time"]', root) || {}).value || nowTimeHM(),
+      showId: ($2('[name="showId"]', root) || {}).value || null,
+      paymentMethod: ($2(".pay-chip.on", root) || {}).dataset?.pay || lastPayment(),
+      notes: ($2('[name="notes"]', root) || {}).value || "",
+      channel: ($2('[name="channel"]', root) || {}).value || "table",
       taxStatus,
-      taxInclusive: !!($('[name="taxInclusive"]', root) || {}).checked,
+      taxInclusive: !!($2('[name="taxInclusive"]', root) || {}).checked,
       taxRateBps: rateRaw ? parseRateToBps(rateRaw) : null,
       discountType,
-      discountCents: discountType === "amount" ? parseMoneyToCents(($('[name="discount"]', root) || {}).value) : 0,
-      discountPercent: discountType === "percent" ? Number(($('[name="discount"]', root) || {}).value) || 0 : 0
+      discountCents: discountType === "amount" ? parseMoneyToCents(($2('[name="discount"]', root) || {}).value) : 0,
+      discountPercent: discountType === "percent" ? Number(($2('[name="discount"]', root) || {}).value) || 0 : 0
     };
   }
   function syncCartFromSheet() {
-    const root = $("#checkout-sheet");
+    const root = $2("#checkout-sheet");
     if (!root) return;
     $$(".cart-line", root).forEach((row, i) => {
       if (!state.cart[i]) return;
-      const qty = Math.max(1, Number($('[name="qty"]', row).value) || 1);
+      const qty = Math.max(1, Number($2('[name="qty"]', row).value) || 1);
       const item = state.cart[i].inventoryId ? state.inventory.find((x) => x.id === state.cart[i].inventoryId) : null;
       const max = item ? Math.max(1, Number(item.qty) || 1) : 999;
       state.cart[i].qty = Math.min(qty, max);
-      state.cart[i].priceCents = parseMoneyToCents($('[name="price"]', row).value);
+      state.cart[i].priceCents = parseMoneyToCents($2('[name="price"]', row).value);
     });
   }
   function checkoutHTML() {
@@ -2313,7 +4117,7 @@ textarea { min-height: 88px; resize: vertical; }
     const date = ov.date || todayISO();
     const timeHM = ov.timeHM || nowTimeHM();
     const taxStatus = ov.taxStatus || "inherit";
-    const chosenShowId = ov.showId !== void 0 && $("#checkout-sheet") ? ov.showId : show ? show.id : null;
+    const chosenShowId = ov.showId !== void 0 && $2("#checkout-sheet") ? ov.showId : show ? show.id : null;
     const { tax } = previewSale({
       ...ov,
       paymentMethod: payment,
@@ -2324,20 +4128,20 @@ textarea { min-height: 88px; resize: vertical; }
     });
     const liveOn = !!state.settings.collectSalesTax || show && show.taxMode === "on" || taxStatus === "taxable";
     const lines = state.cart.map((l, i) => {
-      const img = safeImg(l.imageUrl);
+      const img = safeImg2(l.imageUrl);
       const item = l.inventoryId ? state.inventory.find((x) => x.id === l.inventoryId) : null;
       const max = item ? Number(item.qty) || 1 : 99;
       return `<div class="cart-line item" data-i="${i}">
-      ${img ? `<img class="thumb" alt="" src="${esc(img)}">` : `<div class="thumb ph">Card</div>`}
+      ${img ? `<img class="thumb" alt="" src="${esc2(img)}">` : `<div class="thumb ph">Card</div>`}
       <div class="meta">
-        <h3>${esc(l.cardName || "Item")}</h3>
-        <p>${esc([l.set, l.cardNumber ? "#" + l.cardNumber : "", l.condition].filter(Boolean).join(" \xB7 "))}</p>
+        <h3>${esc2(l.cardName || "Item")}</h3>
+        <p>${esc2(lineBits(l, { withLanguage: false }).join(" \xB7 "))}</p>
         <div class="grid-2" style="margin-top:8px">
           <label class="field"><span class="lbl">Qty</span>
             <input name="qty" type="number" min="1" max="${max}" value="${l.qty}" inputmode="numeric">
           </label>
           <label class="field"><span class="lbl">Sale price (each)</span>
-            <input name="price" type="text" inputmode="decimal" value="${esc(centsToInput(l.priceCents))}">
+            <input name="price" type="text" inputmode="decimal" value="${esc2(centsToInput(l.priceCents))}">
           </label>
         </div>
         <p class="hint">Cost basis ${formatMoney(l.costCents)} each \xB7 listed ${formatMoney(l.listPriceCents)}</p>
@@ -2349,11 +4153,11 @@ textarea { min-height: 88px; resize: vertical; }
     const showOpts = ['<option value="">No show</option>'].concat(
       state.shows.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((s) => {
         const sel = selectedShow === s.id ? " selected" : "";
-        return `<option value="${esc(s.id)}"${sel}>${esc(s.name || "Untitled")} (${esc(s.date || "")})</option>`;
+        return `<option value="${esc2(s.id)}"${sel}>${esc2(s.name || "Untitled")} (${esc2(s.date || "")})</option>`;
       })
     );
     const pays = paymentMethodsOrdered(state.entries, payment).map(
-      (p) => `<button type="button" class="pay-chip${p.id === payment ? " on" : ""}" data-pay="${p.id}">${esc(p.label)}</button>`
+      (p) => `<button type="button" class="pay-chip${p.id === payment ? " on" : ""}" data-pay="${p.id}">${esc2(p.label)}</button>`
     ).join("");
     const moreOpen = ov.discountCents || ov.discountPercent || taxStatus !== "inherit" ? " open" : "";
     const discVal = ov.discountType === "percent" ? String(ov.discountPercent || "") : ov.discountCents ? centsToInput(ov.discountCents) : "";
@@ -2383,7 +4187,7 @@ textarea { min-height: 88px; resize: vertical; }
           </select>
         </label>
         <label class="field"><span class="lbl">Discount</span>
-          <input name="discount" type="text" inputmode="decimal" value="${esc(discVal)}">
+          <input name="discount" type="text" inputmode="decimal" value="${esc2(discVal)}">
         </label>
       </div>
       <label class="field"><span class="lbl">Sales tax</span>
@@ -2391,7 +4195,7 @@ textarea { min-height: 88px; resize: vertical; }
       </label>
       ${liveOn || taxStatus === "taxable" ? `
         <label class="field"><span class="lbl">Rate (%)</span>
-          <input name="taxRate" type="text" inputmode="decimal" value="${esc(bpsToInput(ov.taxRateBps ?? state.settings.salesTaxRateBps))}">
+          <input name="taxRate" type="text" inputmode="decimal" value="${esc2(bpsToInput(ov.taxRateBps ?? state.settings.salesTaxRateBps))}">
         </label>
         <label class="field" style="display:flex;gap:8px;align-items:center">
           <input name="taxInclusive" type="checkbox"${ov.taxInclusive ? " checked" : ""}>
@@ -2399,23 +4203,23 @@ textarea { min-height: 88px; resize: vertical; }
         </label>` : ""}
       <div class="grid-2">
         <label class="field"><span class="lbl">Date</span>
-          <input name="date" type="date" value="${esc(date)}">
+          <input name="date" type="date" value="${esc2(date)}">
         </label>
         <label class="field"><span class="lbl">Time</span>
-          <input name="time" type="time" value="${esc(timeHM)}">
+          <input name="time" type="time" value="${esc2(timeHM)}">
         </label>
       </div>
       <label class="field"><span class="lbl">Show</span>
         <select name="showId">${showOpts.join("")}</select>
       </label>
-      ${show ? `<p class="hint">Show mode is on \u2014 this sale is attached to ${esc(show.name)}.</p>` : ""}
+      ${show ? `<p class="hint">Show mode is on \u2014 this sale is attached to ${esc2(show.name)}.</p>` : ""}
       <label class="field"><span class="lbl">Channel</span>
         <select name="channel">
-          ${CHANNELS.map((c) => `<option value="${c.id}"${(ov.channel || "table") === c.id ? " selected" : ""}>${esc(c.label)}</option>`).join("")}
+          ${CHANNELS.map((c) => `<option value="${c.id}"${(ov.channel || "table") === c.id ? " selected" : ""}>${esc2(c.label)}</option>`).join("")}
         </select>
       </label>
       <label class="field"><span class="lbl">Notes</span>
-        <input name="notes" type="text" value="${esc(ov.notes || "")}">
+        <input name="notes" type="text" value="${esc2(ov.notes || "")}">
       </label>
     </details>
     <div class="hero-total" style="margin-top:12px">
@@ -2431,16 +4235,16 @@ textarea { min-height: 88px; resize: vertical; }
   </form>`;
   }
   function openCheckout() {
-    const el = $("#overlay");
+    const el = $2("#overlay");
     el.innerHTML = checkoutHTML();
     bindCheckout();
   }
   function refreshCheckoutTotals() {
-    const root = $("#checkout-sheet");
+    const root = $2("#checkout-sheet");
     if (!root) return;
     syncCartFromSheet();
     const { tax } = previewSale(readCheckoutOverrides());
-    const total = $("#checkout-total", root);
+    const total = $2("#checkout-total", root);
     if (total) total.textContent = formatMoney(tax.customerPaidCents);
     const sub = total && total.nextElementSibling;
     if (sub) {
@@ -2450,7 +4254,7 @@ textarea { min-height: 88px; resize: vertical; }
     }
   }
   function bindCheckout() {
-    const root = $("#checkout-sheet");
+    const root = $2("#checkout-sheet");
     if (!root) return;
     $$("[data-close]").forEach((b) => b.addEventListener("click", () => {
       closeOverlay();
@@ -2463,7 +4267,7 @@ textarea { min-height: 88px; resize: vertical; }
     $$(".pay-chip", root).forEach((b) => b.addEventListener("click", () => {
       $$(".pay-chip", root).forEach((x) => x.classList.remove("on"));
       b.classList.add("on");
-      const extras = $("#pay-extras", root);
+      const extras = $2("#pay-extras", root);
       if (extras) extras.innerHTML = paymentInfoPanel(b.dataset.pay);
       refreshCheckoutTotals();
     }));
@@ -2480,7 +4284,7 @@ textarea { min-height: 88px; resize: vertical; }
     root.addEventListener("submit", async (e) => {
       e.preventDefault();
       syncCartFromSheet();
-      const btn = $("#record-sale", root);
+      const btn = $2("#record-sale", root);
       if (btn) btn.disabled = true;
       await commitSale(readCheckoutOverrides());
     });
@@ -2490,48 +4294,142 @@ textarea { min-height: 88px; resize: vertical; }
     if (cents < 0) return "profit-neg";
     return "";
   }
+  function variantSelect(name, current) {
+    const cur = String(current || "");
+    const opts = VARIANT_CHOICES.slice();
+    if (cur && !opts.includes(cur)) opts.unshift(cur);
+    return `<select name="${name}"><option value="">Not set</option>${opts.map((v) => `<option value="${esc2(v)}"${v === cur ? " selected" : ""}>${esc2(v)}</option>`).join("")}</select>`;
+  }
+  function languageSelect(name, current) {
+    const cur = normalizeLanguage(current);
+    const opts = LANGUAGES.includes(cur) ? LANGUAGES : [cur, ...LANGUAGES];
+    return `<select name="${name}">${opts.map((v) => `<option value="${esc2(v)}"${v === cur ? " selected" : ""}>${esc2(v)}</option>`).join("")}</select>`;
+  }
   function cardLookupField(prefix, values = {}) {
-    const img = safeImg(values.imageUrl);
-    return `<div class="card-lookup" data-prefix="${esc(prefix)}">
+    const img = safeImg2(values.imageUrl);
+    return `<div class="card-lookup" data-prefix="${esc2(prefix)}">
+    <button type="button" class="btn btn-accent scan-open" data-scan style="width:100%;margin-bottom:12px">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg>Scan card</button>
     <label class="field search"><span class="lbl">Card name or number</span>
-      <input type="search" name="${prefix}cardName" autocomplete="off" placeholder="Name or number" value="${esc(values.cardName || "")}">
+      <input type="search" name="${prefix}cardName" autocomplete="off" placeholder="Name or number" value="${esc2(values.cardName || "")}">
       <div class="lookup-results" hidden></div>
     </label>
     <p class="hint lookup-msg" hidden></p>
     <div class="grid-2">
-      <label class="field"><span class="lbl">Set</span><input name="${prefix}set" value="${esc(values.set || "")}"></label>
-      <label class="field"><span class="lbl">Number</span><input name="${prefix}cardNumber" value="${esc(values.cardNumber || "")}"></label>
+      <label class="field"><span class="lbl">Set</span><input name="${prefix}set" value="${esc2(values.set || "")}"></label>
+      <label class="field"><span class="lbl">Number</span><input name="${prefix}cardNumber" value="${esc2(values.cardNumber || "")}"></label>
     </div>
     <div class="grid-2">
-      <label class="field"><span class="lbl">Rarity</span><input name="${prefix}rarity" value="${esc(values.rarity || "")}"></label>
+      <label class="field"><span class="lbl">Rarity</span><input name="${prefix}rarity" value="${esc2(values.rarity || "")}"></label>
       <label class="field"><span class="lbl">Condition</span>
         <select name="${prefix}condition">
-          ${CONDITIONS.map((c) => `<option value="${c.id}"${(values.condition || "NM") === c.id ? " selected" : ""}>${esc(c.label)}</option>`).join("")}
+          ${CONDITIONS.map((c) => `<option value="${c.id}"${(values.condition || "NM") === c.id ? " selected" : ""}>${esc2(c.label)}</option>`).join("")}
         </select>
       </label>
     </div>
-    <input type="hidden" name="${prefix}imageUrl" value="${esc(values.imageUrl || "")}">
-    ${img ? `<img class="thumb" alt="" src="${esc(img)}">` : ""}
+    <div class="grid-2">
+      <label class="field"><span class="lbl">Variant</span>${variantSelect(prefix + "variant", values.variant)}</label>
+      <label class="field"><span class="lbl">Language</span>${languageSelect(prefix + "language", values.language)}</label>
+    </div>
+    <input type="hidden" name="${prefix}imageUrl" value="${esc2(values.imageUrl || "")}">
+    <input type="hidden" name="${prefix}apiId" value="${esc2(values.apiId || "")}">
+    <input type="hidden" name="${prefix}tcgUrl" value="${esc2(values.tcgplayerUrl || "")}">
+    <input type="hidden" name="${prefix}tcgCents" value="${esc2(values.tcgplayerMarketCents || "")}">
+    <input type="hidden" name="${prefix}tcgKey" value="${esc2(values.tcgplayerPriceKey || "")}">
+    ${img ? `<img class="thumb" alt="" src="${esc2(img)}">` : ""}
     <p class="hint tcg-link-wrap"${values.cardName ? "" : " hidden"}>
-      <a class="tcg-link" target="_blank" rel="noopener noreferrer" href="${esc(tcgplayerSearchUrl(values))}">Open on TCGplayer</a>
+      <a class="tcg-link" target="_blank" rel="noopener noreferrer" href="${esc2(tcgplayerSearchUrl(values))}">Open on TCGplayer</a>
       (search link only)
     </p>
   </div>`;
   }
+  function setHidden(box, prefix, vals) {
+    for (const [k, v] of Object.entries(vals)) {
+      const el = $2(`[name="${prefix}${k}"]`, box);
+      if (el) el.value = v == null ? "" : v;
+    }
+  }
+  function fillCardBox(box, prefix, d) {
+    const set = (name, v) => {
+      const el = $2(`[name="${prefix}${name}"]`, box);
+      if (el && v != null) el.value = v;
+    };
+    set("cardName", d.cardName ?? "");
+    if (d.set !== void 0) set("set", d.set);
+    if (d.cardNumber !== void 0) set("cardNumber", d.cardNumber);
+    if (d.rarity !== void 0) set("rarity", d.rarity);
+    if (d.condition) set("condition", d.condition);
+    if (d.variant !== void 0) {
+      const sel = $2(`[name="${prefix}variant"]`, box);
+      if (sel) {
+        if (d.variant && ![...sel.options].some((o) => o.value === d.variant)) sel.add(new Option(d.variant, d.variant));
+        sel.value = d.variant;
+      }
+    }
+    if (d.language) {
+      const sel = $2(`[name="${prefix}language"]`, box);
+      if (sel) {
+        if (![...sel.options].some((o) => o.value === d.language)) sel.add(new Option(d.language, d.language));
+        sel.value = d.language;
+      }
+    }
+    set("imageUrl", d.imageUrl || "");
+    setHidden(box, prefix, { apiId: d.apiId || "", tcgUrl: d.tcgplayerUrl || "", tcgCents: d.tcgplayerMarketCents || "", tcgKey: d.tcgplayerPriceKey || "" });
+    const wrap = $2(".tcg-link-wrap", box);
+    const a = $2(".tcg-link", box);
+    if (a) a.href = d.tcgplayerUrl || tcgplayerSearchUrl({ cardName: d.cardName, set: d.set, cardNumber: d.cardNumber });
+    if (wrap) wrap.hidden = !d.cardName;
+    let img = $2("img.thumb", box);
+    if (d.imageUrl && safeImg2(d.imageUrl)) {
+      if (!img) {
+        img = document.createElement("img");
+        img.className = "thumb";
+        img.alt = "";
+        $2(`[name="${prefix}tcgKey"]`, box).after(img);
+      }
+      img.src = safeImg2(d.imageUrl);
+    } else if (img) img.remove();
+  }
+  function scannerHost() {
+    let el = $2("#scan-host");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "scan-host";
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  function startScanFor(box, prefix) {
+    openScanner({
+      root: scannerHost(),
+      mode: "fill",
+      onFill: (d) => {
+        fillCardBox(box, prefix, d);
+        toast("Card filled in. Check it, then save.");
+      },
+      onManual: (p) => {
+        fillCardBox(box, prefix, { cardName: p.cardName || "", cardNumber: p.cardNumber || "", language: p.language });
+        const input = $2('input[type="search"]', box);
+        input && input.focus();
+      }
+    });
+  }
   function bindLookups(root = document) {
     $$(".card-lookup", root).forEach((box) => {
-      const input = $('input[type="search"]', box);
-      const results = $(".lookup-results", box);
-      const msg = $(".lookup-msg", box);
+      $2("[data-scan]", box)?.addEventListener("click", () => startScanFor(box, box.dataset.prefix || ""));
+      const input = $2('input[type="search"]', box);
+      const results = $2(".lookup-results", box);
+      const msg = $2(".lookup-msg", box);
       const prefix = box.dataset.prefix || "";
       const apply = (card) => {
-        $(`[name="${prefix}cardName"]`, box).value = card.name || "";
-        $(`[name="${prefix}set"]`, box).value = card.set || "";
-        $(`[name="${prefix}cardNumber"]`, box).value = card.number || "";
-        $(`[name="${prefix}rarity"]`, box).value = card.rarity || "";
-        $(`[name="${prefix}imageUrl"]`, box).value = card.imageUrl || "";
-        const wrap = $(".tcg-link-wrap", box);
-        const a = $(".tcg-link", box);
+        $2(`[name="${prefix}cardName"]`, box).value = card.name || "";
+        $2(`[name="${prefix}set"]`, box).value = card.set || "";
+        $2(`[name="${prefix}cardNumber"]`, box).value = card.number || "";
+        $2(`[name="${prefix}rarity"]`, box).value = card.rarity || "";
+        $2(`[name="${prefix}imageUrl"]`, box).value = card.imageUrl || "";
+        setHidden(box, prefix, { apiId: card.apiId || "", tcgUrl: card.tcgUrl || "", tcgCents: "", tcgKey: "" });
+        const wrap = $2(".tcg-link-wrap", box);
+        const a = $2(".tcg-link", box);
         if (a) a.href = tcgplayerSearchUrl({ cardName: card.name, set: card.set, cardNumber: card.number });
         if (wrap) wrap.hidden = !card.name;
         results.hidden = true;
@@ -2562,21 +4460,21 @@ textarea { min-height: 88px; resize: vertical; }
         }
         results.hidden = false;
         results.innerHTML = out.cards.map((c, i) => {
-          const img = safeImg(c.imageUrl);
+          const img = safeImg2(c.imageUrl);
           return `<button type="button" data-i="${i}">
-          ${img ? `<img class="thumb" alt="" src="${esc(img)}">` : `<div class="thumb ph">Card</div>`}
-          <span><strong>${esc(c.name)}</strong><br><span class="hint">${esc([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" \xB7 "))}</span></span>
+          ${img ? `<img class="thumb" alt="" src="${esc2(img)}">` : `<div class="thumb ph">Card</div>`}
+          <span><strong>${esc2(c.name)}</strong><br><span class="hint">${esc2([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" \xB7 "))}</span></span>
         </button>`;
         }).join("");
         results._cards = out.cards;
       }, 280);
       input.addEventListener("input", () => {
-        const a = $(".tcg-link", box);
-        const wrap = $(".tcg-link-wrap", box);
+        const a = $2(".tcg-link", box);
+        const wrap = $2(".tcg-link-wrap", box);
         if (a) a.href = tcgplayerSearchUrl({
           cardName: input.value,
-          set: ($(`[name="${prefix}set"]`, box) || {}).value,
-          cardNumber: ($(`[name="${prefix}cardNumber"]`, box) || {}).value
+          set: ($2(`[name="${prefix}set"]`, box) || {}).value,
+          cardNumber: ($2(`[name="${prefix}cardNumber"]`, box) || {}).value
         });
         if (wrap) wrap.hidden = !input.value;
         run(input.value);
@@ -2597,6 +4495,12 @@ textarea { min-height: 88px; resize: vertical; }
       rarity: form[prefix + "rarity"]?.value.trim() || "",
       condition: form[prefix + "condition"]?.value || "NM",
       imageUrl: form[prefix + "imageUrl"]?.value || "",
+      variant: form[prefix + "variant"]?.value || "",
+      language: normalizeLanguage(form[prefix + "language"]?.value),
+      apiId: form[prefix + "apiId"]?.value || "",
+      tcgplayerUrl: form[prefix + "tcgUrl"]?.value || "",
+      tcgplayerMarketCents: Number(form[prefix + "tcgCents"]?.value) || 0,
+      tcgplayerPriceKey: form[prefix + "tcgKey"]?.value || "",
       qty: Math.max(1, Number(form[prefix + "qty"]?.value) || 1),
       costCents: parseMoneyToCents(form[prefix + "cost"]?.value),
       priceCents: parseMoneyToCents(form[prefix + "price"]?.value),
@@ -2609,7 +4513,7 @@ textarea { min-height: 88px; resize: vertical; }
     return `<select name="${name}">
     <option value="">No show</option>
     ${state.shows.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(
-      (s) => `<option value="${esc(s.id)}"${s.id === sel ? " selected" : ""}>${esc(s.name || "Untitled")} (${esc(s.date || "")})</option>`
+      (s) => `<option value="${esc2(s.id)}"${s.id === sel ? " selected" : ""}>${esc2(s.name || "Untitled")} (${esc2(s.date || "")})</option>`
     ).join("")}
   </select>`;
   }
@@ -2623,11 +4527,11 @@ textarea { min-height: 88px; resize: vertical; }
       const v = vals[i];
       const bw = Math.round(Math.abs(v) / max * barW);
       const y = 8 + i * 28;
-      const label = esc(r.label);
+      const label = esc2(r.label);
       const cls = v < 0 ? "bar neg" : "bar";
       return `<text x="0" y="${y + 12}" class="axis">${label}</text>
       <rect class="${cls}" x="${labelW}" y="${y}" width="${bw}" height="16" rx="3"></rect>
-      <text x="${labelW + bw + 6}" y="${y + 12}" class="axis">${esc(formatMoney(v))}</text>`;
+      <text x="${labelW + bw + 6}" y="${y + 12}" class="axis">${esc2(formatMoney(v))}</text>`;
     }).join("");
     return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img">${bars}</svg>`;
   }
@@ -2637,24 +4541,24 @@ textarea { min-height: 88px; resize: vertical; }
     const amt = entryAmountCents(e, show, state.settings);
     const label = e.type === "sale" ? tax.customerPaidCents : amt;
     const prefix = e.type === "buy" || e.type === "expense" ? "\u2212" : e.type === "trade" && amt < 0 ? "\u2212" : "";
-    return `<a class="item${e.voided ? " voided" : ""}" href="#/entry/${esc(e.id)}">
+    return `<a class="item${e.voided ? " voided" : ""}" href="#/entry/${esc2(e.id)}">
     <div class="meta">
-      <h3>${esc(entryTitle(e))}</h3>
-      <p>${esc(e.type)} \xB7 ${esc(formatSoldAt(e))}${show ? " \xB7 " + esc(show.name) : ""}${e.paymentMethod ? " \xB7 " + esc(paymentLabel(e.paymentMethod)) : ""}</p>
+      <h3>${esc2(entryTitle(e))}</h3>
+      <p>${esc2(e.type)} \xB7 ${esc2(formatSoldAt(e))}${show ? " \xB7 " + esc2(show.name) : ""}${e.paymentMethod ? " \xB7 " + esc2(paymentLabel(e.paymentMethod)) : ""}</p>
     </div>
     <strong class="money">${prefix}${formatMoney(Math.abs(label))}</strong>
   </a>`;
   }
   function renderBanner() {
-    const el = $("#show-mode-banner");
+    const el = $2("#show-mode-banner");
     const show = activeShow();
     if (show) {
       el.className = "show-mode-banner";
-      el.innerHTML = `<span>Show mode \xB7 ${esc(show.name)}</span>
+      el.innerHTML = `<span>Show mode \xB7 ${esc2(show.name)}</span>
       <span style="flex:1"></span>
-      <a class="btn" href="#/shows/${esc(show.id)}" style="background:#fffefb;color:#b31b1b">Show books</a>
+      <a class="btn" href="#/shows/${esc2(show.id)}" style="background:#fffefb;color:#b31b1b">Show books</a>
       <button type="button" class="btn" id="end-show-mode" style="background:transparent;color:#fffefb;border-color:#fffefb">End</button>`;
-      $("#end-show-mode")?.addEventListener("click", async () => {
+      $2("#end-show-mode")?.addEventListener("click", async () => {
         await endShowMode();
         await refresh();
         toast("Show mode ended.");
@@ -2667,7 +4571,7 @@ textarea { min-height: 88px; resize: vertical; }
       el.innerHTML = `<span>Show mode is off. Sales are not auto-attached.</span>
       <span style="flex:1"></span>
       ${pick ? `<button type="button" class="btn btn-primary" id="start-show-mode">Start show mode</button>` : `<a class="btn btn-primary" href="#/shows/new">Add a show</a>`}`;
-      $("#start-show-mode")?.addEventListener("click", async () => {
+      $2("#start-show-mode")?.addEventListener("click", async () => {
         if (todayShows.length === 1 || todayShows.length === 0 && state.shows.length === 1) {
           await startShowMode(pick.id);
           await refresh();
@@ -2675,8 +4579,8 @@ textarea { min-height: 88px; resize: vertical; }
           render();
           return;
         }
-        const options = (todayShows.length ? todayShows : state.shows).map((s) => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(formatShowDates(s))})</option>`).join("");
-        $("#overlay").innerHTML = `<div class="sheet-backdrop" data-close></div>
+        const options = (todayShows.length ? todayShows : state.shows).map((s) => `<option value="${esc2(s.id)}">${esc2(s.name)} (${esc2(formatShowDates(s))})</option>`).join("");
+        $2("#overlay").innerHTML = `<div class="sheet-backdrop" data-close></div>
         <form class="sheet" id="start-show-sheet">
           <div class="sheet-handle"></div>
           <h2>Start show mode</h2>
@@ -2685,7 +4589,7 @@ textarea { min-height: 88px; resize: vertical; }
           <button class="btn btn-primary btn-lg" type="submit">Start</button>
         </form>`;
         $$("[data-close]").forEach((b) => b.addEventListener("click", closeOverlay));
-        $("#start-show-sheet").addEventListener("submit", async (e) => {
+        $2("#start-show-sheet").addEventListener("submit", async (e) => {
           e.preventDefault();
           await startShowMode(e.target.show.value);
           closeOverlay();
@@ -2704,7 +4608,7 @@ textarea { min-height: 88px; resize: vertical; }
       { href: "#/ledger", id: "ledger", label: "Ledger", icon: "ledger" },
       { href: "#/more", id: "more", label: "More", icon: "more" }
     ];
-    $("#dock").innerHTML = items.map(
+    $2("#dock").innerHTML = items.map(
       (it) => `<a class="${it.cls || ""}${it.id === active ? " active" : ""}" href="${it.href}">${icon(it.icon)}<span>${it.label}</span></a>`
     ).join("");
   }
@@ -2738,9 +4642,9 @@ textarea { min-height: 88px; resize: vertical; }
       <div class="stat"><span class="k">All-time profit</span><span class="stat-value ${moneyClass(overall.realizedProfitCents)}">${formatMoney(overall.realizedProfitCents)}</span></div>
       <div class="stat"><span class="k">Margin</span><span class="stat-value">${overall.margin == null ? "\u2014" : Math.round(overall.margin * 1e3) / 10 + "%"}</span></div>
     </div>
-    ${showTot ? `<div class="card"><h2 style="margin-top:0">Open show \xB7 ${esc(show.name)}</h2>
+    ${showTot ? `<div class="card"><h2 style="margin-top:0">Open show \xB7 ${esc2(show.name)}</h2>
       <p>Revenue ${formatMoney(showTot.revenueCents)} \xB7 Profit <span class="${moneyClass(showTot.realizedProfitCents)}">${formatMoney(showTot.realizedProfitCents)}</span> \xB7 Expenses ${formatMoney(showTot.expenseCents)}</p>
-      <a href="#/shows/${esc(show.id)}">Full P&amp;L</a></div>` : ""}
+      <a href="#/shows/${esc2(show.id)}">Full P&amp;L</a></div>` : ""}
     ${overall.taxCollectedCents ? `<p class="help">Sales tax collected to remit: <strong>${formatMoney(overall.taxCollectedCents)}</strong>. This is not profit.</p>` : ""}
     <h2>Shows</h2>
     ${byShow.length ? barChart(byShow.map((x) => ({ label: (x.show.name || "Show").slice(0, 14), value: x.totals.realizedProfitCents })), (r) => r.value) : `<p class="hint">No shows yet.</p>`}
@@ -2756,23 +4660,23 @@ textarea { min-height: 88px; resize: vertical; }
       return aq - bq || (a.cardName || "").localeCompare(b.cardName || "");
     }).filter((i) => {
       if (!q) return true;
-      const blob = [i.cardName, i.set, i.cardNumber, i.rarity, i.condition].join(" ").toLowerCase();
+      const blob = [i.cardName, i.set, i.cardNumber, i.rarity, i.condition, i.variant, i.language].join(" ").toLowerCase();
       return blob.includes(q);
     });
     const items = stock.map((item) => {
-      const img = safeImg(item.imageUrl);
+      const img = safeImg2(item.imageUrl);
       const qty = Number(item.qty) || 0;
-      return `<div class="item pos-item" data-id="${esc(item.id)}">
-      ${img ? `<img class="thumb" alt="" src="${esc(img)}">` : `<div class="thumb ph">Card</div>`}
+      return `<div class="item pos-item" data-id="${esc2(item.id)}">
+      ${img ? `<img class="thumb" alt="" src="${esc2(img)}">` : `<div class="thumb ph">Card</div>`}
       <div class="meta">
-        <h3>${esc(item.cardName || "Untitled")}</h3>
-        <p>${esc([item.set, item.cardNumber ? "#" + item.cardNumber : "", item.condition].filter(Boolean).join(" \xB7 "))}
+        <h3>${esc2(item.cardName || "Untitled")}</h3>
+        <p>${esc2(lineBits(item, { withLanguage: false }).join(" \xB7 "))}
           \xB7 <span class="qty-badge">${qty} in stock</span>
           \xB7 listed ${formatMoney(item.listPriceCents)}</p>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">
-        <button type="button" class="sold-btn" data-sold="${esc(item.id)}" ${qty <= 0 ? "disabled" : ""}>Sold</button>
-        <button type="button" class="btn" style="min-height:36px;padding:4px 8px;font-size:0.75rem" data-add="${esc(item.id)}" ${qty <= 0 ? "disabled" : ""}>Add</button>
+        <button type="button" class="sold-btn" data-sold="${esc2(item.id)}" ${qty <= 0 ? "disabled" : ""}>Sold</button>
+        <button type="button" class="btn" style="min-height:36px;padding:4px 8px;font-size:0.75rem" data-add="${esc2(item.id)}" ${qty <= 0 ? "disabled" : ""}>Add</button>
       </div>
     </div>`;
     }).join("");
@@ -2790,7 +4694,7 @@ textarea { min-height: 88px; resize: vertical; }
       <div class="sub" style="margin-top:6px">Cash on hand ${formatMoney(cashOnHandCents(state.entries, showsById(), state.settings))}</div>
     </div>
     <label class="field search" style="margin-top:14px"><span class="lbl">Search stock or a card to sell</span>
-      <input id="sell-search" type="search" placeholder="Name, set, or number" value="${esc(state.sellQuery || "")}" autocomplete="off">
+      <input id="sell-search" type="search" placeholder="Name, set, or number" value="${esc2(state.sellQuery || "")}" autocomplete="off">
       <div class="lookup-results" id="quick-lookup" hidden></div>
     </label>
     <p class="hint" id="quick-msg" hidden></p>
@@ -2807,9 +4711,9 @@ textarea { min-height: 88px; resize: vertical; }
     </div>` : ""}`;
   }
   function bindSell() {
-    $("#undo-sale")?.addEventListener("click", undoLastSale);
-    $("#open-cart")?.addEventListener("click", openCheckout);
-    $("#custom-sell")?.addEventListener("click", () => openQuickSell());
+    $2("#undo-sale")?.addEventListener("click", undoLastSale);
+    $2("#open-cart")?.addEventListener("click", openCheckout);
+    $2("#custom-sell")?.addEventListener("click", () => openQuickSell());
     $$("[data-sold]").forEach((b) => b.addEventListener("click", () => {
       const item = state.inventory.find((i) => i.id === b.dataset.sold);
       if (!item) return;
@@ -2822,9 +4726,9 @@ textarea { min-height: 88px; resize: vertical; }
       addToCart(item, { open: false, qty: 1 });
       toast("Added to cart");
     }));
-    const search = $("#sell-search");
-    const box = $("#quick-lookup");
-    const msg = $("#quick-msg");
+    const search = $2("#sell-search");
+    const box = $2("#quick-lookup");
+    const msg = $2("#quick-msg");
     const runLookup = debounce(async (q, { signal } = {}) => {
       if (!q || q.trim().length < 2) {
         box.hidden = true;
@@ -2852,10 +4756,10 @@ textarea { min-height: 88px; resize: vertical; }
       msg.hidden = true;
       box.hidden = false;
       box.innerHTML = `<div class="hint" style="padding:8px 10px">Not in stock? Tap a catalog result to quick-sell.</div>` + out.cards.map((c, i) => {
-        const img = safeImg(c.imageUrl);
+        const img = safeImg2(c.imageUrl);
         return `<button type="button" data-qi="${i}">
-        ${img ? `<img class="thumb" alt="" src="${esc(img)}">` : `<div class="thumb ph">Card</div>`}
-        <span><strong>${esc(c.name)}</strong><br><span class="hint">${esc([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" \xB7 "))}</span></span>
+        ${img ? `<img class="thumb" alt="" src="${esc2(img)}">` : `<div class="thumb ph">Card</div>`}
+        <span><strong>${esc2(c.name)}</strong><br><span class="hint">${esc2([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" \xB7 "))}</span></span>
       </button>`;
       }).join("");
       box._cards = out.cards;
@@ -2865,7 +4769,7 @@ textarea { min-height: 88px; resize: vertical; }
       const q = search.value.trim().toLowerCase();
       $$("#pos-list .pos-item").forEach((row) => {
         const item = state.inventory.find((i) => i.id === row.dataset.id);
-        const blob = item ? [item.cardName, item.set, item.cardNumber, item.rarity, item.condition].join(" ").toLowerCase() : "";
+        const blob = item ? [item.cardName, item.set, item.cardNumber, item.rarity, item.condition, item.variant, item.language].join(" ").toLowerCase() : "";
         row.hidden = q && !blob.includes(q);
       });
       runLookup(search.value);
@@ -2885,7 +4789,7 @@ textarea { min-height: 88px; resize: vertical; }
     });
   }
   function openQuickSell(prefill = {}) {
-    $("#overlay").innerHTML = `<div class="sheet-backdrop" data-close></div>
+    $2("#overlay").innerHTML = `<div class="sheet-backdrop" data-close></div>
     <form class="sheet" id="quick-sell-sheet">
       <div class="sheet-handle"></div>
       <div class="spread"><h2 style="margin:0">Quick-sell</h2><button type="button" class="btn btn-ghost" data-close>Close</button></div>
@@ -2893,16 +4797,16 @@ textarea { min-height: 88px; resize: vertical; }
       ${cardLookupField("q_", prefill)}
       <div class="grid-2">
         <label class="field"><span class="lbl">Qty</span><input name="q_qty" type="number" min="1" value="1" inputmode="numeric"></label>
-        <label class="field"><span class="lbl">Cost each</span><input name="q_cost" type="text" inputmode="decimal" value="${esc(prefill.costCents ? centsToInput(prefill.costCents) : "")}"></label>
+        <label class="field"><span class="lbl">Cost each</span><input name="q_cost" type="text" inputmode="decimal" value="${esc2(prefill.costCents ? centsToInput(prefill.costCents) : "")}"></label>
       </div>
       <label class="field"><span class="lbl">Sale price each</span>
-        <input name="q_price" type="text" inputmode="decimal" required value="${esc(prefill.priceCents ? centsToInput(prefill.priceCents) : "")}">
+        <input name="q_price" type="text" inputmode="decimal" required value="${esc2(prefill.priceCents ? centsToInput(prefill.priceCents) : "")}">
       </label>
       <button class="btn btn-accent btn-lg" type="submit">Add and checkout</button>
     </form>`;
-    bindLookups($("#quick-sell-sheet"));
+    bindLookups($2("#quick-sell-sheet"));
     $$("[data-close]").forEach((b) => b.addEventListener("click", closeOverlay));
-    $("#quick-sell-sheet").addEventListener("submit", (e) => {
+    $2("#quick-sell-sheet").addEventListener("submit", (e) => {
       e.preventDefault();
       const line = lineFromForm(e.target, "q_");
       if (!line.cardName && !line.priceCents) {
@@ -2916,10 +4820,10 @@ textarea { min-height: 88px; resize: vertical; }
     const rows = totalsByShow(state.entries, state.shows, state.settings);
     return `<div class="spread"><h1 style="margin:0">Shows</h1><a class="btn btn-primary" href="#/shows/new">Add show</a></div>
     <div class="list" style="margin-top:12px">${rows.length ? rows.map(({ show, totals }) => `
-      <a class="item" href="#/shows/${esc(show.id)}">
+      <a class="item" href="#/shows/${esc2(show.id)}">
         <div class="meta">
-          <h3>${esc(show.name || "Untitled show")}</h3>
-          <p>${esc(formatShowDates(show))}${show.location ? " \xB7 " + esc(show.location) : ""} \xB7 ${totals.saleCount} sales</p>
+          <h3>${esc2(show.name || "Untitled show")}</h3>
+          <p>${esc2(formatShowDates(show))}${show.location ? " \xB7 " + esc2(show.location) : ""} \xB7 ${totals.saleCount} sales</p>
         </div>
         <strong class="money ${moneyClass(totals.realizedProfitCents)}">${formatMoney(totals.realizedProfitCents)}</strong>
       </a>`).join("") : `<div class="empty"><p>No shows yet. Add one and start show mode so sales attach automatically.</p></div>`}</div>`;
@@ -2932,10 +4836,10 @@ textarea { min-height: 88px; resize: vertical; }
     const on = state.settings.showModeId === show.id;
     const exp = EXPENSE_CATEGORIES.filter((c) => t.expensesByCategory[c.id]).map((c) => `${c.label} ${formatMoney(t.expensesByCategory[c.id])}`).join(" \xB7 ");
     return `<p><a href="#/shows">\u2190 Shows</a></p>
-    <div class="spread"><h1 style="margin:0">${esc(show.name)}</h1>
+    <div class="spread"><h1 style="margin:0">${esc2(show.name)}</h1>
       ${on ? `<button type="button" class="btn" id="end-this-show">End show mode</button>` : `<button type="button" class="btn btn-primary" id="start-this-show">Start show mode</button>`}
     </div>
-    <p class="lede">${esc(formatShowDates(show))}${show.location ? " \xB7 " + esc(show.location) : ""}</p>
+    <p class="lede">${esc2(formatShowDates(show))}${show.location ? " \xB7 " + esc2(show.location) : ""}</p>
     <div class="hero-total">
       <div class="label">Show profit</div>
       <div class="total ${moneyClass(t.realizedProfitCents)}">${formatMoney(t.realizedProfitCents)}</div>
@@ -2947,10 +4851,10 @@ textarea { min-height: 88px; resize: vertical; }
       <div class="stat"><span class="k">Table &amp; travel</span><span class="stat-value">${formatMoney(t.expenseCents)}</span></div>
       <div class="stat"><span class="k">Tax to remit</span><span class="stat-value">${formatMoney(t.taxCollectedCents)}</span></div>
     </div>
-    ${exp ? `<p class="hint">${esc(exp)}</p>` : ""}
+    ${exp ? `<p class="hint">${esc2(exp)}</p>` : ""}
     ${paymentBreakdownHTML(t, "End of show \u2014 by payment method")}<div style="height:8px"></div>
     <div class="row">
-      <a class="btn" href="#/shows/${esc(show.id)}/edit">Edit show</a>
+      <a class="btn" href="#/shows/${esc2(show.id)}/edit">Edit show</a>
       <a class="btn btn-accent" href="#/sell">Sell at this table</a>
     </div>
     <h2>Entries</h2>
@@ -2961,17 +4865,17 @@ textarea { min-height: 88px; resize: vertical; }
     const s = show || { name: "", dateStart: todayISO(), dateEnd: todayISO(), location: "McAllen, TX", tableCostCents: 0, notes: "", taxMode: "inherit", taxRateBps: null };
     const start = s.dateStart || s.date || todayISO();
     const end = s.dateEnd || start;
-    return `<p><a href="${id ? "#/shows/" + esc(id) : "#/shows"}">\u2190 Back</a></p>
+    return `<p><a href="${id ? "#/shows/" + esc2(id) : "#/shows"}">\u2190 Back</a></p>
     <h1>${id ? "Edit show" : "New show"}</h1>
     <form id="show-form" class="card">
-      <label class="field"><span class="lbl">Name</span><input name="name" required value="${esc(s.name)}" placeholder="e.g. McAllen Civic Center"></label>
+      <label class="field"><span class="lbl">Name</span><input name="name" required value="${esc2(s.name)}" placeholder="e.g. McAllen Civic Center"></label>
       <div class="grid-2">
-        <label class="field"><span class="lbl">Start date</span><input name="dateStart" type="date" required value="${esc(start)}"></label>
-        <label class="field"><span class="lbl">End date</span><input name="dateEnd" type="date" required value="${esc(end)}"></label>
+        <label class="field"><span class="lbl">Start date</span><input name="dateStart" type="date" required value="${esc2(start)}"></label>
+        <label class="field"><span class="lbl">End date</span><input name="dateEnd" type="date" required value="${esc2(end)}"></label>
       </div>
       <p class="hint">Use the same start and end for a one-day table. Multi-day shows stay one event in the books.</p>
-      <label class="field"><span class="lbl">Table cost</span><input name="tableCost" type="text" inputmode="decimal" value="${esc(s.tableCostCents ? centsToInput(s.tableCostCents) : "")}"></label>
-      <label class="field"><span class="lbl">Location</span><input name="location" value="${esc(s.location || "")}" placeholder="McAllen, TX"></label>
+      <label class="field"><span class="lbl">Table cost</span><input name="tableCost" type="text" inputmode="decimal" value="${esc2(s.tableCostCents ? centsToInput(s.tableCostCents) : "")}"></label>
+      <label class="field"><span class="lbl">Location</span><input name="location" value="${esc2(s.location || "")}" placeholder="McAllen, TX"></label>
       <label class="field"><span class="lbl">Sales tax at this show</span>
         <select name="taxMode">
           <option value="inherit"${(s.taxMode || "inherit") === "inherit" ? " selected" : ""}>Use app default</option>
@@ -2980,15 +4884,15 @@ textarea { min-height: 88px; resize: vertical; }
         </select>
       </label>
       <label class="field"><span class="lbl">Rate override (%)</span>
-        <input name="taxRate" type="text" inputmode="decimal" placeholder="${esc(bpsToInput(state.settings.salesTaxRateBps))}" value="${s.taxRateBps != null ? esc(bpsToInput(s.taxRateBps)) : ""}">
+        <input name="taxRate" type="text" inputmode="decimal" placeholder="${esc2(bpsToInput(state.settings.salesTaxRateBps))}" value="${s.taxRateBps != null ? esc2(bpsToInput(s.taxRateBps)) : ""}">
       </label>
-      <label class="field"><span class="lbl">Notes</span><textarea name="notes">${esc(s.notes || "")}</textarea></label>
+      <label class="field"><span class="lbl">Notes</span><textarea name="notes">${esc2(s.notes || "")}</textarea></label>
       <button class="btn btn-primary btn-lg" type="submit">Save show</button>
       ${id ? `<button type="button" class="btn btn-danger btn-lg" id="delete-show" style="margin-top:8px">Delete show</button>` : ""}
     </form>`;
   }
   function bindShowForm(id) {
-    $("#show-form")?.addEventListener("submit", async (e) => {
+    $2("#show-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = e.target;
       const rateRaw = f.taxRate.value.trim();
@@ -3007,7 +4911,7 @@ textarea { min-height: 88px; resize: vertical; }
       toast("Show saved.");
       location.hash = "#/shows/" + rec.id;
     });
-    $("#delete-show")?.addEventListener("click", async () => {
+    $2("#delete-show")?.addEventListener("click", async () => {
       if (!confirm("Delete this show? Entries will be kept and unassigned.")) return;
       await deleteShow(id, { keepEntries: true });
       location.hash = "#/shows";
@@ -3041,14 +4945,14 @@ textarea { min-height: 88px; resize: vertical; }
       return `<p><a href="#/ledger">\u2190 Ledger</a></p><h1>${existing ? "Edit expense" : "New expense"}</h1>
       <form id="entry-form" class="card" data-type="expense">
         <div class="chip-row" style="margin-bottom:12px">
-          ${EXPENSE_CATEGORIES.map((c) => `<label class="chip${(e.category || "other") === c.id ? " on" : ""}"><input type="radio" name="category" value="${c.id}" ${(e.category || "other") === c.id ? "checked" : ""} style="display:none"> ${esc(c.label)}</label>`).join("")}
+          ${EXPENSE_CATEGORIES.map((c) => `<label class="chip${(e.category || "other") === c.id ? " on" : ""}"><input type="radio" name="category" value="${c.id}" ${(e.category || "other") === c.id ? "checked" : ""} style="display:none"> ${esc2(c.label)}</label>`).join("")}
         </div>
-        <label class="field"><span class="lbl">Amount</span><input name="amount" required type="text" inputmode="decimal" value="${e.amountCents ? esc(centsToInput(e.amountCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Amount</span><input name="amount" required type="text" inputmode="decimal" value="${e.amountCents ? esc2(centsToInput(e.amountCents)) : ""}"></label>
         <div class="grid-2">
-          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc(e.date || todayISO())}"></label>
+          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc2(e.date || todayISO())}"></label>
           <label class="field"><span class="lbl">Show</span>${showSelect("showId", e.showId)}</label>
         </div>
-        <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc(e.notes || "")}"></label>
+        <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc2(e.notes || "")}"></label>
         <button class="btn btn-primary btn-lg" type="submit">Save</button>
       </form>`;
     }
@@ -3057,7 +4961,7 @@ textarea { min-height: 88px; resize: vertical; }
       ${cardLookupField(prefix, line2 || {})}
       <div class="grid-2">
         <label class="field"><span class="lbl">Qty</span><input name="${prefix}qty" type="number" min="1" value="${line2?.qty || 1}"></label>
-        <label class="field"><span class="lbl">Cost basis each</span><input name="${prefix}cost" type="text" inputmode="decimal" value="${line2?.costCents ? esc(centsToInput(line2.costCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Cost basis each</span><input name="${prefix}cost" type="text" inputmode="decimal" value="${line2?.costCents ? esc2(centsToInput(line2.costCents)) : ""}"></label>
       </div></fieldset>`;
       const g = e.given && e.given[0] || {};
       const r = e.received && e.received[0] || {};
@@ -3082,16 +4986,16 @@ textarea { min-height: 88px; resize: vertical; }
           </label>
           <p class="hint">Credit this card at <strong id="trade-offer">$0.00</strong>.</p>
         </div>
-        <label class="field"><span class="lbl">Cash amount</span><input name="cash" type="text" inputmode="decimal" value="${e.cashCents ? esc(centsToInput(e.cashCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Cash amount</span><input name="cash" type="text" inputmode="decimal" value="${e.cashCents ? esc2(centsToInput(e.cashCents)) : ""}"></label>
         <label class="field" style="display:flex;gap:8px;align-items:center">
           <input type="checkbox" name="addToInventory" ${existing ? "" : "checked"}>
           <span>Add received cards to inventory</span>
         </label>
         <div class="grid-2">
-          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc(e.date || todayISO())}"></label>
+          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc2(e.date || todayISO())}"></label>
           <label class="field"><span class="lbl">Show</span>${showSelect("showId", e.showId)}</label>
         </div>
-        <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc(e.notes || "")}"></label>
+        <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc2(e.notes || "")}"></label>
         <button class="btn btn-primary btn-lg" type="submit">Save trade</button>
       </form>`;
     }
@@ -3103,12 +5007,12 @@ textarea { min-height: 88px; resize: vertical; }
       ${cardLookupField("l_", line)}
       <div class="grid-3">
         <label class="field"><span class="lbl">Qty</span><input name="l_qty" type="number" min="1" value="${line.qty || 1}"></label>
-        <label class="field"><span class="lbl">Cost each</span><input name="l_cost" type="text" inputmode="decimal" value="${line.costCents ? esc(centsToInput(line.costCents)) : ""}"></label>
-        <label class="field"><span class="lbl">${isSale ? "Sale price each" : "Paid each"}</span><input name="l_price" type="text" inputmode="decimal" value="${line.priceCents ? esc(centsToInput(line.priceCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Cost each</span><input name="l_cost" type="text" inputmode="decimal" value="${line.costCents ? esc2(centsToInput(line.costCents)) : ""}"></label>
+        <label class="field"><span class="lbl">${isSale ? "Sale price each" : "Paid each"}</span><input name="l_price" type="text" inputmode="decimal" value="${line.priceCents ? esc2(centsToInput(line.priceCents)) : ""}"></label>
       </div>
       ${isSale ? `
         <label class="field"><span class="lbl">Payment</span>
-          <select name="paymentMethod">${PAYMENT_METHODS.map((p) => `<option value="${p.id}"${(e.paymentMethod || lastPayment()) === p.id ? " selected" : ""}>${esc(p.label)}</option>`).join("")}</select>
+          <select name="paymentMethod">${PAYMENT_METHODS.map((p) => `<option value="${p.id}"${(e.paymentMethod || lastPayment()) === p.id ? " selected" : ""}>${esc2(p.label)}</option>`).join("")}</select>
         </label>
         <label class="field"><span class="lbl">Tax</span>
           <select name="taxStatus">
@@ -3119,7 +5023,7 @@ textarea { min-height: 88px; resize: vertical; }
           </select>
         </label>` : `
         <label class="field"><span class="lbl">Listed / asking price each (optional)</span>
-          <input name="l_list" type="text" inputmode="decimal" value="${line.listPriceCents ? esc(centsToInput(line.listPriceCents)) : ""}">
+          <input name="l_list" type="text" inputmode="decimal" value="${line.listPriceCents ? esc2(centsToInput(line.listPriceCents)) : ""}">
         </label>
         <div class="deal-box card" style="box-shadow:none;margin-bottom:12px">
           <p class="lbl" style="margin:0 0 6px">Buy offer calculator</p>
@@ -3134,34 +5038,34 @@ textarea { min-height: 88px; resize: vertical; }
           <span>Add to inventory</span>
         </label>`}
       <div class="grid-2">
-        <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc(e.date || todayISO())}"></label>
-        <label class="field"><span class="lbl">Time</span><input name="time" type="time" value="${esc(e.timeHM || nowTimeHM())}"></label>
+        <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc2(e.date || todayISO())}"></label>
+        <label class="field"><span class="lbl">Time</span><input name="time" type="time" value="${esc2(e.timeHM || nowTimeHM())}"></label>
       </div>
       <label class="field"><span class="lbl">Show</span>${showSelect("showId", e.showId)}</label>
-      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc(e.notes || "")}"></label>
+      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc2(e.notes || "")}"></label>
       <button class="btn btn-primary btn-lg" type="submit">Save</button>
     </form>`;
   }
   function bindEntryForm(existing) {
-    const form = $("#entry-form");
+    const form = $2("#entry-form");
     if (!form) return;
     bindLookups(form);
     $$(".chip-row .chip", form).forEach((ch) => ch.addEventListener("click", () => {
       $$(".chip-row .chip", form).forEach((x) => x.classList.remove("on"));
       ch.classList.add("on");
-      const inp = $("input", ch);
+      const inp = $2("input", ch);
       if (inp) inp.checked = true;
     }));
-    const buyRate = $("#buy-rate", form);
+    const buyRate = $2("#buy-rate", form);
     const updateBuyOffer = () => {
       if (!buyRate) return;
       const pct = clampDealPct(buyRate.value);
-      const lab = $("#buy-rate-label", form);
+      const lab = $2("#buy-rate-label", form);
       if (lab) lab.textContent = pct + "%";
       const listed = parseMoneyToCents(form.l_list && form.l_list.value || form.l_price && form.l_price.value);
       const qty = Math.max(1, Number(form.l_qty && form.l_qty.value) || 1);
       const offer = offerAtRate(listed, pct);
-      const el = $("#buy-offer", form);
+      const el = $2("#buy-offer", form);
       if (el) el.textContent = formatMoney(offer) + (qty > 1 ? " each" : "");
       buyRate._offer = offer;
     };
@@ -3169,7 +5073,7 @@ textarea { min-height: 88px; resize: vertical; }
     form.l_list?.addEventListener("input", updateBuyOffer);
     form.l_price?.addEventListener("input", updateBuyOffer);
     updateBuyOffer();
-    $("#apply-buy-offer", form)?.addEventListener("click", () => {
+    $2("#apply-buy-offer", form)?.addEventListener("click", () => {
       updateBuyOffer();
       const offer = buyRate && buyRate._offer;
       if (offer == null) return;
@@ -3177,19 +5081,19 @@ textarea { min-height: 88px; resize: vertical; }
       if (form.l_cost) form.l_cost.value = centsToInput(offer);
       toast("Paid and cost set to " + formatMoney(offer) + " each.");
     });
-    const tradeRate = $("#trade-rate", form);
+    const tradeRate = $2("#trade-rate", form);
     const updateTradeOffer = () => {
       if (!tradeRate) return;
       const pct = clampDealPct(tradeRate.value);
-      const lab = $("#trade-rate-label", form);
+      const lab = $2("#trade-rate-label", form);
       if (lab) lab.textContent = pct + "%";
-      const val = parseMoneyToCents(($("#trade-value", form) || {}).value);
+      const val = parseMoneyToCents(($2("#trade-value", form) || {}).value);
       const offer = offerAtRate(val, pct);
-      const el = $("#trade-offer", form);
+      const el = $2("#trade-offer", form);
       if (el) el.textContent = formatMoney(offer);
     };
     tradeRate?.addEventListener("input", updateTradeOffer);
-    $("#trade-value", form)?.addEventListener("input", updateTradeOffer);
+    $2("#trade-value", form)?.addEventListener("input", updateTradeOffer);
     updateTradeOffer();
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
@@ -3239,40 +5143,62 @@ textarea { min-height: 88px; resize: vertical; }
     const show = e.showId ? state.shows.find((s) => s.id === e.showId) : null;
     const tax = e.type === "sale" ? resolveSaleTax(e, show, state.settings) : null;
     const lines = (e.type === "trade" ? [] : e.lines || []).map(
-      (l) => `<div class="item">${safeImg(l.imageUrl) ? `<img class="thumb" alt="" src="${esc(safeImg(l.imageUrl))}">` : ""}
-      <div class="meta"><h3>${esc(l.cardName || "Item")}</h3>
-      <p>${esc([l.set, l.cardNumber ? "#" + l.cardNumber : "", l.condition, "\xD7" + (l.qty || 1)].filter(Boolean).join(" \xB7 "))}</p></div>
+      (l) => `<div class="item">${safeImg2(l.imageUrl) ? `<img class="thumb" alt="" src="${esc2(safeImg2(l.imageUrl))}">` : ""}
+      <div class="meta"><h3>${esc2(l.cardName || "Item")}</h3>
+      <p>${esc2(lineBits(l, { withLanguage: false, extra: ["\xD7" + (l.qty || 1)] }).join(" \xB7 "))}</p></div>
       <span class="money">${formatMoney((l.priceCents || 0) * (l.qty || 1))}</span></div>`
     ).join("");
     return `<p><a href="#/ledger">\u2190 Ledger</a></p>
-    <h1>${esc(entryTitle(e))}${e.voided ? " (voided)" : ""}</h1>
-    <p class="lede">${esc(e.type)} \xB7 ${esc(formatSoldAt(e))}${show ? " \xB7 " + esc(show.name) : ""}</p>
+    <h1>${esc2(entryTitle(e))}${e.voided ? " (voided)" : ""}</h1>
+    <p class="lede">${esc2(e.type)} \xB7 ${esc2(formatSoldAt(e))}${show ? " \xB7 " + esc2(show.name) : ""}</p>
     ${tax ? `<div class="hero-total"><div class="label">Sale</div>
       <div class="total">${formatMoney(tax.customerPaidCents)}</div>
       <div class="sub">Profit ${formatMoney(tax.profitCents)} \xB7 cost ${formatMoney(tax.cogsCents)}${e.paymentMethod ? " \xB7 " + paymentLabel(e.paymentMethod) : ""}${tax.remit ? " \xB7 tax " + formatMoney(tax.taxCents) : ""}</div>
     </div>` : ""}
     ${lines}
-    ${e.notes ? `<p>${esc(e.notes)}</p>` : ""}
-    ${e.type === "sale" && (e.lines || []).some((l) => l.cardName) ? `<p><a target="_blank" rel="noopener noreferrer" href="${esc(tcgplayerSearchUrl(e.lines[0]))}">Open on TCGplayer</a></p>` : ""}
+    ${e.notes ? `<p>${esc2(e.notes)}</p>` : ""}
+    ${e.type === "sale" && (e.lines || []).some((l) => l.cardName) ? `<p><a target="_blank" rel="noopener noreferrer" href="${esc2(tcgplayerSearchUrl(e.lines[0]))}">Open on TCGplayer</a></p>` : ""}
     <div class="row">
-      <a class="btn" href="#/entry/${esc(e.id)}/edit">Edit</a>
+      <a class="btn" href="#/entry/${esc2(e.id)}/edit">Edit</a>
       <button type="button" class="btn" id="void-entry">${e.voided ? "Restore" : "Void"}</button>
       <button type="button" class="btn btn-danger" id="delete-entry">Delete</button>
     </div>`;
   }
   function viewStock() {
     const rows = state.inventory.slice().sort((a, b) => (a.cardName || "").localeCompare(b.cardName || ""));
-    return `<div class="spread"><h1 style="margin:0">Stock</h1><a class="btn btn-primary" href="#/stock/new">Add card</a></div>
+    return `<div class="spread"><h1 style="margin:0">Stock</h1>
+      <span class="row" style="gap:8px"><button type="button" class="btn btn-accent" id="scan-stock">Scan card</button><a class="btn btn-primary" href="#/stock/new">Add card</a></span></div>
     <div class="list" style="margin-top:12px">${rows.length ? rows.map((i) => `
-      <a class="item" href="#/stock/${esc(i.id)}">
-        ${safeImg(i.imageUrl) ? `<img class="thumb" alt="" src="${esc(safeImg(i.imageUrl))}">` : `<div class="thumb ph">Card</div>`}
-        <div class="meta"><h3>${esc(i.cardName || "Untitled")}</h3>
-          <p>${esc([i.set, i.cardNumber ? "#" + i.cardNumber : "", i.condition].filter(Boolean).join(" \xB7 "))} \xB7 ${i.qty} on hand</p></div>
+      <a class="item" href="#/stock/${esc2(i.id)}">
+        ${safeImg2(i.imageUrl) ? `<img class="thumb" alt="" src="${esc2(safeImg2(i.imageUrl))}">` : `<div class="thumb ph">Card</div>`}
+        <div class="meta"><h3>${esc2(i.cardName || "Untitled")}</h3>
+          <p>${esc2([i.set, i.cardNumber ? "#" + i.cardNumber : "", i.condition].filter(Boolean).join(" \xB7 "))} \xB7 ${i.qty} on hand</p>
+          <p class="tags">${i.variant ? `<span class="tag">${esc2(i.variant)}</span>` : ""}<span class="tag${normalizeLanguage(i.language) === "English" ? "" : " tag-alt"}">${esc2(normalizeLanguage(i.language))}</span></p></div>
         <span class="money">${formatMoney(i.listPriceCents)}</span>
-      </a>`).join("") : `<div class="empty"><p>No inventory yet. Add a card, or check \u201CAdd to inventory\u201D when you log a buy.</p></div>`}</div>`;
+      </a>`).join("") : `<div class="empty"><p>No inventory yet. Scan a card, add one by hand, or check \u201CAdd to inventory\u201D when you log a buy.</p></div>`}</div>`;
+  }
+  function bindStock() {
+    $2("#scan-stock")?.addEventListener("click", () => {
+      openScanner({
+        root: scannerHost(),
+        mode: "save",
+        onSave: async (d) => {
+          await addInventoryLines([{ ...d, listPriceCents: 0 }]);
+          await refresh();
+          toast(d.cardName + " added to stock.");
+          render();
+        },
+        onManual: (p) => {
+          state.stockPrefill = { cardName: p.cardName || "", cardNumber: p.cardNumber || "", language: p.language || "English", condition: "NM", qty: 1 };
+          if (location.hash === "#/stock/new") render();
+          else location.hash = "#/stock/new";
+        }
+      });
+    });
   }
   function viewStockForm(id) {
-    const item = id ? state.inventory.find((x) => x.id === id) : { condition: "NM", qty: 1 };
+    const item = id ? state.inventory.find((x) => x.id === id) : { condition: "NM", qty: 1, ...state.stockPrefill || {} };
+    if (!id) state.stockPrefill = null;
     if (id && !item) return `<p>Item not found.</p>`;
     return `<p><a href="#/stock">\u2190 Stock</a></p>
     <h1>${id ? "Edit stock" : "Add to stock"}</h1>
@@ -3280,16 +5206,16 @@ textarea { min-height: 88px; resize: vertical; }
       ${cardLookupField("s_", item || {})}
       <div class="grid-3">
         <label class="field"><span class="lbl">Qty</span><input name="s_qty" type="number" min="0" value="${item?.qty ?? 1}"></label>
-        <label class="field"><span class="lbl">Cost each</span><input name="s_cost" type="text" inputmode="decimal" value="${item?.costCents ? esc(centsToInput(item.costCents)) : ""}"></label>
-        <label class="field"><span class="lbl">Listed price</span><input name="s_list" type="text" inputmode="decimal" value="${item?.listPriceCents ? esc(centsToInput(item.listPriceCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Cost each</span><input name="s_cost" type="text" inputmode="decimal" value="${item?.costCents ? esc2(centsToInput(item.costCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Listed price</span><input name="s_list" type="text" inputmode="decimal" value="${item?.listPriceCents ? esc2(centsToInput(item.listPriceCents)) : ""}"></label>
       </div>
-      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc(item?.notes || "")}"></label>
+      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc2(item?.notes || "")}"></label>
       <button class="btn btn-primary btn-lg" type="submit">Save</button>
       ${id ? `<button type="button" class="btn btn-danger btn-lg" id="delete-stock" style="margin-top:8px">Delete from stock</button>` : ""}
     </form>`;
   }
   function bindStockForm(id) {
-    const form = $("#stock-form");
+    const form = $2("#stock-form");
     if (!form) return;
     bindLookups(form);
     form.addEventListener("submit", async (e) => {
@@ -3304,7 +5230,7 @@ textarea { min-height: 88px; resize: vertical; }
       toast("Stock saved.");
       location.hash = "#/stock/" + rec.id;
     });
-    $("#delete-stock")?.addEventListener("click", async () => {
+    $2("#delete-stock")?.addEventListener("click", async () => {
       if (!confirm("Remove this card from inventory?")) return;
       await deleteInventoryItem(id);
       location.hash = "#/stock";
@@ -3317,21 +5243,21 @@ textarea { min-height: 88px; resize: vertical; }
     const ym = state.statementMonth || months[0]?.ym || monthKey(todayISO());
     const stmt = buildMonthlyStatement(state.entries, state.shows, state.settings, ym);
     const rows = stmt.sold.map((r) => `<tr>
-      <td>${esc(formatDate(r.date))}${r.timeHM ? "<br><span class='hint'>" + esc(formatTimeHM(r.timeHM)) + "</span>" : ""}</td>
-      <td>${esc(r.cardName)}${r.qty > 1 ? " \xD7" + r.qty : ""}<br><span class="hint">${esc([r.set, r.cardNumber ? "#" + r.cardNumber : "", r.condition].filter(Boolean).join(" \xB7 "))}</span></td>
+      <td>${esc2(formatDate(r.date))}${r.timeHM ? "<br><span class='hint'>" + esc2(formatTimeHM(r.timeHM)) + "</span>" : ""}</td>
+      <td>${esc2(r.cardName)}${r.qty > 1 ? " \xD7" + r.qty : ""}<br><span class="hint">${esc2(lineBits(r, { withLanguage: false }).join(" \xB7 "))}</span></td>
       <td class="num">${formatMoney(r.costCents)}</td>
       <td class="num">${formatMoney(r.soldPriceCents)}</td>
       <td class="num ${moneyClass(r.profitCents)}">${formatMoney(r.profitCents)}</td>
-      <td>${esc(r.channelLabel)}${r.showName && r.showName !== "No show" ? "<br><span class='hint'>" + esc(r.showName) + "</span>" : ""}</td>
-      <td>${esc(r.paymentLabel || "")}</td>
+      <td>${esc2(r.channelLabel)}${r.showName && r.showName !== "No show" ? "<br><span class='hint'>" + esc2(r.showName) + "</span>" : ""}</td>
+      <td>${esc2(r.paymentLabel || "")}</td>
     </tr>`).join("");
     const expLines = stmt.totals.expenseParts.map(
-      (p) => `<div class="line"><span>${esc(p.label)}</span><span>${formatMoney(p.cents)}</span></div>`
+      (p) => `<div class="line"><span>${esc2(p.label)}</span><span>${formatMoney(p.cents)}</span></div>`
     ).join("");
     return `<h1>Statements</h1>
     <p class="lede">A month of sales from the books on this device. Print or save as PDF from your browser.</p>
     <label class="field"><span class="lbl">Month</span>
-      <select id="stmt-month">${months.map((m) => `<option value="${m.ym}"${m.ym === ym ? " selected" : ""}>${esc(m.label)}</option>`).join("")}</select>
+      <select id="stmt-month">${months.map((m) => `<option value="${m.ym}"${m.ym === ym ? " selected" : ""}>${esc2(m.label)}</option>`).join("")}</select>
     </label>
     <div class="stmt-actions no-print">
       <button type="button" class="btn btn-primary" id="stmt-print">Print / Save as PDF</button>
@@ -3340,7 +5266,7 @@ textarea { min-height: 88px; resize: vertical; }
     </div>
     <article class="statement" id="statement">
       <h2 class="stmt-title">VendorFriendly monthly statement</h2>
-      <p>${esc(stmt.monthLabel)} \xB7 Times in America/Chicago \xB7 USD</p>
+      <p>${esc2(stmt.monthLabel)} \xB7 Times in America/Chicago \xB7 USD</p>
       <table>
         <thead><tr><th>Date</th><th>Item</th><th class="num">Cost</th><th class="num">Sold</th><th class="num">Profit</th><th>Channel / show</th><th>Payment</th></tr></thead>
         <tbody>${rows || `<tr><td colspan="7">No sales this month.</td></tr>`}</tbody>
@@ -3360,17 +5286,17 @@ textarea { min-height: 88px; resize: vertical; }
     </article>`;
   }
   function bindStatements() {
-    $("#stmt-month")?.addEventListener("change", (e) => {
+    $2("#stmt-month")?.addEventListener("change", (e) => {
       state.statementMonth = e.target.value;
       render();
     });
-    $("#stmt-print")?.addEventListener("click", () => window.print());
-    $("#stmt-csv")?.addEventListener("click", () => {
+    $2("#stmt-print")?.addEventListener("click", () => window.print());
+    $2("#stmt-csv")?.addEventListener("click", () => {
       const ym = state.statementMonth || monthKey(todayISO());
       const stmt = buildMonthlyStatement(state.entries, state.shows, state.settings, ym);
       downloadFile("vendorfriendly-statement-" + ym + ".csv", "text/csv", statementItemsCsv(stmt));
     });
-    $("#stmt-email")?.addEventListener("click", () => emailStatement());
+    $2("#stmt-email")?.addEventListener("click", () => emailStatement());
   }
   function emailStatement() {
     const ym = state.statementMonth || monthKey(todayISO());
@@ -3405,11 +5331,11 @@ textarea { min-height: 88px; resize: vertical; }
     return `<h1>Settings</h1>
     <form id="settings-form" class="card">
       <label class="field"><span class="lbl">Your email (kept on this device)</span>
-        <input name="userEmail" type="email" autocomplete="email" value="${esc(s.userEmail || "")}" placeholder="you@example.com">
+        <input name="userEmail" type="email" autocomplete="email" value="${esc2(s.userEmail || "")}" placeholder="you@example.com">
       </label>
       <p class="hint">Used only to pre-fill \u201CEmail me this statement.\u201D VendorFriendly does not send mail itself in this version, and does not upload the address.</p>
       <label class="field"><span class="lbl">Opening cash in the drawer</span>
-        <input name="openingCash" type="text" inputmode="decimal" value="${esc(centsToInput(s.openingCashCents || 0))}">
+        <input name="openingCash" type="text" inputmode="decimal" value="${esc2(centsToInput(s.openingCashCents || 0))}">
       </label>
       <p class="hint">Cash on hand starts here, then adds cash sales and trade cash in, and subtracts cash buys, trade cash you pay, and expenses.</p>
       <div class="grid-2">
@@ -3424,22 +5350,22 @@ textarea { min-height: 88px; resize: vertical; }
       <h2>Your payment info</h2>
       <p class="hint">Shown as plain text on the sale screen so a customer can pay you. Stored only on this device. VendorFriendly does not process payments.</p>
       <label class="field"><span class="lbl">Cash App $cashtag</span>
-        <input name="cashAppTag" type="text" autocomplete="off" placeholder="$yourtag" value="${esc(s.cashAppTag || "")}">
+        <input name="cashAppTag" type="text" autocomplete="off" placeholder="$yourtag" value="${esc2(s.cashAppTag || "")}">
       </label>
       <label class="field"><span class="lbl">Zelle email or phone</span>
-        <input name="zelleContact" type="text" autocomplete="off" value="${esc(s.zelleContact || "")}">
+        <input name="zelleContact" type="text" autocomplete="off" value="${esc2(s.zelleContact || "")}">
       </label>
       <label class="field"><span class="lbl">PayPal.me link</span>
-        <input name="paypalMe" type="text" autocomplete="off" placeholder="https://paypal.me/yourname" value="${esc(s.paypalMe || "")}">
+        <input name="paypalMe" type="text" autocomplete="off" placeholder="https://paypal.me/yourname" value="${esc2(s.paypalMe || "")}">
       </label>
       <h2>Card reader fees</h2>
       <p class="hint">Card sales are taken on a reader such as Square or PayPal Zettle. When you mark a sale as Card, VendorFriendly logs an estimated processing fee as an expense. These figures are an editable placeholder \u2014 match them to your reader.</p>
       <div class="grid-2">
         <label class="field"><span class="lbl">Fee percent (%)</span>
-          <input name="cardFeePct" type="text" inputmode="decimal" value="${esc(String(s.cardFeePct ?? 2.6))}">
+          <input name="cardFeePct" type="text" inputmode="decimal" value="${esc2(String(s.cardFeePct ?? 2.6))}">
         </label>
         <label class="field"><span class="lbl">Flat fee ($)</span>
-          <input name="cardFeeFlat" type="text" inputmode="decimal" value="${esc(centsToInput(s.cardFeeFlatCents ?? 10))}">
+          <input name="cardFeeFlat" type="text" inputmode="decimal" value="${esc2(centsToInput(s.cardFeeFlatCents ?? 10))}">
         </label>
       </div>
       <div class="toggle">
@@ -3450,9 +5376,9 @@ textarea { min-height: 88px; resize: vertical; }
         <button type="button" class="switch" id="tax-switch" role="switch" aria-checked="${s.collectSalesTax ? "true" : "false"}"><i></i></button>
       </div>
       <label class="field"><span class="lbl">Default sales tax rate (%)</span>
-        <input name="salesTaxRate" type="text" inputmode="decimal" value="${esc(bpsToInput(s.salesTaxRateBps))}">
+        <input name="salesTaxRate" type="text" inputmode="decimal" value="${esc2(bpsToInput(s.salesTaxRateBps))}">
       </label>
-      <p class="hint">${esc(s.taxRegionLabel)} \u2014 6.25% Texas state + 2% City of McAllen (combined 8.25%), matching the Texas Comptroller\u2019s October 2026 local rate tables.</p>
+      <p class="hint">${esc2(s.taxRegionLabel)} \u2014 6.25% Texas state + 2% City of McAllen (combined 8.25%), matching the Texas Comptroller\u2019s October 2026 local rate tables.</p>
       <div class="help">
         <p><strong>Texas sales tax.</strong> If you regularly sell trading cards, you generally need a sales tax permit from the Texas Comptroller of Public Accounts and should collect and remit tax. Sales you make on eBay or TCGplayer should be marked <em>platform-collected</em> \u2014 those marketplaces collect and remit the tax, so it is not owed by you. Confirm current rules with the Comptroller or an accountant.</p>
         <p><strong>Income tax.</strong> Texas has no state personal income tax. Business profit may still be subject to federal income tax and self-employment tax.</p>
@@ -3463,17 +5389,17 @@ textarea { min-height: 88px; resize: vertical; }
     </form>`;
   }
   function bindSettings() {
-    const sw = $("#tax-switch");
+    const sw = $2("#tax-switch");
     sw?.addEventListener("click", () => {
       const on = sw.getAttribute("aria-checked") !== "true";
       sw.setAttribute("aria-checked", on ? "true" : "false");
     });
-    $("#settings-form")?.addEventListener("submit", async (e) => {
+    $2("#settings-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = e.target;
       await saveSettings({
         userEmail: f.userEmail.value.trim(),
-        collectSalesTax: $("#tax-switch").getAttribute("aria-checked") === "true",
+        collectSalesTax: $2("#tax-switch").getAttribute("aria-checked") === "true",
         salesTaxRateBps: parseRateToBps(f.salesTaxRate.value) || TAX_RATE_MCALLEN_BPS,
         openingCashCents: parseMoneyToCents(f.openingCash.value),
         buyRatePct: clampDealPct(f.buyRate.value),
@@ -3514,15 +5440,15 @@ textarea { min-height: 88px; resize: vertical; }
     setTimeout(() => URL.revokeObjectURL(a.href), 1e3);
   }
   function bindBackup() {
-    $("#export-json")?.addEventListener("click", async () => {
+    $2("#export-json")?.addEventListener("click", async () => {
       const data = await loadData();
       downloadFile("vendorfriendly-backup.json", "application/json", exportJson(data));
     });
-    $("#export-csv")?.addEventListener("click", async () => {
+    $2("#export-csv")?.addEventListener("click", async () => {
       const data = await loadData();
       downloadFile("vendorfriendly-ledger.csv", "text/csv", exportCsv(data));
     });
-    $("#import-json")?.addEventListener("change", async (e) => {
+    $2("#import-json")?.addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       if (!confirm("Replace all VendorFriendly data on this device with this backup?")) return;
@@ -3535,7 +5461,7 @@ textarea { min-height: 88px; resize: vertical; }
         toast("Could not read that backup.");
       }
     });
-    $("#import-csv")?.addEventListener("change", async (e) => {
+    $2("#import-csv")?.addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       try {
@@ -3547,7 +5473,7 @@ textarea { min-height: 88px; resize: vertical; }
         toast("Could not read that CSV.");
       }
     });
-    $("#wipe")?.addEventListener("click", async () => {
+    $2("#wipe")?.addEventListener("click", async () => {
       if (!confirm("Erase all shows, sales, and stock on this device? This cannot be undone.")) return;
       await replaceAll({ shows: [], entries: [], inventory: [], settings: defaultSettings() });
       state.cart = [];
@@ -3597,17 +5523,17 @@ textarea { min-height: 88px; resize: vertical; }
     <p><a href="#/entry/new?type=buy">Log a buy</a> \xB7 <a href="#/entry/new?type=trade">Log a trade</a></p>`;
   }
   function bindCalculator() {
-    const form = $("#calc-form");
+    const form = $2("#calc-form");
     if (!form) return;
     let kind = "buy";
     const tick = () => {
       const pct = clampDealPct(form.rate.value);
       form.rate.value = String(pct);
-      $("#calc-rate-label").textContent = pct + "%";
+      $2("#calc-rate-label").textContent = pct + "%";
       const each = offerAtRate(parseMoneyToCents(form.value.value), pct);
       const qty = Math.max(1, Number(form.qty.value) || 1);
-      $("#calc-offer").textContent = formatMoney(each * qty);
-      $("#calc-sub").textContent = (kind === "buy" ? "Buy" : "Trade") + " at " + pct + "% \xB7 each " + formatMoney(each);
+      $2("#calc-offer").textContent = formatMoney(each * qty);
+      $2("#calc-sub").textContent = (kind === "buy" ? "Buy" : "Trade") + " at " + pct + "% \xB7 each " + formatMoney(each);
     };
     $$("[data-kind]", form).forEach((b) => b.addEventListener("click", () => {
       kind = b.dataset.kind;
@@ -3633,7 +5559,7 @@ textarea { min-height: 88px; resize: vertical; }
   function render() {
     applyTheme(preferredTheme());
     if (!state.ready) {
-      $("#main").innerHTML = "<p>Opening the books\u2026</p>";
+      $2("#main").innerHTML = "<p>Opening the books\u2026</p>";
       return;
     }
     renderBanner();
@@ -3659,13 +5585,13 @@ textarea { min-height: 88px; resize: vertical; }
       tab = "shows";
       view = viewShowDetail(p[1]);
       after = () => {
-        $("#start-this-show")?.addEventListener("click", async () => {
+        $2("#start-this-show")?.addEventListener("click", async () => {
           await startShowMode(p[1]);
           await refresh();
           toast("Show mode on.");
           render();
         });
-        $("#end-this-show")?.addEventListener("click", async () => {
+        $2("#end-this-show")?.addEventListener("click", async () => {
           await endShowMode();
           await refresh();
           toast("Show mode ended.");
@@ -3698,13 +5624,13 @@ textarea { min-height: 88px; resize: vertical; }
       view = viewEntry(p[1]);
       after = () => {
         const e = state.entries.find((x) => x.id === p[1]);
-        $("#void-entry")?.addEventListener("click", async () => {
+        $2("#void-entry")?.addEventListener("click", async () => {
           await voidEntry(e.id, !e.voided);
           await refresh();
           toast(e.voided ? "Restored." : "Voided.");
           render();
         });
-        $("#delete-entry")?.addEventListener("click", async () => {
+        $2("#delete-entry")?.addEventListener("click", async () => {
           if (!confirm("Delete this entry permanently?")) return;
           await deleteEntry(e.id);
           location.hash = "#/ledger";
@@ -3715,7 +5641,7 @@ textarea { min-height: 88px; resize: vertical; }
     } else if (p[0] === "stock" && (p[1] === "new" || !p[1])) {
       tab = "more";
       view = p[1] === "new" ? viewStockForm(null) : viewStock();
-      after = () => p[1] === "new" && bindStockForm(null);
+      after = () => p[1] === "new" ? bindStockForm(null) : bindStock();
     } else if (p[0] === "stock" && p[1]) {
       tab = "more";
       view = viewStockForm(p[1]);
@@ -3745,15 +5671,15 @@ textarea { min-height: 88px; resize: vertical; }
     } else {
       tab = "books";
       view = viewDashboard();
-      after = () => $("#dash-undo")?.addEventListener("click", undoLastSale);
+      after = () => $2("#dash-undo")?.addEventListener("click", undoLastSale);
     }
     renderDock(tab);
-    $("#main").innerHTML = view;
+    $2("#main").innerHTML = view;
     after();
   }
   async function init() {
     applyTheme(preferredTheme());
-    $("#theme-toggle")?.addEventListener("click", toggleTheme);
+    $2("#theme-toggle")?.addEventListener("click", toggleTheme);
     window.addEventListener("hashchange", render);
     await refresh();
     state.ready = true;
@@ -3776,6 +5702,7 @@ textarea { min-height: 88px; resize: vertical; }
     undoLastSale,
     todayTotals,
     closeOverlay,
+    scanner: scanner_exports,
     cashOnHand: () => cashOnHandCents(state.entries, showsById(), state.settings)
   };
 })();

@@ -1,5 +1,6 @@
 /* VendorFriendly service worker — versioned cache, offline-first shell. */
-const CACHE = "vendorfriendly-pwa-v1";
+const CACHE = "vendorfriendly-pwa-v2";
+const OCR_CACHE = "vendorfriendly-ocr-v1"; // scanner library from jsdelivr; survives app cache bumps
 const ASSETS = [
   "./",
   "./index.html",
@@ -34,7 +35,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key !== CACHE && key !== OCR_CACHE).map((key) => caches.delete(key)))
     ).then(() => self.clients.claim())
   );
 });
@@ -44,7 +45,23 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  // Cross-origin (pokemontcg.io and anything else) stays on the network only.
+  // The card scanner library (tesseract.js + wasm + English data) comes from jsdelivr at pinned
+  // versions: cache-first, so scanning keeps working offline after the first use.
+  if (url.hostname === "cdn.jsdelivr.net") {
+    event.respondWith(
+      caches.open(OCR_CACHE).then((cache) =>
+        cache.match(req).then((hit) => {
+          if (hit) return hit;
+          return fetch(req).then((res) => {
+            if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+            return res;
+          });
+        })
+      )
+    );
+    return;
+  }
+  // Everything else cross-origin (pokemontcg.io, card images) stays on the network only.
   if (url.origin !== location.origin) return;
 
   // Navigations: network-first, fall back to the cached app shell.
