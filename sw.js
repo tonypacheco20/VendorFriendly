@@ -1,0 +1,93 @@
+/* VendorFriendly service worker — versioned cache, offline-first shell. */
+const CACHE = "vendorfriendly-pwa-v1";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./favicon-16.png",
+  "./favicon-32.png",
+  "./favicon.png",
+  "./apple-touch-icon.png",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-192-maskable.png",
+  "./icon-512-maskable.png",
+];
+
+function isIndexRequest(url) {
+  const path = url.pathname;
+  return path === "/" || path.endsWith("/") || /\/index\.html$/i.test(path);
+}
+
+function putInCache(req, res) {
+  if (!res || !res.ok) return;
+  const copy = res.clone();
+  caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+
+  const url = new URL(req.url);
+  // Cross-origin (pokemontcg.io and anything else) stays on the network only.
+  if (url.origin !== location.origin) return;
+
+  // Navigations: network-first, fall back to the cached app shell.
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          putInCache(req, res);
+          if (res && res.ok) putInCache("./index.html", res);
+          return res;
+        })
+        .catch(() =>
+          caches.match("./index.html").then((hit) => hit || caches.match("./") || caches.match(req))
+        )
+    );
+    return;
+  }
+
+  // index.html: stale-while-revalidate so a published update shows on the next load.
+  if (isIndexRequest(url)) {
+    event.respondWith(
+      caches.match(req).then((hit) => {
+        const fresh = fetch(req)
+          .then((res) => {
+            putInCache(req, res);
+            if (res && res.ok) putInCache("./index.html", res);
+            return res;
+          })
+          .catch(() => hit);
+        return hit || fresh;
+      })
+    );
+    return;
+  }
+
+  // Other same-origin GET (manifest, icons): cache-first.
+  event.respondWith(
+    caches.match(req).then((hit) => {
+      if (hit) return hit;
+      return fetch(req).then((res) => {
+        putInCache(req, res);
+        return res;
+      });
+    })
+  );
+});
