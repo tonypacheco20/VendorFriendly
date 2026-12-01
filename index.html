@@ -1,0 +1,4039 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#9b1b1b">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="VendorFriendly">
+  <title>VendorFriendly</title>
+  <style>
+/* VendorFriendly — stall / booth bookkeeping. Light + dark, same palette. */
+:root,
+[data-theme="light"] {
+  --paper: #f6f3ee;
+  --ink: #161416;
+  --muted: #5c5658;
+  --surface: #fffefb;
+  --surface-2: #efeae3;
+  --red: #b31b1b;
+  --red-deep: #8a1212;
+  --red-soft: #f3d6d2;
+  --orange: #e25a12;
+  --orange-soft: #f6c29b;
+  --silver: #c5c6c8;
+  --silver-deep: #7c7e84;
+  --line: rgba(22, 20, 22, 0.12);
+  --shadow: 0 8px 28px rgba(22, 20, 22, 0.1);
+  --ok: #1c7a4b;
+  --ok-soft: #d8f0e3;
+  --warn: #9a4d00;
+  --dock: rgba(255, 254, 251, 0.92);
+  --theme-toggle-bg: #161416;
+  --theme-toggle-fg: #f6f3ee;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --paper: #121014;
+  --ink: #f4f1ec;
+  --muted: #b7b3ae;
+  --surface: #1c191c;
+  --surface-2: #262226;
+  --red: #e23a32;
+  --red-deep: #ff6a62;
+  --red-soft: #3a1a18;
+  --orange: #f0843a;
+  --orange-soft: #4a2a16;
+  --silver: #9a9ca3;
+  --silver-deep: #c5c6c8;
+  --line: rgba(244, 241, 236, 0.14);
+  --shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+  --ok: #3dca86;
+  --ok-soft: #163526;
+  --warn: #f0b060;
+  --dock: rgba(18, 16, 20, 0.92);
+  --theme-toggle-bg: #f4f1ec;
+  --theme-toggle-fg: #121014;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  min-height: 100%;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.45;
+}
+h1, h2, h3, .brand, .display, .stmt-title {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+.money, .total, .stat-value, input[inputmode="decimal"] {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.skip {
+  position: absolute; left: -999px; top: 0;
+}
+.skip:focus { left: 12px; background: var(--surface); padding: 8px 12px; z-index: 20; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px;
+  padding-top: max(10px, env(safe-area-inset-top));
+  background: var(--paper);
+  border-bottom: 3px solid var(--red);
+  box-shadow: 0 1px 0 var(--silver);
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none; color: inherit;
+  flex: 1; min-width: 0;
+}
+.brand-name { font-size: 1.25rem; line-height: 1; }
+.brand-tag { display: block; font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.68rem; color: var(--muted); font-weight: 500; letter-spacing: 0.02em; margin-top: 2px; }
+.logo-mark { width: 36px; height: 36px; flex: 0 0 auto; }
+
+.theme-toggle {
+  border: 1px solid var(--silver);
+  background: var(--theme-toggle-bg);
+  color: var(--theme-toggle-fg);
+  border-radius: 999px;
+  min-width: 44px; min-height: 44px;
+  padding: 0 12px;
+  display: inline-flex; align-items: center; gap: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.theme-toggle:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+.show-mode-banner {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 14px;
+  background: var(--red);
+  color: #fffefb;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.show-mode-banner.off { background: var(--surface-2); color: var(--ink); border-bottom: 1px solid var(--line); font-weight: 500; }
+.show-mode-banner .btn { min-height: 36px; padding: 4px 10px; font-size: 0.8rem; }
+.show-mode-banner.off .btn-primary { background: var(--red); color: #fff; }
+
+#main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 16px 14px 128px;
+}
+
+.dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  padding: 6px 6px max(8px, env(safe-area-inset-bottom));
+  background: var(--dock);
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+}
+.dock a, .dock button {
+  appearance: none; border: 0; background: transparent;
+  color: var(--muted);
+  text-decoration: none;
+  text-align: center;
+  padding: 6px 2px 4px;
+  min-height: 52px;
+  border-radius: 12px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dock a.active, .dock button.active { color: var(--red); background: var(--red-soft); }
+.dock .sell-tab { color: var(--orange); }
+.dock .sell-tab.active { color: #fffefb; background: var(--orange); }
+.dock svg { display: block; margin: 0 auto 2px; width: 22px; height: 22px; }
+
+h1 { font-size: 1.7rem; margin: 0 0 8px; }
+h2 { font-size: 1.2rem; margin: 1.4rem 0 0.5rem; }
+.lede, .help, .hint { color: var(--muted); font-size: 0.92rem; }
+.help { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+.help strong { color: var(--ink); }
+
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.spread { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.btn, button.btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 10px 14px;
+  min-height: 48px;
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--orange); outline-offset: 2px;
+}
+.btn-primary { background: var(--red); color: #fffefb; border-color: var(--red-deep); }
+.btn-accent { background: var(--orange); color: #1a0c04; border-color: transparent; }
+.btn-ghost { background: transparent; }
+.btn-danger { background: var(--red-soft); color: var(--red-deep); border-color: transparent; }
+[data-theme="dark"] .btn-danger { color: #ffb4ae; }
+.btn-lg { min-height: 56px; font-size: 1.05rem; width: 100%; }
+.btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+.card + .card { margin-top: 12px; }
+.hero-total {
+  text-align: center;
+  padding: 18px 14px 16px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--red) 12%, var(--surface)), var(--surface));
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.hero-total .label { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+.hero-total .total { font-size: clamp(2.2rem, 8vw, 3.2rem); font-weight: 700; line-height: 1.1; margin: 6px 0; }
+.hero-total .sub { color: var(--muted); }
+.profit-pos { color: var(--ok); }
+.profit-neg { color: var(--red); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 12px 0; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.stat .k { display: block; color: var(--muted); font-size: 0.75rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; }
+.stat-value { font-size: 1.25rem; font-weight: 700; }
+
+.list { display: flex; flex-direction: column; gap: 8px; }
+.item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px;
+  text-decoration: none;
+  color: inherit;
+}
+.item .meta { flex: 1; min-width: 0; }
+.item h3 { margin: 0; font-size: 1rem; font-family: inherit; font-weight: 650; }
+.item p { margin: 2px 0 0; color: var(--muted); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thumb { width: 44px; height: 60px; object-fit: cover; border-radius: 6px; background: var(--surface-2); flex: 0 0 auto; }
+.thumb.ph { display: flex; align-items: center; justify-content: center; color: var(--silver-deep); font-size: 0.7rem; }
+
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip, .pay-chip {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 8px 12px;
+  min-height: 40px;
+  font-weight: 650;
+  font-size: 0.85rem;
+  cursor: pointer;
+  color: inherit;
+}
+.chip.on, .pay-chip.on { background: var(--red); color: #fffefb; border-color: transparent; }
+.pay-chip.on { background: var(--orange); color: #1a0c04; }
+
+label.field, .field { display: block; margin: 0 0 12px; }
+.field span.lbl, label.field > span:first-child { display: block; font-size: 0.8rem; font-weight: 650; margin-bottom: 4px; color: var(--muted); }
+input[type="text"], input[type="search"], input[type="email"], input[type="number"],
+input[type="date"], input[type="time"], input[type="url"], select, textarea {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--silver);
+  border-radius: 12px;
+  padding: 12px 12px;
+  min-height: 48px;
+  font-size: 16px; /* prevent iOS zoom */
+}
+textarea { min-height: 88px; resize: vertical; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+
+.search { position: relative; }
+.search input { padding-left: 14px; }
+.lookup-results {
+  position: absolute; left: 0; right: 0; top: 100%; z-index: 12;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  max-height: 280px; overflow: auto;
+  margin-top: 4px;
+}
+.lookup-results button {
+  width: 100%; text-align: left; border: 0; background: transparent;
+  display: flex; gap: 10px; align-items: center;
+  padding: 8px 10px; cursor: pointer; min-height: 56px;
+  border-bottom: 1px solid var(--line);
+}
+.lookup-results button:last-child { border-bottom: 0; }
+
+/* POS */
+.pos-item .sold-btn {
+  background: var(--orange); color: #1a0c04; border: 0;
+  border-radius: 12px; min-width: 72px; min-height: 48px; font-weight: 800;
+}
+.pos-item .qty-badge {
+  font-size: 0.75rem; color: var(--muted); font-weight: 700;
+}
+.cart-bar {
+  position: sticky; bottom: 86px; z-index: 30;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--ink); color: var(--paper);
+  border-radius: 16px; padding: 10px 12px;
+  box-shadow: var(--shadow);
+  margin-top: 16px;
+}
+[data-theme="dark"] .cart-bar { background: var(--orange); color: #1a0c04; }
+.cart-bar .btn { min-height: 44px; }
+
+.sheet-backdrop {
+  position: fixed; inset: 0; background: rgba(10, 8, 10, 0.5); z-index: 50;
+}
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 51;
+  background: var(--paper);
+  border-radius: 20px 20px 0 0;
+  padding: 12px 16px calc(20px + env(safe-area-inset-bottom));
+  max-height: 92vh; overflow: auto;
+  box-shadow: 0 -12px 40px rgba(0,0,0,0.3);
+}
+.sheet-handle { width: 40px; height: 4px; border-radius: 4px; background: var(--silver); margin: 4px auto 12px; }
+.pay-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+.voided { opacity: 0.6; text-decoration: line-through; }
+
+.chart { width: 100%; height: auto; display: block; }
+.chart .bar { fill: var(--red); }
+.chart .bar.neg { fill: var(--silver-deep); }
+.chart .axis, .chart text { fill: var(--muted); font-size: 11px; font-family: "Segoe UI", system-ui, sans-serif; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%);
+  background: var(--ink); color: var(--paper);
+  padding: 10px 16px; border-radius: 999px; z-index: 80;
+  font-weight: 650; font-size: 0.9rem;
+  box-shadow: var(--shadow); max-width: calc(100% - 24px);
+}
+
+.toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 0;
+}
+.switch {
+  --w: 52px; width: var(--w); height: 32px; border-radius: 999px;
+  background: var(--silver); border: 0; position: relative; cursor: pointer; flex: 0 0 auto;
+}
+.switch[aria-checked="true"] { background: var(--ok); }
+.switch i {
+  position: absolute; top: 3px; left: 3px; width: 26px; height: 26px;
+  border-radius: 50%; background: #fff; display: block; transition: left 0.15s;
+}
+.switch[aria-checked="true"] i { left: 23px; }
+
+/* Statement */
+.statement { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 16px; }
+.statement table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.statement th, .statement td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.statement th { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.statement td.num, .statement th.num { text-align: right; white-space: nowrap; }
+.statement .totals { margin-top: 16px; }
+.statement .totals .line { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.statement .totals .grand { font-size: 1.15rem; font-weight: 750; border-bottom: 0; border-top: 2px solid var(--red); margin-top: 8px; padding-top: 10px; }
+.stmt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+
+.install-hint { font-size: 0.85rem; color: var(--muted); }
+
+.empty {
+  text-align: center; padding: 28px 16px;
+  border: 1px dashed var(--silver); border-radius: 16px;
+  background: var(--surface);
+}
+.empty h2 { margin-top: 0; }
+
+.footer-note { margin-top: 24px; font-size: 0.8rem; color: var(--muted); }
+
+@media print {
+  :root, [data-theme="light"], [data-theme="dark"] {
+    --paper: #fff; --ink: #111; --muted: #444; --surface: #fff;
+    --line: #ccc; --red: #111; --shadow: none;
+  }
+  body { background: #fff; color: #111; }
+  .topbar, .dock, .theme-toggle, .show-mode-banner, .stmt-actions, .skip, .toast, .sheet, .sheet-backdrop, .no-print {
+    display: none !important;
+  }
+  #main { padding: 0; max-width: none; }
+  .statement { box-shadow: none; border: 0; }
+  a[href]::after { content: none !important; }
+  .statement table { font-size: 10pt; }
+}
+
+@media (min-width: 800px) {
+  .dock { max-width: 860px; margin: 0 auto; left: 50%; right: auto; transform: translateX(-50%); border-radius: 16px 16px 0 0; }
+}
+
+  </style>
+  <script>
+  (function () {
+    try {
+      var t = localStorage.getItem("vendorfriendly-theme");
+      if (t !== "light" && t !== "dark") {
+        t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="#/" id="brand">
+      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="6" y="28" width="52" height="28" rx="2" fill="#8d9096"/>
+        <rect x="8" y="30" width="48" height="24" rx="1" fill="#f7f4ee"/>
+        <path d="M32 32v20" stroke="#c5c6c8" stroke-width="1.5"/>
+        <path d="M14 38h12M14 43h12M14 48h9M38 38h12M38 43h12M38 48h9" stroke="#161416" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M4 22 L32 10 L60 22 L60 28 L4 28 Z" fill="#b31b1b"/>
+        <path d="M10 28c2.4-4 6-4 8 0 2.4-4 6-4 8 0 2.4-4 6-4 8 0 2.4-4 6-4 8 0 2.4-4 6-4 8 0 2.4-4 6-4 8 0" fill="#b31b1b"/>
+        <path d="M10 28c2.4-4 6-4 8 0 2.4-4 6-4 8 0 2.4-4 6-4 8 0 2.4-4 6-4 8 0 2.4-4 6-4 8 0 2.4-4 6-4 8 0" fill="none" stroke="#f7f4ee" stroke-width="1.2"/>
+        <circle cx="32" cy="20" r="3.2" fill="#e25a12"/>
+      </svg>
+      <span>
+        <span class="brand-name">VendorFriendly</span>
+        <span class="brand-tag">Table books for vendors</span>
+      </span>
+    </a>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch color theme">Theme</button>
+  </header>
+  <div id="show-mode-banner"></div>
+  <main id="main"></main>
+  <nav class="dock" id="dock" aria-label="Main"></nav>
+  <div id="toast" class="toast" hidden></div>
+  <div id="overlay"></div>
+  <script type="module">
+/* ---- js/ledger.js ---- */
+/**
+ * VendorFriendly ledger math.
+ * All money is integer cents. Tax rates are integer basis points (825 = 8.25%).
+ * Pure functions — no DOM, no storage.
+ */
+
+const TZ = "America/Chicago";
+const CURRENCY = "USD";
+const TAX_RATE_MCALLEN_BPS = 825;
+const TAX_REGION_LABEL = "McAllen, TX (6.25% state + 2% local)";
+
+const CONDITIONS = [
+  { id: "NM", label: "Near Mint" },
+  { id: "LP", label: "Lightly Played" },
+  { id: "MP", label: "Moderately Played" },
+  { id: "HP", label: "Heavily Played" },
+  { id: "DMG", label: "Damaged" },
+];
+
+const EXPENSE_CATEGORIES = [
+  { id: "gas", label: "Gas" },
+  { id: "hotel", label: "Hotel" },
+  { id: "food", label: "Food" },
+  { id: "table", label: "Table cost" },
+  { id: "equipment", label: "Equipment" },
+  { id: "fees", label: "Processing fees" },
+  { id: "other", label: "Other" },
+];
+
+const CHANNELS = [
+  { id: "table", label: "Table / in person" },
+  { id: "ebay", label: "eBay" },
+  { id: "tcgplayer", label: "TCGplayer" },
+  { id: "other", label: "Other" },
+];
+
+const PLATFORM_CHANNELS = new Set(["ebay", "tcgplayer"]);
+
+const PAYMENT_METHODS = [
+  { id: "cash", label: "Cash" },
+  { id: "cashapp", label: "Cash App" },
+  { id: "zelle", label: "Zelle" },
+  { id: "paypal", label: "PayPal" },
+  { id: "card", label: "Card" },
+  { id: "other", label: "Other" },
+];
+
+function normalizePayment(id) {
+  if (id === "venmo") return "other";
+  if (PAYMENT_METHODS.some((p) => p.id === id)) return id;
+  return id ? "other" : "cash";
+}
+
+/** Most-used methods first, then the default table order. lastId stays selected, not reordered by itself. */
+function paymentMethodsOrdered(entries, lastId) {
+  const counts = Object.fromEntries(PAYMENT_METHODS.map((p) => [p.id, 0]));
+  for (const e of entries || []) {
+    if (e.type === "sale" && !e.voided) {
+      const id = normalizePayment(e.paymentMethod);
+      if (counts[id] != null) counts[id] += 1;
+    }
+  }
+  const last = normalizePayment(lastId);
+  return PAYMENT_METHODS.slice().sort((a, b) => {
+    const d = (counts[b.id] || 0) - (counts[a.id] || 0);
+    if (d) return d;
+    return 0;
+  });
+}
+
+/** Fee on the amount the customer paid, in cents. Default placeholder is 2.6% + $0.10. */
+function cardFeeCents(customerPaidCents, settings) {
+  const paid = Math.max(0, Number(customerPaidCents) || 0);
+  if (paid <= 0) return 0;
+  const pct = Number(settings?.cardFeePct);
+  const rate = Number.isFinite(pct) && pct >= 0 ? pct : 2.6;
+  const flatRaw = Number(settings?.cardFeeFlatCents);
+  const flat = Number.isFinite(flatRaw) && flatRaw >= 0 ? flatRaw : 10;
+  return Math.round((paid * rate) / 100) + flat;
+}
+
+function todayISO(timeZone = TZ) {
+  return new Date().toLocaleDateString("en-CA", { timeZone });
+}
+
+function monthKey(dateISO) {
+  return (dateISO || "").slice(0, 7);
+}
+
+/** Wall-clock hour:minute in the given zone, 24h (HH:MM). */
+function nowTimeHM(timeZone = TZ) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const h = (parts.find((p) => p.type === "hour") || {}).value || "00";
+  const m = (parts.find((p) => p.type === "minute") || {}).value || "00";
+  return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+}
+
+function formatTimeHM(hm) {
+  if (!hm) return "";
+  const [hRaw, mRaw] = String(hm).split(":");
+  const h = Number(hRaw);
+  const m = Number(mRaw);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return hm;
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+function formatSoldAt(entry, timeZone = TZ) {
+  const date = formatDate(entry?.date, timeZone);
+  const time = formatTimeHM(entry?.timeHM);
+  return time ? date + " · " + time : date;
+}
+
+/** Discount in cents, never more than the line subtotal. */
+function discountCentsOn(subtotalCents, entry) {
+  const sub = Math.max(0, Number(subtotalCents) || 0);
+  if (!entry || sub === 0) return 0;
+  const type = entry.discountType || "amount";
+  if (type === "percent") {
+    const pct = Number(entry.discountPercent) || 0;
+    if (pct <= 0) return 0;
+    return Math.min(sub, Math.round((sub * pct) / 100));
+  }
+  return Math.min(sub, Math.max(0, Number(entry.discountCents) || 0));
+}
+
+function formatMoney(cents, currency = CURRENCY) {
+  const n = (Number(cents) || 0) / 100;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+  }).format(n);
+}
+
+function formatSigned(cents, currency = CURRENCY) {
+  const v = Number(cents) || 0;
+  const body = formatMoney(Math.abs(v), currency);
+  if (v > 0) return "+" + body;
+  if (v < 0) return "−" + body;
+  return body;
+}
+
+function formatDate(dateISO, timeZone = TZ) {
+  if (!dateISO) return "";
+  const [y, m, d] = dateISO.split("-").map(Number);
+  if (!y || !m || !d) return dateISO;
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  return dt.toLocaleDateString("en-US", {
+    timeZone,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function formatMonth(ym, timeZone = TZ) {
+  const [y, m] = (ym || "").split("-").map(Number);
+  if (!y || !m) return ym || "";
+  const dt = new Date(Date.UTC(y, m - 1, 15, 12, 0, 0));
+  return dt.toLocaleDateString("en-US", { timeZone, month: "long", year: "numeric" });
+}
+
+function parseMoneyToCents(raw) {
+  if (raw == null || raw === "") return 0;
+  let s = String(raw).trim().replace(/[$,\s]/g, "");
+  if (!s) return 0;
+  const neg = s.startsWith("(") && s.endsWith(")") || s.startsWith("-");
+  s = s.replace(/[()+\-]/g, "");
+  const n = Number(s);
+  if (!Number.isFinite(n)) return 0;
+  const cents = Math.round(n * 100);
+  return neg ? -cents : cents;
+}
+
+function centsToInput(cents) {
+  if (cents == null || cents === "") return "";
+  return (Number(cents) / 100).toFixed(2);
+}
+
+function parseRateToBps(raw) {
+  if (raw == null || raw === "") return 0;
+  const s = String(raw).trim().replace(/%/g, "");
+  const n = Number(s);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.round(n * 100);
+}
+
+function bpsToInput(bps) {
+  return ((Number(bps) || 0) / 100).toFixed(2);
+}
+
+function taxOnExclusive(cents, rateBps) {
+  const c = Number(cents) || 0;
+  const r = Number(rateBps) || 0;
+  if (c <= 0 || r <= 0) return 0;
+  return Math.round((c * r) / 10000);
+}
+
+function taxFromInclusive(grossCents, rateBps) {
+  const g = Number(grossCents) || 0;
+  const r = Number(rateBps) || 0;
+  if (g <= 0 || r <= 0) return 0;
+  return Math.round((g * r) / (10000 + r));
+}
+
+function lineSum(lines, field) {
+  let t = 0;
+  for (const line of lines || []) {
+    const qty = Math.max(0, Number(line.qty) || 0);
+    t += (Number(line[field]) || 0) * qty;
+  }
+  return t;
+}
+
+/**
+ * Resolve how tax applies to a sale.
+ * Final status is taxable | exempt | platform-collected | none
+ */
+function resolveSaleTax(entry, show, settings) {
+  const channel = entry?.channel || "table";
+  let status = entry?.taxStatus || "inherit";
+
+  if (status === "inherit") {
+    if (PLATFORM_CHANNELS.has(channel)) {
+      status = "platform-collected";
+    } else {
+      const mode = show?.taxMode || "inherit";
+      const collect =
+        mode === "on" ? true : mode === "off" ? false : !!(settings && settings.collectSalesTax);
+      status = collect ? "taxable" : "none";
+    }
+  }
+
+  let rateBps = 0;
+  if (status === "taxable") {
+    if (entry?.taxRateBps != null && entry.taxRateBps !== "") {
+      rateBps = Number(entry.taxRateBps) || 0;
+    } else if (show?.taxRateBps != null && show.taxRateBps !== "") {
+      rateBps = Number(show.taxRateBps) || 0;
+    } else {
+      rateBps = Number(settings?.salesTaxRateBps) || 0;
+    }
+  }
+
+  const subtotalCents = lineSum(entry?.lines, "priceCents");
+  const discountCents = discountCentsOn(subtotalCents, entry);
+  const afterDiscount = Math.max(0, subtotalCents - discountCents);
+  const inclusive = !!entry?.taxInclusive && status === "taxable";
+  let revenueCents = afterDiscount;
+  let taxCents = 0;
+  if (status === "taxable" && rateBps > 0) {
+    if (inclusive) {
+      taxCents = taxFromInclusive(afterDiscount, rateBps);
+      revenueCents = afterDiscount - taxCents;
+    } else {
+      taxCents = taxOnExclusive(afterDiscount, rateBps);
+      revenueCents = afterDiscount;
+    }
+  }
+
+  const remit = status === "taxable" && taxCents > 0;
+  const platform = status === "platform-collected";
+  const cogsCents = lineSum(entry?.lines, "costCents");
+
+  return {
+    status,
+    rateBps,
+    inclusive,
+    subtotalCents,
+    discountCents,
+    revenueCents,
+    taxCents,
+    cogsCents,
+    profitCents: revenueCents - cogsCents,
+    customerPaidCents: revenueCents + taxCents,
+    remit,
+    platform,
+  };
+}
+
+function snapshotSaleTax(entry, show, settings) {
+  const r = resolveSaleTax(entry, show, settings);
+  return {
+    ...entry,
+    taxResolved: r.status,
+    taxRateBpsUsed: r.rateBps,
+    taxCents: r.taxCents,
+    taxRemit: r.remit,
+  };
+}
+
+function tradeCash(entry) {
+  const amt = Math.max(0, Number(entry?.cashCents) || 0);
+  const dir = entry?.cashDirection || "none";
+  if (dir === "in") return { in: amt, out: 0 };
+  if (dir === "out") return { in: 0, out: amt };
+  return { in: 0, out: 0 };
+}
+
+function isActive(entry) {
+  return entry && !entry.voided;
+}
+
+function inRange(entry, { showId, from, to } = {}) {
+  if (!isActive(entry)) return false;
+  if (showId && entry.showId !== showId) return false;
+  if (from && (entry.date || "") < from) return false;
+  if (to && (entry.date || "") > to) return false;
+  return true;
+}
+
+function emptyTotals() {
+  return {
+    revenueCents: 0,
+    cogsCents: 0,
+    buysCents: 0,
+    tradeCashInCents: 0,
+    tradeCashOutCents: 0,
+    expenseCents: 0,
+    expensesByCategory: Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c.id, 0])),
+    taxCollectedCents: 0,
+    taxPlatformFlagged: 0,
+    exemptOrNoneCount: 0,
+    taxableSalesCount: 0,
+    customerPaidCents: 0,
+    discountCents: 0,
+    byPayment: Object.fromEntries(PAYMENT_METHODS.map((p) => [p.id, 0])),
+    realizedProfitCents: 0,
+    cashResultCents: 0,
+    margin: null,
+    saleCount: 0,
+    buyCount: 0,
+    tradeCount: 0,
+    expenseCount: 0,
+  };
+}
+
+function finishTotals(t) {
+  t.realizedProfitCents =
+    t.revenueCents + t.tradeCashInCents - t.cogsCents - t.tradeCashOutCents - t.expenseCents;
+  // Tax collected sits in the till until remitted; it is not profit.
+  t.cashResultCents =
+    t.revenueCents +
+    t.taxCollectedCents +
+    t.tradeCashInCents -
+    t.buysCents -
+    t.tradeCashOutCents -
+    t.expenseCents;
+  t.margin = t.revenueCents > 0 ? t.realizedProfitCents / t.revenueCents : null;
+  return t;
+}
+
+/**
+ * Realized profit = pre-tax sales revenue + trade cash in
+ *   − cost of cards sold and traded out − trade cash out − show/operating expenses.
+ * Buys stay as inventory (cash out only) until those cards are sold or traded away.
+ * Sales tax you collect is a liability, not revenue or profit.
+ */
+function computeTotals(entries, showsById, settings, filters = {}) {
+  const t = emptyTotals();
+  for (const entry of entries || []) {
+    if (!inRange(entry, filters)) continue;
+    const show = entry.showId ? showsById?.[entry.showId] : null;
+    if (entry.type === "sale") {
+      const tax = resolveSaleTax(entry, show, settings);
+      const cogs = lineSum(entry.lines, "costCents");
+      t.revenueCents += tax.revenueCents;
+      t.cogsCents += cogs;
+      t.customerPaidCents += tax.customerPaidCents;
+      t.discountCents += tax.discountCents;
+      const pay = normalizePayment(entry.paymentMethod);
+      t.byPayment[pay] = (t.byPayment[pay] || 0) + tax.customerPaidCents;
+      if (tax.remit) t.taxCollectedCents += tax.taxCents;
+      if (tax.platform) t.taxPlatformFlagged += 1;
+      if (tax.status === "exempt" || tax.status === "none") t.exemptOrNoneCount += 1;
+      if (tax.status === "taxable") t.taxableSalesCount += 1;
+      t.saleCount += 1;
+    } else if (entry.type === "buy") {
+      t.buysCents += lineSum(entry.lines, "priceCents") || lineSum(entry.lines, "costCents");
+      t.buyCount += 1;
+    } else if (entry.type === "trade") {
+      const cash = tradeCash(entry);
+      t.tradeCashInCents += cash.in;
+      t.tradeCashOutCents += cash.out;
+      t.cogsCents += lineSum(entry.given, "costCents");
+      t.tradeCount += 1;
+    } else if (entry.type === "expense") {
+      const amt = Math.max(0, Number(entry.amountCents) || 0);
+      t.expenseCents += amt;
+      const cat = t.expensesByCategory[entry.category] != null ? entry.category : "other";
+      t.expensesByCategory[cat] += amt;
+      t.expenseCount += 1;
+    }
+  }
+  return finishTotals(t);
+}
+
+function totalsByShow(entries, shows, settings) {
+  const showsById = Object.fromEntries((shows || []).map((s) => [s.id, s]));
+  return (shows || [])
+    .slice()
+    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""))
+    .map((show) => ({
+      show,
+      totals: computeTotals(entries, showsById, settings, { showId: show.id }),
+    }));
+}
+
+function totalsByMonth(entries, shows, settings) {
+  const showsById = Object.fromEntries((shows || []).map((s) => [s.id, s]));
+  const keys = new Set();
+  for (const e of entries || []) {
+    if (isActive(e) && e.date) keys.add(monthKey(e.date));
+  }
+  return [...keys]
+    .sort()
+    .reverse()
+    .map((ym) => ({
+      month: ym,
+      totals: computeTotals(entries, showsById, settings, {
+        from: ym + "-01",
+        to: ym + "-31",
+      }),
+    }));
+}
+
+function thisMonthRange(timeZone = TZ) {
+  const today = todayISO(timeZone);
+  const ym = monthKey(today);
+  return { from: ym + "-01", to: today, month: ym };
+}
+
+function showLabel(show) {
+  if (!show) return "No show";
+  return show.name || "Untitled show";
+}
+
+function entryTitle(entry) {
+  if (!entry) return "";
+  if (entry.type === "expense") {
+    const cat = EXPENSE_CATEGORIES.find((c) => c.id === entry.category);
+    return (cat ? cat.label : "Expense") + (entry.notes ? " — " + entry.notes : "");
+  }
+  const lines = entry.type === "trade"
+    ? [...(entry.given || []), ...(entry.received || [])]
+    : entry.lines || [];
+  const names = lines.map((l) => l.cardName).filter(Boolean);
+  if (names.length === 1) return names[0];
+  if (names.length > 1) return names[0] + " +" + (names.length - 1);
+  return entry.notes || ({ sale: "Sale", buy: "Buy", trade: "Trade", expense: "Expense" }[entry.type] || "Entry");
+}
+
+function entryAmountCents(entry, show, settings) {
+  if (!entry) return 0;
+  if (entry.type === "sale") return resolveSaleTax(entry, show, settings).revenueCents;
+  if (entry.type === "buy") return lineSum(entry.lines, "priceCents") || lineSum(entry.lines, "costCents");
+  if (entry.type === "trade") {
+    const c = tradeCash(entry);
+    return c.in - c.out;
+  }
+  if (entry.type === "expense") return Number(entry.amountCents) || 0;
+  return 0;
+}
+
+function defaultSettings() {
+  return {
+    collectSalesTax: false,
+    salesTaxRateBps: TAX_RATE_MCALLEN_BPS,
+    taxRegionLabel: TAX_REGION_LABEL,
+    timezone: TZ,
+    currency: CURRENCY,
+    lastShowId: null,
+    showModeId: null,
+    userEmail: "",
+    openingCashCents: 0,
+    buyRatePct: 70,
+    tradeRatePct: 80,
+    cashAppTag: "",
+    paypalMe: "",
+    zelleContact: "",
+    cardFeePct: 2.6,
+    cardFeeFlatCents: 10,
+  };
+}
+
+/** Buy/trade offer rate is kept between 65% and 90%. */
+function clampDealPct(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return 70;
+  return Math.min(90, Math.max(65, Math.round(x)));
+}
+
+function offerAtRate(valueCents, pct) {
+  return Math.round((Math.max(0, Number(valueCents) || 0) * clampDealPct(pct)) / 100);
+}
+
+function showStart(show) {
+  return (show && (show.dateStart || show.date)) || "";
+}
+
+function showEnd(show) {
+  return (show && (show.dateEnd || show.dateStart || show.date)) || "";
+}
+
+function showCoversDate(show, dateISO) {
+  const a = showStart(show);
+  const b = showEnd(show) || a;
+  return !!(a && dateISO && dateISO >= a && dateISO <= b);
+}
+
+function formatDateRange(start, end, timeZone = TZ) {
+  if (!start) return formatDate(end, timeZone);
+  if (!end || end === start) return formatDate(start, timeZone);
+  const [ys, ms, ds] = start.split("-").map(Number);
+  const [ye, me, de] = end.split("-").map(Number);
+  const a = new Date(Date.UTC(ys, ms - 1, ds, 12, 0, 0));
+  const b = new Date(Date.UTC(ye, me - 1, de, 12, 0, 0));
+  if (ys === ye && ms === me) {
+    const month = a.toLocaleDateString("en-US", { timeZone, month: "short" });
+    return month + " " + ds + "–" + de + ", " + ye;
+  }
+  if (ys === ye) {
+    return (
+      a.toLocaleDateString("en-US", { timeZone, month: "short", day: "numeric" }) +
+      " – " +
+      b.toLocaleDateString("en-US", { timeZone, month: "short", day: "numeric" }) +
+      ", " +
+      ye
+    );
+  }
+  return formatDate(start, timeZone) + " – " + formatDate(end, timeZone);
+}
+
+function formatShowDates(show, timeZone = TZ) {
+  return formatDateRange(showStart(show), showEnd(show), timeZone);
+}
+
+/**
+ * Running drawer. Opening cash plus cash-method inflows, minus cash outflows.
+ * Card/Venmo/etc. sales do not hit the drawer. Buys and expenses default to cash.
+ */
+function cashOnHandCents(entries, showsById, settings) {
+  let cash = Math.max(0, Number(settings?.openingCashCents) || 0);
+  for (const entry of entries || []) {
+    if (!isActive(entry)) continue;
+    const show = entry.showId ? showsById?.[entry.showId] : null;
+    if (entry.type === "sale") {
+      if ((entry.paymentMethod || "cash") === "cash") {
+        cash += resolveSaleTax(entry, show, settings).customerPaidCents;
+      }
+    } else if (entry.type === "buy") {
+      if ((entry.paymentMethod || "cash") === "cash") {
+        cash -= lineSum(entry.lines, "priceCents") || lineSum(entry.lines, "costCents");
+      }
+    } else if (entry.type === "trade") {
+      const c = tradeCash(entry);
+      cash += c.in - c.out;
+    } else if (entry.type === "expense") {
+      if ((entry.paymentMethod || "cash") === "cash") {
+        cash -= Math.max(0, Number(entry.amountCents) || 0);
+      }
+    }
+  }
+  return cash;
+}
+
+function paymentLabel(id) {
+  const n = normalizePayment(id);
+  return (PAYMENT_METHODS.find((p) => p.id === n) || {}).label || "Other";
+}
+
+function saleProfit(entry, show, settings) {
+  return resolveSaleTax(entry, show, settings).profitCents;
+}
+
+
+/** Most recently recorded non-voided sale. createdAt wins so same-minute soldAt times do not pick the first sale. */
+function newestSale(entries) {
+  let best = null;
+  for (const e of entries || []) {
+    if (!e || e.type !== "sale" || e.voided) continue;
+    if (!best) {
+      best = e;
+      continue;
+    }
+    const byCreated = (e.createdAt || "").localeCompare(best.createdAt || "");
+    if (byCreated > 0) {
+      best = e;
+      continue;
+    }
+    if (byCreated < 0) continue;
+    const aAt = e.soldAt || e.date || "";
+    const bAt = best.soldAt || best.date || "";
+    if (aAt.localeCompare(bAt) > 0) best = e;
+  }
+  return best;
+}
+
+
+/* ---- js/db.js ---- */
+/**
+ * Local-first storage: IndexedDB with localStorage fallback.
+ * Data never leaves this device unless the user exports it.
+ */
+
+
+const DB_NAME = "vendorfriendly";
+const DB_VERSION = 1;
+const LS_KEY = "vendorfriendly-data-v1";
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+function uid() {
+  if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+  return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+function emptyData() {
+  return { shows: [], entries: [], inventory: [], settings: defaultSettings() };
+}
+
+function normalize(data) {
+  const d = data || emptyData();
+  d.shows = (Array.isArray(d.shows) ? d.shows : []).map((s) => {
+    const dateStart = s.dateStart || s.date || "";
+    let dateEnd = s.dateEnd || dateStart;
+    if (dateEnd && dateStart && dateEnd < dateStart) dateEnd = dateStart;
+    return { ...s, dateStart, dateEnd, date: dateStart };
+  });
+  d.entries = Array.isArray(d.entries) ? d.entries : [];
+  d.inventory = Array.isArray(d.inventory) ? d.inventory : [];
+  d.settings = { ...defaultSettings(), ...(d.settings || {}) };
+  return d;
+}
+
+function touchItem(item, now) {
+  return { ...item, updatedAt: now };
+}
+
+/** direction -1 sells stock, +1 restocks. Lots without inventoryId are ignored. */
+function applyStockDelta(data, lines, direction, now) {
+  for (const line of lines || []) {
+    const id = line.inventoryId;
+    if (!id) continue;
+    const item = data.inventory.find((i) => i.id === id);
+    if (!item) continue;
+    const qty = Math.max(0, Number(line.qty) || 0);
+    item.qty = Math.max(0, (Number(item.qty) || 0) + direction * qty);
+    item.updatedAt = now;
+  }
+}
+
+function sameLot(item, line) {
+  return (
+    (item.cardName || "") === (line.cardName || "") &&
+    (item.cardNumber || "") === (line.cardNumber || "") &&
+    (item.set || "") === (line.set || "") &&
+    (item.rarity || "") === (line.rarity || "") &&
+    (item.condition || "NM") === (line.condition || "NM") &&
+    (Number(item.costCents) || 0) === (Number(line.costCents) || Number(line.priceCents) || 0)
+  );
+}
+
+function addLinesToInventory(data, lines, now) {
+  const created = [];
+  for (const line of lines || []) {
+    const qty = Math.max(0, Number(line.qty) || 0);
+    if (!qty) continue;
+    const costCents = Number(line.costCents) || Number(line.priceCents) || 0;
+    const existing = data.inventory.find((i) => sameLot(i, { ...line, costCents }));
+    if (existing) {
+      existing.qty = (Number(existing.qty) || 0) + qty;
+      if (line.listPriceCents != null) existing.listPriceCents = Number(line.listPriceCents) || existing.listPriceCents;
+      if (line.imageUrl && !existing.imageUrl) existing.imageUrl = line.imageUrl;
+      existing.updatedAt = now;
+      created.push(existing);
+    } else {
+      const item = {
+        id: uid(),
+        cardName: line.cardName || "",
+        cardNumber: line.cardNumber || "",
+        set: line.set || "",
+        rarity: line.rarity || "",
+        condition: line.condition || "NM",
+        qty,
+        costCents,
+        listPriceCents: Number(line.listPriceCents) || Number(line.priceCents) || 0,
+        imageUrl: line.imageUrl || "",
+        notes: line.notes || "",
+        createdAt: now,
+        updatedAt: now,
+      };
+      data.inventory.push(item);
+      created.push(item);
+    }
+  }
+  return created;
+}
+
+/* ---------- localStorage fallback ---------- */
+
+function lsRead() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    return normalize(raw ? JSON.parse(raw) : emptyData());
+  } catch {
+    return emptyData();
+  }
+}
+
+function lsWrite(data) {
+  localStorage.setItem(LS_KEY, JSON.stringify(normalize(data)));
+}
+
+const lsDriver = {
+  async load() {
+    return lsRead();
+  },
+  async saveAll(data) {
+    lsWrite(data);
+  },
+};
+
+/* ---------- IndexedDB ---------- */
+
+function openIdb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function idbGet(db, key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("kv", "readonly");
+    const req = tx.objectStore("kv").get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function idbSet(db, key, value) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("kv", "readwrite");
+    tx.objectStore("kv").put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function migrateFromLs(db) {
+  const existing = await idbGet(db, "data");
+  if (existing) return normalize(existing);
+  const fromLs = lsRead();
+  await idbSet(db, "data", fromLs);
+  return fromLs;
+}
+
+let driverPromise;
+
+async function getDriver() {
+  if (driverPromise) return driverPromise;
+  driverPromise = (async () => {
+    if (typeof indexedDB === "undefined") return lsDriver;
+    try {
+      const db = await openIdb();
+      // Warm cache / migrate
+      const cache = { data: await migrateFromLs(db) };
+      return {
+        async load() {
+          const fresh = await idbGet(db, "data");
+          cache.data = normalize(fresh || cache.data || emptyData());
+          return cache.data;
+        },
+        async saveAll(data) {
+          cache.data = normalize(data);
+          await idbSet(db, "data", cache.data);
+          try {
+            lsWrite(cache.data);
+          } catch {
+            /* quota on the mirror is non-fatal */
+          }
+        },
+      };
+    } catch {
+      return lsDriver;
+    }
+  })();
+  return driverPromise;
+}
+
+async function loadData() {
+  const d = getDriver();
+  return (await d).load();
+}
+
+async function saveData(data) {
+  const d = getDriver();
+  return (await d).saveAll(data);
+}
+
+async function getShows() {
+  const data = await loadData();
+  return data.shows.slice();
+}
+
+async function getEntries() {
+  const data = await loadData();
+  return data.entries.slice();
+}
+
+async function getSettings() {
+  const data = await loadData();
+  return { ...defaultSettings(), ...data.settings };
+}
+
+async function saveSettings(patch) {
+  const data = await loadData();
+  data.settings = { ...defaultSettings(), ...data.settings, ...patch };
+  await saveData(data);
+  return data.settings;
+}
+
+function syncCardFeeExpense(data, sale, now) {
+  if (!sale || sale.type !== "sale") return;
+  const source = "card-fee:" + sale.id;
+  const existing = data.entries.find((e) => e.source === source && e.type === "expense");
+  const show = sale.showId ? data.shows.find((s) => s.id === sale.showId) : null;
+  const paid = resolveSaleTax(sale, show, data.settings).customerPaidCents;
+  const isCard = normalizePayment(sale.paymentMethod) === "card" && !sale.voided;
+  const fee = isCard ? cardFeeCents(paid, data.settings) : 0;
+  sale.cardFeeCents = fee;
+  if (fee > 0) {
+    const exp = {
+      id: existing?.id || uid(),
+      type: "expense",
+      date: sale.date,
+      showId: sale.showId || null,
+      category: "fees",
+      amountCents: fee,
+      notes: "Card reader fee",
+      source,
+      paymentMethod: "other",
+      voided: false,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    };
+    if (existing) {
+      const ei = data.entries.findIndex((e) => e.id === existing.id);
+      data.entries[ei] = { ...existing, ...exp };
+    } else {
+      data.entries.push(exp);
+    }
+  } else if (existing && !existing.voided) {
+    existing.voided = true;
+    existing.updatedAt = now;
+  } else if (existing && sale.voided) {
+    existing.voided = true;
+    existing.updatedAt = now;
+  }
+}
+
+async function putShow(show) {
+  const data = await loadData();
+  const now = nowIso();
+  const record = {
+    taxMode: "inherit",
+    taxRateBps: null,
+    tableCostCents: 0,
+    location: "",
+    notes: "",
+    ...show,
+    id: show.id || uid(),
+    updatedAt: now,
+    createdAt: show.createdAt || now,
+  };
+  record.dateStart = record.dateStart || record.date || "";
+  record.dateEnd = record.dateEnd || record.dateStart;
+  if (record.dateEnd && record.dateStart && record.dateEnd < record.dateStart) record.dateEnd = record.dateStart;
+  record.date = record.dateStart;
+  const i = data.shows.findIndex((s) => s.id === record.id);
+  if (i >= 0) data.shows[i] = { ...data.shows[i], ...record, createdAt: data.shows[i].createdAt };
+  else data.shows.push(record);
+
+  // Keep a single linked table-cost expense in sync (avoid double counting).
+  const source = "show-table:" + record.id;
+  const existing = data.entries.find((e) => e.source === source && e.type === "expense");
+  const tableCost = Math.max(0, Number(record.tableCostCents) || 0);
+  if (tableCost > 0) {
+    const exp = {
+      id: existing?.id || uid(),
+      type: "expense",
+      date: record.date,
+      showId: record.id,
+      category: "table",
+      amountCents: tableCost,
+      notes: "Table cost — " + (record.name || "show"),
+      source,
+      voided: false,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    };
+    if (existing) {
+      const ei = data.entries.findIndex((e) => e.id === existing.id);
+      data.entries[ei] = { ...existing, ...exp, voided: existing.voided && existing.amountCents === tableCost ? existing.voided : false };
+      // If cost changed, un-void so the new amount counts.
+      data.entries[ei].voided = false;
+    } else {
+      data.entries.push(exp);
+    }
+  } else if (existing && !existing.voided) {
+    existing.voided = true;
+    existing.updatedAt = now;
+  }
+
+  data.settings = { ...data.settings, lastShowId: record.id };
+  await saveData(data);
+  return record;
+}
+
+async function deleteShow(id, { keepEntries = true } = {}) {
+  const data = await loadData();
+  data.shows = data.shows.filter((s) => s.id !== id);
+  if (keepEntries) {
+    for (const e of data.entries) {
+      if (e.showId === id) {
+        e.showId = null;
+        e.updatedAt = nowIso();
+      }
+    }
+  } else {
+    data.entries = data.entries.filter((e) => e.showId !== id);
+  }
+  if (data.settings.lastShowId === id) data.settings.lastShowId = null;
+  if (data.settings.showModeId === id) data.settings.showModeId = null;
+  await saveData(data);
+}
+
+async function putEntry(entry, opts = {}) {
+  const data = await loadData();
+  const now = nowIso();
+  const record = {
+    voided: false,
+    notes: "",
+    showId: null,
+    ...entry,
+    id: entry.id || uid(),
+    updatedAt: now,
+    createdAt: entry.createdAt || now,
+  };
+  const i = data.entries.findIndex((e) => e.id === record.id);
+  const prev = i >= 0 ? data.entries[i] : null;
+
+  // Adjust stock when sale lines change (and the sale is not voided).
+  if (prev && prev.type === "sale" && !prev.voided) {
+    applyStockDelta(data, prev.lines, +1, now);
+  }
+  if (record.type === "sale" && !record.voided) {
+    applyStockDelta(data, record.lines, -1, now);
+  }
+
+  // Opening a buy into stock, only on first save or when opted in again.
+  if (record.type === "buy" && opts.addToInventory && !prev) {
+    addLinesToInventory(data, record.lines, now);
+  }
+
+  // Cards taken in a trade can land in stock.
+  if (record.type === "trade" && opts.addToInventory && !prev) {
+    addLinesToInventory(data, record.received, now);
+  }
+
+  if (i >= 0) data.entries[i] = { ...prev, ...record, createdAt: prev.createdAt };
+  else data.entries.push(record);
+  const saved = data.entries.find((e) => e.id === record.id);
+  if (saved && saved.type === "sale") syncCardFeeExpense(data, saved, now);
+  if (record.showId) data.settings.lastShowId = record.showId;
+  await saveData(data);
+  return saved;
+}
+
+async function voidEntry(id, voided = true) {
+  const data = await loadData();
+  const e = data.entries.find((x) => x.id === id);
+  if (!e) return null;
+  const now = nowIso();
+  if (!!e.voided === !!voided) {
+    e.updatedAt = now;
+    await saveData(data);
+    return e;
+  }
+  if (e.type === "sale") {
+    applyStockDelta(data, e.lines, voided ? +1 : -1, now);
+  }
+  e.voided = voided;
+  e.updatedAt = now;
+  if (e.type === "sale") syncCardFeeExpense(data, e, now);
+  await saveData(data);
+  return e;
+}
+
+async function deleteEntry(id) {
+  const data = await loadData();
+  const e = data.entries.find((x) => x.id === id);
+  const now = nowIso();
+  if (e && e.type === "sale" && !e.voided) {
+    applyStockDelta(data, e.lines, +1, now);
+  }
+  const feeSource = e && e.type === "sale" ? "card-fee:" + e.id : null;
+  data.entries = data.entries.filter((x) => x.id !== id && x.source !== feeSource);
+  await saveData(data);
+}
+
+async function getInventory() {
+  const data = await loadData();
+  return data.inventory.slice();
+}
+
+async function putInventoryItem(item) {
+  const data = await loadData();
+  const now = nowIso();
+  const record = {
+    cardName: "",
+    cardNumber: "",
+    set: "",
+    rarity: "",
+    condition: "NM",
+    qty: 0,
+    costCents: 0,
+    listPriceCents: 0,
+    imageUrl: "",
+    notes: "",
+    ...item,
+    id: item.id || uid(),
+    updatedAt: now,
+    createdAt: item.createdAt || now,
+  };
+  record.qty = Math.max(0, Number(record.qty) || 0);
+  const i = data.inventory.findIndex((x) => x.id === record.id);
+  if (i >= 0) data.inventory[i] = { ...data.inventory[i], ...record, createdAt: data.inventory[i].createdAt };
+  else data.inventory.push(record);
+  await saveData(data);
+  return record;
+}
+
+async function deleteInventoryItem(id) {
+  const data = await loadData();
+  data.inventory = data.inventory.filter((x) => x.id !== id);
+  await saveData(data);
+}
+
+async function startShowMode(showId) {
+  return saveSettings({ showModeId: showId, lastShowId: showId });
+}
+
+async function endShowMode() {
+  return saveSettings({ showModeId: null });
+}
+
+async function lastSale() {
+  const data = await loadData();
+  return newestSale(data.entries);
+}
+
+async function replaceAll(incoming) {
+  const data = normalize(incoming);
+  await saveData(data);
+  return data;
+}
+
+async function mergeImport({ shows = [], entries = [], inventory = [], settings } = {}) {
+  const data = await loadData();
+  const showIdMap = {};
+  const usedShow = new Set(data.shows.map((s) => s.id));
+  for (const s of shows || []) {
+    let id = s.id && !usedShow.has(s.id) ? s.id : uid();
+    usedShow.add(id);
+    if (s.id) showIdMap[s.id] = id;
+    const { id: _ignore, ...rest } = s;
+    data.shows.push({
+      taxMode: "inherit",
+      taxRateBps: null,
+      tableCostCents: 0,
+      location: "",
+      notes: "",
+      ...rest,
+      id,
+      createdAt: s.createdAt || nowIso(),
+      updatedAt: nowIso(),
+    });
+  }
+  const usedEntry = new Set(data.entries.map((e) => e.id));
+  for (const e of entries || []) {
+    let id = e.id && !usedEntry.has(e.id) ? e.id : uid();
+    usedEntry.add(id);
+    let showId = e.showId || null;
+    if (showId && showIdMap[showId]) showId = showIdMap[showId];
+    else if (showId && !data.shows.some((s) => s.id === showId)) showId = null;
+    const { id: _i, showId: _s, ...rest } = e;
+    data.entries.push({
+      voided: false,
+      notes: "",
+      ...rest,
+      id,
+      showId,
+      createdAt: e.createdAt || nowIso(),
+      updatedAt: nowIso(),
+    });
+  }
+  const usedInv = new Set(data.inventory.map((i) => i.id));
+  for (const item of inventory || []) {
+    let id = item.id && !usedInv.has(item.id) ? item.id : uid();
+    usedInv.add(id);
+    const { id: _id, ...rest } = item;
+    data.inventory.push({
+      cardName: "",
+      cardNumber: "",
+      set: "",
+      rarity: "",
+      condition: "NM",
+      qty: 0,
+      costCents: 0,
+      listPriceCents: 0,
+      imageUrl: "",
+      notes: "",
+      ...rest,
+      id,
+      createdAt: item.createdAt || nowIso(),
+      updatedAt: nowIso(),
+    });
+  }
+  if (settings && typeof settings === "object") {
+    const { lastShowId, showModeId, ...rest } = settings;
+    data.settings = { ...data.settings, ...rest };
+  }
+  await saveData(data);
+  return data;
+}
+
+
+
+/* ---- js/cards.js ---- */
+/**
+ * Card *details* lookup only (name, set, number, rarity, optional image).
+ * Never requests or displays market prices.
+ */
+
+const API = "https://api.pokemontcg.io/v2/cards";
+const PAGE_SIZE = 8;
+
+function tcgplayerSearchUrl(card) {
+  const parts = [card?.cardName || card?.name, card?.set, card?.cardNumber || card?.number]
+    .map((s) => String(s || "").trim())
+    .filter(Boolean);
+  const q = encodeURIComponent(parts.join(" "));
+  return "https://www.tcgplayer.com/search/pokemon/product?q=" + q;
+}
+
+function escapeLucene(s) {
+  return String(s || "").replace(/[\\*:"&|()]/g, " ").trim();
+}
+
+function buildCardQuery(raw) {
+  const q = escapeLucene(raw);
+  if (!q) return "";
+  const looksNumber = /^[0-9]{1,4}[a-zA-Z]{0,4}$/.test(q) || /^[a-zA-Z]{1,4}[0-9]{1,4}[a-zA-Z]?$/.test(q);
+  if (looksNumber) {
+    return '(name:"' + q + '*" OR number:"' + q + '")';
+  }
+  return 'name:"' + q + '*"';
+}
+
+function normalizeCard(apiCard) {
+  if (!apiCard) return null;
+  return {
+    apiId: apiCard.id || "",
+    name: apiCard.name || "",
+    number: apiCard.number || "",
+    rarity: apiCard.rarity || "",
+    set: (apiCard.set && apiCard.set.name) || "",
+    setId: (apiCard.set && apiCard.set.id) || "",
+    imageUrl: (apiCard.images && apiCard.images.small) || "",
+  };
+}
+
+/**
+ * Search pokemontcg.io. Returns { cards, error, rateLimited, offline }.
+ * Caller should always offer manual entry.
+ */
+async function searchCards(raw, { signal, pageSize = PAGE_SIZE } = {}) {
+  const query = buildCardQuery(raw);
+  if (!query) return { cards: [], error: null, rateLimited: false, offline: false };
+
+  const url =
+    API +
+    "?q=" +
+    encodeURIComponent(query) +
+    "&pageSize=" +
+    encodeURIComponent(String(pageSize)) +
+    "&select=" +
+    encodeURIComponent("id,name,number,rarity,set,images");
+
+  try {
+    const res = await fetch(url, { signal, headers: { Accept: "application/json" } });
+    if (res.status === 429) {
+      return {
+        cards: [],
+        error: "The card catalog is busy. Try again in a moment, or enter the details yourself.",
+        rateLimited: true,
+        offline: false,
+      };
+    }
+    if (!res.ok) {
+      return {
+        cards: [],
+        error: "Could not look up that card (catalog said " + res.status + "). Enter the details yourself.",
+        rateLimited: false,
+        offline: false,
+      };
+    }
+    const body = await res.json();
+    const cards = (body.data || []).map(normalizeCard).filter(Boolean);
+    return { cards, error: null, rateLimited: false, offline: false };
+  } catch (err) {
+    if (err && err.name === "AbortError") throw err;
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+    return {
+      cards: [],
+      error: offline
+        ? "You appear to be offline. Enter the set, number, and rarity yourself."
+        : "Lookup failed. Enter the details yourself.",
+      rateLimited: false,
+      offline,
+    };
+  }
+}
+
+function debounce(fn, ms) {
+  let t = 0;
+  let abort = null;
+  const wrapped = (...args) => {
+    if (t) clearTimeout(t);
+    t = setTimeout(() => {
+      if (abort) abort.abort();
+      abort = typeof AbortController !== "undefined" ? new AbortController() : null;
+      fn(...args, abort ? { signal: abort.signal } : {});
+    }, ms);
+  };
+  wrapped.cancel = () => {
+    if (t) clearTimeout(t);
+    if (abort) abort.abort();
+  };
+  return wrapped;
+}
+
+
+/* ---- js/io.js ---- */
+/**
+ * CSV and JSON backup / restore.
+ */
+
+
+const CSV_COLUMNS = [
+  "id", "type", "date", "time", "show_id", "show_name", "voided", "notes",
+  "category", "amount", "payment", "channel",
+  "tax_status", "tax_rate_pct", "tax_inclusive", "tax_amount",
+  "discount_type", "discount_pct", "discount_amount", "cash_direction", "cash_amount",
+  "line_role", "card_name", "card_number", "set", "rarity", "condition",
+  "qty", "cost", "price", "inventory_id",
+];
+
+function csvEscape(v) {
+  const s = v == null ? "" : String(v);
+  if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let cur = "";
+  let i = 0;
+  let inQ = false;
+  const s = String(text || "").replace(/^\uFEFF/, "");
+  while (i < s.length) {
+    const c = s[i];
+    if (inQ) {
+      if (c === '"') {
+        if (s[i + 1] === '"') {
+          cur += '"';
+          i += 2;
+          continue;
+        }
+        inQ = false;
+        i += 1;
+        continue;
+      }
+      cur += c;
+      i += 1;
+      continue;
+    }
+    if (c === '"') {
+      inQ = true;
+      i += 1;
+      continue;
+    }
+    if (c === ",") {
+      row.push(cur);
+      cur = "";
+      i += 1;
+      continue;
+    }
+    if (c === "\n" || c === "\r") {
+      if (c === "\r" && s[i + 1] === "\n") i += 1;
+      row.push(cur);
+      cur = "";
+      rows.push(row);
+      row = [];
+      i += 1;
+      continue;
+    }
+    cur += c;
+    i += 1;
+  }
+  if (cur !== "" || row.length) {
+    row.push(cur);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function exportJson(data) {
+  return JSON.stringify(
+    {
+      app: "VendorFriendly",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      shows: data.shows || [],
+      entries: data.entries || [],
+      inventory: data.inventory || [],
+      settings: data.settings || {},
+    },
+    null,
+    2
+  );
+}
+
+function parseJsonBackup(text) {
+  const raw = JSON.parse(text);
+  if (!raw || typeof raw !== "object") throw new Error("That file is not a VendorFriendly backup.");
+  return {
+    shows: raw.shows || [],
+    entries: raw.entries || [],
+    inventory: raw.inventory || [],
+    settings: raw.settings || {},
+  };
+}
+
+function moneyOut(cents) {
+  if (cents == null || cents === "") return "";
+  return centsToInput(cents);
+}
+
+function exportCsv(data) {
+  const showsById = Object.fromEntries((data.shows || []).map((s) => [s.id, s]));
+  const rows = [CSV_COLUMNS];
+
+  function push(entry, line, role) {
+    rows.push(
+      CSV_COLUMNS.map((col) => {
+        switch (col) {
+          case "id": return entry.id || "";
+          case "type": return entry.type || "";
+          case "date": return entry.date || "";
+          case "time": return entry.timeHM || "";
+          case "show_id": return entry.showId || "";
+          case "show_name": return (entry.showId && showsById[entry.showId]?.name) || "";
+          case "voided": return entry.voided ? "yes" : "";
+          case "notes": return entry.notes || "";
+          case "category": return entry.category || "";
+          case "amount": return entry.type === "expense" ? moneyOut(entry.amountCents) : "";
+          case "payment": return entry.paymentMethod || "";
+          case "channel": return entry.channel || "";
+          case "tax_status": return entry.taxStatus || "";
+          case "tax_rate_pct": return entry.taxRateBps != null && entry.taxRateBps !== "" ? bpsToInput(entry.taxRateBps) : "";
+          case "tax_inclusive": return entry.taxInclusive ? "yes" : "";
+          case "tax_amount": return entry.taxCents != null ? moneyOut(entry.taxCents) : "";
+          case "discount_type": return entry.discountType || "";
+          case "discount_pct": return entry.discountPercent != null ? String(entry.discountPercent) : "";
+          case "discount_amount": return entry.discountCents ? moneyOut(entry.discountCents) : "";
+          case "cash_direction": return entry.cashDirection || "";
+          case "cash_amount": return entry.cashCents ? moneyOut(entry.cashCents) : "";
+          case "line_role": return role || "";
+          case "card_name": return line?.cardName || "";
+          case "card_number": return line?.cardNumber || "";
+          case "set": return line?.set || "";
+          case "rarity": return line?.rarity || "";
+          case "condition": return line?.condition || "";
+          case "qty": return line?.qty != null ? String(line.qty) : "";
+          case "cost": return line ? moneyOut(line.costCents) : "";
+          case "price": return line ? moneyOut(line.priceCents) : "";
+          case "inventory_id": return line?.inventoryId || "";
+          default: return "";
+        }
+      })
+    );
+  }
+
+  for (const e of data.entries || []) {
+    if (e.type === "sale" || e.type === "buy") {
+      const lines = e.lines && e.lines.length ? e.lines : [{}];
+      for (const line of lines) push(e, line, e.type);
+    } else if (e.type === "trade") {
+      const given = e.given && e.given.length ? e.given : [];
+      const received = e.received && e.received.length ? e.received : [];
+      if (!given.length && !received.length) push(e, null, "trade");
+      for (const line of given) push(e, line, "given");
+      for (const line of received) push(e, line, "received");
+    } else {
+      push(e, null, e.type || "expense");
+    }
+  }
+
+  // Inventory snapshot as extra rows (type=inventory)
+  for (const item of data.inventory || []) {
+    const fake = {
+      id: item.id,
+      type: "inventory",
+      date: "",
+      notes: item.notes || "",
+    };
+    push(fake, {
+      cardName: item.cardName,
+      cardNumber: item.cardNumber,
+      set: item.set,
+      rarity: item.rarity,
+      condition: item.condition,
+      qty: item.qty,
+      costCents: item.costCents,
+      priceCents: item.listPriceCents,
+      inventoryId: item.id,
+    }, "stock");
+  }
+
+  return rows.map((r) => r.map(csvEscape).join(",")).join("\n") + "\n";
+}
+
+function num(row, key) {
+  const v = row[key];
+  if (v == null || v === "") return 0;
+  return parseMoneyToCents(v);
+}
+
+function parseCsvBackup(text) {
+  const table = parseCsv(text).filter((r) => r.some((c) => String(c).trim() !== ""));
+  if (!table.length) return { shows: [], entries: [], inventory: [] };
+  const header = table[0].map((h) => String(h || "").trim().toLowerCase());
+  const idx = (name) => header.indexOf(name);
+  const rows = table.slice(1).map((r) => {
+    const o = {};
+    header.forEach((h, i) => {
+      o[h] = r[i] != null ? String(r[i]) : "";
+    });
+    return o;
+  });
+
+  const shows = [];
+  const showSeen = new Set();
+  const entryMap = new Map();
+  const inventory = [];
+
+  for (const row of rows) {
+    const type = (row.type || "").trim();
+    if (type === "inventory") {
+      inventory.push({
+        id: row.id || undefined,
+        cardName: row.card_name || "",
+        cardNumber: row.card_number || "",
+        set: row.set || "",
+        rarity: row.rarity || "",
+        condition: row.condition || "NM",
+        qty: Number(row.qty) || 0,
+        costCents: num(row, "cost"),
+        listPriceCents: num(row, "price"),
+        notes: row.notes || "",
+      });
+      continue;
+    }
+    if (row.show_id && row.show_name && !showSeen.has(row.show_id)) {
+      showSeen.add(row.show_id);
+      shows.push({ id: row.show_id, name: row.show_name, date: row.date || "" });
+    }
+    const id = row.id || ("csv-" + Math.random().toString(36).slice(2));
+    let entry = entryMap.get(id);
+    if (!entry) {
+      entry = {
+        id,
+        type: type || "expense",
+        date: row.date || "",
+        timeHM: row.time || "",
+        showId: row.show_id || null,
+        voided: /^(yes|true|1)$/i.test(row.voided || ""),
+        notes: row.notes || "",
+        category: row.category || "",
+        amountCents: num(row, "amount"),
+        paymentMethod: row.payment || "",
+        channel: row.channel || "",
+        taxStatus: row.tax_status || "inherit",
+        taxRateBps: row.tax_rate_pct ? Math.round(Number(row.tax_rate_pct) * 100) : null,
+        taxInclusive: /^(yes|true|1)$/i.test(row.tax_inclusive || ""),
+        taxCents: row.tax_amount ? num(row, "tax_amount") : undefined,
+        discountType: row.discount_type || "amount",
+        discountPercent: row.discount_pct ? Number(row.discount_pct) : undefined,
+        discountCents: row.discount_amount ? num(row, "discount_amount") : 0,
+        cashDirection: row.cash_direction || "none",
+        cashCents: num(row, "cash_amount"),
+        lines: [],
+        given: [],
+        received: [],
+      };
+      entryMap.set(id, entry);
+    }
+    const role = (row.line_role || type || "").toLowerCase();
+    const hasLine = row.card_name || row.card_number || row.qty || row.price || row.cost;
+    if (hasLine && type !== "expense") {
+      const line = {
+        cardName: row.card_name || "",
+        cardNumber: row.card_number || "",
+        set: row.set || "",
+        rarity: row.rarity || "",
+        condition: row.condition || "NM",
+        qty: Number(row.qty) || 1,
+        costCents: num(row, "cost"),
+        priceCents: num(row, "price"),
+        inventoryId: row.inventory_id || null,
+      };
+      if (role === "given") entry.given.push(line);
+      else if (role === "received") entry.received.push(line);
+      else entry.lines.push(line);
+    }
+  }
+
+  return { shows, entries: [...entryMap.values()], inventory };
+}
+
+
+/* ---- js/statements.js ---- */
+/**
+ * Monthly statement builder (client-side only).
+ * Sold-item list plus month totals. No prices are fetched from the network.
+ */
+
+import {
+  computeTotals,
+  formatDate,
+  formatMoney,
+  formatMonth,
+  formatTimeHM,
+  isActive,
+  monthKey,
+  paymentLabel,
+  resolveSaleTax,
+  showLabel,
+  CHANNELS,
+  EXPENSE_CATEGORIES,
+  PAYMENT_METHODS,
+  TZ,
+} from "./ledger.js";
+
+function channelLabel(id) {
+  return (CHANNELS.find((c) => c.id === id) || {}).label || (id ? String(id) : "Table / in person");
+}
+
+function monthBounds(ym) {
+  return { from: ym + "-01", to: ym + "-31", month: ym };
+}
+
+/** Allocate ticket discount across lines in proportion to pre-discount price. */
+function allocateDiscount(linePrice, subtotal, discount) {
+  if (!discount || !subtotal) return 0;
+  return Math.round((discount * linePrice) / subtotal);
+}
+
+function soldLinesForMonth(entries, showsById, settings, ym) {
+  const { from, to } = monthBounds(ym);
+  const rows = [];
+  for (const entry of entries || []) {
+    if (!isActive(entry) || entry.type !== "sale") continue;
+    if ((entry.date || "") < from || (entry.date || "") > to) continue;
+    const show = entry.showId ? showsById[entry.showId] : null;
+    const tax = resolveSaleTax(entry, show, settings);
+    const lines = entry.lines && entry.lines.length ? entry.lines : [{ cardName: "", qty: 1, priceCents: 0, costCents: 0 }];
+    const subtotal = tax.subtotalCents || 0;
+    // After-discount revenue, allocated by line share of subtotal (tax-exclusive revenue).
+    const revenuePool = tax.revenueCents;
+    for (const line of lines) {
+      const qty = Math.max(0, Number(line.qty) || 0);
+      const price = (Number(line.priceCents) || 0) * qty;
+      const cost = (Number(line.costCents) || 0) * qty;
+      const share = subtotal > 0 ? price / subtotal : 0;
+      const soldNet = Math.round(revenuePool * share);
+      const profit = soldNet - cost;
+      rows.push({
+        date: entry.date,
+        timeHM: entry.timeHM || "",
+        entryId: entry.id,
+        cardName: line.cardName || "Item",
+        cardNumber: line.cardNumber || "",
+        set: line.set || "",
+        rarity: line.rarity || "",
+        condition: line.condition || "",
+        qty: qty || 1,
+        costCents: cost,
+        soldPriceCents: price,
+        soldNetCents: soldNet,
+        profitCents: profit,
+        channel: entry.channel || "table",
+        channelLabel: channelLabel(entry.channel || "table"),
+        paymentMethod: entry.paymentMethod || "",
+        paymentLabel: entry.paymentMethod ? paymentLabel(entry.paymentMethod) : "",
+        showId: entry.showId || null,
+        showName: showLabel(show),
+        taxStatus: tax.status,
+      });
+    }
+  }
+  rows.sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.timeHM || "").localeCompare(b.timeHM || "") || (a.cardName || "").localeCompare(b.cardName || ""));
+  return rows;
+}
+
+function buildMonthlyStatement(entries, shows, settings, ym, timeZone = TZ) {
+  const showsById = Object.fromEntries((shows || []).map((s) => [s.id, s]));
+  const bounds = monthBounds(ym);
+  const totals = computeTotals(entries, showsById, settings, bounds);
+  const sold = soldLinesForMonth(entries, showsById, settings, ym);
+  const expenseParts = EXPENSE_CATEGORIES.map((c) => ({
+    id: c.id,
+    label: c.label,
+    cents: totals.expensesByCategory[c.id] || 0,
+  })).filter((p) => p.cents > 0);
+
+  return {
+    month: ym,
+    monthLabel: formatMonth(ym, timeZone),
+    generatedAt: new Date().toISOString(),
+    timeZone,
+    sold,
+    totals: {
+      // Money out this month: inventory buys + trade cash paid + operating expenses.
+      spentCents: totals.buysCents + totals.tradeCashOutCents + totals.expenseCents,
+      // Pre-tax sales revenue + trade cash received.
+      madeCents: totals.revenueCents + totals.tradeCashInCents,
+      profitCents: totals.realizedProfitCents,
+      cogsCents: totals.cogsCents,
+      buysCents: totals.buysCents,
+      expenseCents: totals.expenseCents,
+      expenseParts,
+      tradeCashInCents: totals.tradeCashInCents,
+      tradeCashOutCents: totals.tradeCashOutCents,
+      taxCollectedCents: totals.taxCollectedCents,
+      discountCents: totals.discountCents,
+      saleCount: totals.saleCount,
+      soldItemCount: sold.reduce((n, r) => n + (r.qty || 0), 0),
+      byPayment: totals.byPayment,
+    },
+    raw: totals,
+  };
+}
+
+function statementToPlainText(stmt, { email } = {}) {
+  const lines = [];
+  lines.push("VendorFriendly monthly statement");
+  lines.push(stmt.monthLabel);
+  lines.push("Times in America/Chicago. Currency USD.");
+  if (email) lines.push("Prepared for: " + email);
+  lines.push("");
+  lines.push("Items sold");
+  lines.push("-".repeat(48));
+  if (!stmt.sold.length) {
+    lines.push("No sales recorded this month.");
+  } else {
+    for (const row of stmt.sold) {
+      const when = formatDate(row.date) + (row.timeHM ? " " + formatTimeHM(row.timeHM) : "");
+      const who = row.cardName + (row.set ? " (" + row.set + ")" : "") + (row.condition ? " · " + row.condition : "");
+      const qty = row.qty > 1 ? " ×" + row.qty : "";
+      lines.push(
+        when +
+          "  " +
+          who +
+          qty +
+          "  cost " +
+          formatMoney(row.costCents) +
+          "  sold " +
+          formatMoney(row.soldPriceCents) +
+          "  profit " +
+          formatMoney(row.profitCents) +
+          "  " +
+          row.channelLabel +
+          (row.showName && row.showName !== "No show" ? " · " + row.showName : "")
+      );
+    }
+  }
+  lines.push("");
+  lines.push("Totals");
+  lines.push("-".repeat(48));
+  lines.push("Total made (sales + trade cash in): " + formatMoney(stmt.totals.madeCents));
+  lines.push("Total spent (buys + trade cash out + expenses): " + formatMoney(stmt.totals.spentCents));
+  lines.push("  Inventory buys: " + formatMoney(stmt.totals.buysCents));
+  lines.push("  Cost of items sold / traded out: " + formatMoney(stmt.totals.cogsCents));
+  if (stmt.totals.expenseCents) {
+    lines.push("  Fees & expenses: " + formatMoney(stmt.totals.expenseCents));
+    for (const p of stmt.totals.expenseParts) {
+      lines.push("    " + p.label + ": " + formatMoney(p.cents));
+    }
+  }
+  lines.push("Total profit: " + formatMoney(stmt.totals.profitCents));
+  if (stmt.totals.taxCollectedCents) {
+    lines.push("Sales tax collected to remit (not included in profit): " + formatMoney(stmt.totals.taxCollectedCents));
+  }
+  const pays = PAYMENT_METHODS.filter((p) => (stmt.totals.byPayment || {})[p.id]);
+  if (pays.length) {
+    lines.push("By payment method:");
+    for (const p of pays) {
+      lines.push("  " + p.label + ": " + formatMoney(stmt.totals.byPayment[p.id]));
+    }
+  }
+  lines.push("");
+  lines.push("This statement is a bookkeeping summary from data stored on your device.");
+  lines.push("It is not a tax form and not tax advice.");
+  return lines.join("\n");
+}
+
+function statementItemsCsv(stmt) {
+  const cols = [
+    "date",
+    "time",
+    "name",
+    "set",
+    "number",
+    "condition",
+    "qty",
+    "cost",
+    "sold_price",
+    "profit",
+    "channel",
+    "show",
+    "payment",
+  ];
+  const esc = (v) => {
+    const s = v == null ? "" : String(v);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  };
+  const money = (c) => ((Number(c) || 0) / 100).toFixed(2);
+  const rows = [cols.join(",")];
+  for (const row of stmt.sold) {
+    rows.push(
+      [
+        row.date,
+        row.timeHM,
+        row.cardName,
+        row.set,
+        row.cardNumber,
+        row.condition,
+        row.qty,
+        money(row.costCents),
+        money(row.soldPriceCents),
+        money(row.profitCents),
+        row.channelLabel,
+        row.showName !== "No show" ? row.showName : "",
+        row.paymentLabel,
+      ]
+        .map(esc)
+        .join(",")
+    );
+  }
+  rows.push("");
+  rows.push(["totals", "", "", "", "", "", "", "", "", "", "", "", ""].join(","));
+  rows.push(["total_made", money(stmt.totals.madeCents)].map(esc).join(","));
+  rows.push(["total_spent", money(stmt.totals.spentCents)].map(esc).join(","));
+  rows.push(["total_profit", money(stmt.totals.profitCents)].map(esc).join(","));
+  rows.push(["fees_and_expenses", money(stmt.totals.expenseCents)].map(esc).join(","));
+  rows.push(["inventory_buys", money(stmt.totals.buysCents)].map(esc).join(","));
+  rows.push(["cost_of_goods", money(stmt.totals.cogsCents)].map(esc).join(","));
+  rows.push(["tax_collected_to_remit", money(stmt.totals.taxCollectedCents)].map(esc).join(","));
+  for (const p of PAYMENT_METHODS) {
+    const amt = (stmt.totals.byPayment || {})[p.id] || 0;
+    if (amt) rows.push(["payment_" + p.id, money(amt)].map(esc).join(","));
+  }
+  return rows.join("\n") + "\n";
+}
+
+function monthOptionsFromData(entries, shows, timeZone = TZ) {
+  const keys = new Set();
+  for (const e of entries || []) {
+    if (e.date) keys.add(monthKey(e.date));
+  }
+  for (const s of shows || []) {
+    if (s.date) keys.add(monthKey(s.date));
+  }
+  const cur = monthKey(new Date().toLocaleDateString("en-CA", { timeZone }));
+  keys.add(cur);
+  return [...keys].sort().reverse().map((ym) => ({ ym, label: formatMonth(ym, timeZone) }));
+}
+
+
+/* ---- js/app.js ---- */
+
+
+
+
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function safeImg(url) {
+  if (!url) return "";
+  try {
+    const u = new URL(url, location.href);
+    if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+  } catch {}
+  return "";
+}
+
+function icon(name) {
+  const common = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+  const paths = {
+    books: '<path d="M4 19V5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 0-2 2z"/><path d="M13 21V3h5a2 2 0 0 1 2 2v14"/>',
+    shows: '<path d="M3 9l9-6 9 6v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21V12h6v9"/>',
+    sell: '<circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8"/>',
+    ledger: '<path d="M6 3h12v18H6z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+    more: '<circle cx="6" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
+  };
+  return `<svg viewBox="0 0 24 24" ${common} aria-hidden="true">${paths[name] || ""}</svg>`;
+}
+
+function preferredTheme() {
+  try {
+    const saved = localStorage.getItem("vendorfriendly-theme");
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {}
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  const btn = $("#theme-toggle");
+  if (btn) {
+    btn.textContent = theme === "dark" ? "Light" : "Dark";
+    btn.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+  }
+}
+function toggleTheme() {
+  const next = (document.documentElement.getAttribute("data-theme") || "light") === "dark" ? "light" : "dark";
+  try { localStorage.setItem("vendorfriendly-theme", next); } catch {}
+  applyTheme(next);
+}
+
+const state = {
+  ready: false,
+  shows: [],
+  entries: [],
+  inventory: [],
+  settings: L.defaultSettings(),
+  cart: [],
+  sellQuery: "",
+  ledgerFilter: "all",
+  statementMonth: null,
+};
+
+function showsById() {
+  return Object.fromEntries(state.shows.map((s) => [s.id, s]));
+}
+function activeShow() {
+  const id = state.settings.showModeId;
+  return id ? state.shows.find((s) => s.id === id) || null : null;
+}
+function lastPayment() {
+  try { return L.normalizePayment(localStorage.getItem("vendorfriendly-payment") || "cash"); } catch { return "cash"; }
+}
+function rememberPayment(id) {
+  try { localStorage.setItem("vendorfriendly-payment", L.normalizePayment(id)); } catch {}
+}
+
+function paymentInfoLines() {
+  const s = state.settings || {};
+  const lines = [];
+  const tag = (s.cashAppTag || "").trim();
+  if (tag) lines.push({ id: "cashapp", label: "Cash App", value: tag.startsWith("$") ? tag : "$" + tag.replace(/^\$+/, "") });
+  const zelle = (s.zelleContact || "").trim();
+  if (zelle) lines.push({ id: "zelle", label: "Zelle", value: zelle });
+  const pp = (s.paypalMe || "").trim();
+  if (pp) lines.push({ id: "paypal", label: "PayPal", value: pp });
+  return lines;
+}
+
+function paymentInfoPanel(selectedPay) {
+  const lines = paymentInfoLines();
+  const pay = L.normalizePayment(selectedPay);
+  const fee = L.cardFeeCents(0, state.settings); // placeholder just to show rates
+  const pct = state.settings.cardFeePct ?? 2.6;
+  const flat = L.formatMoney(state.settings.cardFeeFlatCents ?? 10);
+  const cardNote = `<p class="hint" id="card-pay-note"${pay === "card" ? "" : " hidden"}>Card is taken on your reader (Square, PayPal Zettle, or similar). VendorFriendly only records the sale — it does not charge cards. A processing fee of ${esc(String(pct))}% + ${flat} will be logged as an expense on this sale.</p>`;
+  if (!lines.length) {
+    return cardNote + `<p class="hint">Add your Cash App, Zelle, or PayPal details in Settings to show them here for the customer.</p>`;
+  }
+  const rows = lines.map((l) =>
+    `<div class="pay-info-row"${l.id === pay || pay === "cash" || pay === "card" || pay === "other" ? "" : ""} data-info="${l.id}">
+      <span class="k">${esc(l.label)}</span> <strong>${esc(l.value)}</strong>
+    </div>`
+  ).join("");
+  return `${cardNote}
+    <details class="pay-info" ${["cashapp","zelle","paypal"].includes(pay) ? "open" : ""}>
+      <summary>Show my payment info</summary>
+      <div class="help" id="pay-info-body" style="margin-top:8px">
+        <p class="hint" style="margin-top:0">Hand this to the customer, or read it aloud. This is plain text, stored only on this device.</p>
+        ${rows}
+      </div>
+    </details>`;
+}
+
+function paymentBreakdownHTML(totals, title) {
+  const rows = L.PAYMENT_METHODS.filter((p) => (totals.byPayment || {})[p.id]).map((p) =>
+    `<div class="line"><span>${esc(p.label)}</span><span>${L.formatMoney(totals.byPayment[p.id])}</span></div>`
+  ).join("");
+  if (!rows) return "";
+  return `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">${title || "By payment method"}</h3>${rows}</div>`;
+}
+
+async function refresh() {
+  const data = await db.loadData();
+  state.shows = data.shows;
+  state.entries = data.entries;
+  state.inventory = data.inventory;
+  state.settings = { ...L.defaultSettings(), ...data.settings };
+}
+
+function parseRoute() {
+  const raw = (location.hash || "#/").replace(/^#/, "") || "/";
+  const [pathPart, qs] = raw.split("?");
+  const parts = pathPart.split("/").filter(Boolean);
+  return { path: "/" + parts.join("/"), parts, params: new URLSearchParams(qs || "") };
+}
+
+let toastTimer = 0;
+function toast(msg) {
+  const el = $("#toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2800);
+}
+
+function todayTotals() {
+  const today = L.todayISO();
+  return L.computeTotals(state.entries, showsById(), state.settings, { from: today, to: today });
+}
+
+function cartSubtotal() {
+  return state.cart.reduce((s, l) => s + (Number(l.priceCents) || 0) * (Number(l.qty) || 0), 0);
+}
+function addToCart(source, { open = false, qty = 1 } = {}) {
+  const inventoryId = source.inventoryId || source.id || null;
+  const fromStock = inventoryId ? state.inventory.find((i) => i.id === inventoryId) : null;
+  const maxQty = fromStock ? Math.max(0, Number(fromStock.qty) || 0) : Infinity;
+  if (fromStock && maxQty <= 0) {
+    toast("That item is out of stock.");
+    return false;
+  }
+  const existing = inventoryId ? state.cart.find((l) => l.inventoryId === inventoryId) : null;
+  if (existing) {
+    const next = existing.qty + qty;
+    if (next > maxQty) {
+      existing.qty = maxQty;
+      toast("Only " + maxQty + " in stock.");
+    } else existing.qty = next;
+  } else {
+    const addQty = Math.min(qty, maxQty);
+    state.cart.push({
+      inventoryId,
+      cardName: source.cardName || source.name || "",
+      cardNumber: source.cardNumber || source.number || "",
+      set: source.set || "",
+      rarity: source.rarity || "",
+      condition: source.condition || "NM",
+      qty: addQty,
+      costCents: Number(source.costCents) || 0,
+      priceCents: Number(source.listPriceCents ?? source.priceCents) || 0,
+      listPriceCents: Number(source.listPriceCents ?? source.priceCents) || 0,
+      imageUrl: source.imageUrl || "",
+    });
+  }
+  if (open) openCheckout();
+  else render();
+  return true;
+}
+
+function removeFromCart(i) {
+  state.cart.splice(i, 1);
+  if (!state.cart.length) closeOverlay();
+  render();
+}
+
+function draftSaleFromCart(overrides = {}) {
+  const show = activeShow();
+  const date = overrides.date || L.todayISO();
+  const timeHM = overrides.timeHM || L.nowTimeHM();
+  const showId = overrides.showId !== undefined ? overrides.showId : (show ? show.id : null);
+  return {
+    type: "sale",
+    date,
+    timeHM,
+    soldAt: date + "T" + timeHM + ":00",
+    showId: showId || null,
+    notes: overrides.notes || "",
+    channel: overrides.channel || "table",
+    paymentMethod: overrides.paymentMethod || lastPayment(),
+    taxStatus: overrides.taxStatus || "inherit",
+    taxInclusive: !!overrides.taxInclusive,
+    taxRateBps: overrides.taxRateBps != null && overrides.taxRateBps !== "" ? Number(overrides.taxRateBps) : null,
+    discountType: overrides.discountType || "amount",
+    discountCents: overrides.discountCents || 0,
+    discountPercent: overrides.discountPercent || 0,
+    lines: state.cart.map((l) => ({
+      inventoryId: l.inventoryId || null,
+      cardName: l.cardName,
+      cardNumber: l.cardNumber,
+      set: l.set,
+      rarity: l.rarity,
+      condition: l.condition,
+      qty: l.qty,
+      costCents: l.costCents,
+      priceCents: l.priceCents,
+      imageUrl: l.imageUrl,
+    })),
+  };
+}
+
+function previewSale(overrides) {
+  const entry = draftSaleFromCart(overrides);
+  const show = entry.showId ? state.shows.find((s) => s.id === entry.showId) : null;
+  return { entry, tax: L.resolveSaleTax(entry, show, state.settings), show };
+}
+
+async function commitSale(overrides) {
+  if (!state.cart.length) {
+    toast("Add an item first.");
+    return null;
+  }
+  const { entry, tax } = previewSale(overrides);
+  for (const line of entry.lines) {
+    if (!line.inventoryId) continue;
+    const item = state.inventory.find((i) => i.id === line.inventoryId);
+    if (item && line.qty > (Number(item.qty) || 0)) {
+      toast("Not enough stock for " + (line.cardName || "an item") + ".");
+      return null;
+    }
+  }
+  const saved = await db.putEntry({
+    ...entry,
+    taxCents: tax.taxCents,
+    taxResolved: tax.status,
+    taxRateBpsUsed: tax.rateBps,
+    taxRemit: tax.remit,
+  });
+  rememberPayment(entry.paymentMethod);
+  state.cart = [];
+  closeOverlay();
+  await refresh();
+  toast("Sold · " + L.formatMoney(tax.customerPaidCents) + "  ·  profit " + L.formatMoney(tax.profitCents));
+  render();
+  return saved;
+}
+
+async function undoLastSale() {
+  const last = await db.lastSale();
+  if (!last) {
+    toast("No sale to undo.");
+    return;
+  }
+  const title = L.entryTitle(last);
+  if (!confirm("Void the last sale (" + title + ") and put the cards back in stock?")) return;
+  await db.voidEntry(last.id, true);
+  await refresh();
+  toast("Sale voided. Stock restored.");
+  render();
+}
+
+function closeOverlay() {
+  const el = $("#overlay");
+  if (el) el.innerHTML = "";
+}
+
+function readCheckoutOverrides() {
+  const root = $("#checkout-sheet");
+  if (!root) return {};
+  const discountType = ($('[name="discountType"]', root) || {}).value || "amount";
+  const taxStatus = ($('[name="taxStatus"]', root) || {}).value || "inherit";
+  const rateRaw = ($('[name="taxRate"]', root) || {}).value;
+  return {
+    date: ($('[name="date"]', root) || {}).value || L.todayISO(),
+    timeHM: ($('[name="time"]', root) || {}).value || L.nowTimeHM(),
+    showId: (($('[name="showId"]', root) || {}).value) || null,
+    paymentMethod: ($(".pay-chip.on", root) || {}).dataset?.pay || lastPayment(),
+    notes: ($('[name="notes"]', root) || {}).value || "",
+    channel: ($('[name="channel"]', root) || {}).value || "table",
+    taxStatus,
+    taxInclusive: !!($('[name="taxInclusive"]', root) || {}).checked,
+    taxRateBps: rateRaw ? L.parseRateToBps(rateRaw) : null,
+    discountType,
+    discountCents: discountType === "amount" ? L.parseMoneyToCents(($('[name="discount"]', root) || {}).value) : 0,
+    discountPercent: discountType === "percent" ? Number(($('[name="discount"]', root) || {}).value) || 0 : 0,
+  };
+}
+
+function syncCartFromSheet() {
+  const root = $("#checkout-sheet");
+  if (!root) return;
+  $$(".cart-line", root).forEach((row, i) => {
+    if (!state.cart[i]) return;
+    const qty = Math.max(1, Number($('[name="qty"]', row).value) || 1);
+    const item = state.cart[i].inventoryId ? state.inventory.find((x) => x.id === state.cart[i].inventoryId) : null;
+    const max = item ? Math.max(1, Number(item.qty) || 1) : 999;
+    state.cart[i].qty = Math.min(qty, max);
+    state.cart[i].priceCents = L.parseMoneyToCents($('[name="price"]', row).value);
+  });
+}
+function checkoutHTML() {
+  if (!state.cart.length) return "";
+  const ov = readCheckoutOverrides();
+  const payment = ov.paymentMethod || lastPayment();
+  const show = activeShow();
+  const date = ov.date || L.todayISO();
+  const timeHM = ov.timeHM || L.nowTimeHM();
+  const taxStatus = ov.taxStatus || "inherit";
+  const chosenShowId = ov.showId !== undefined && $("#checkout-sheet") ? ov.showId : (show ? show.id : null);
+  const { tax } = previewSale({
+    ...ov,
+    paymentMethod: payment,
+    date,
+    timeHM,
+    showId: chosenShowId,
+    taxStatus,
+  });
+  const liveOn = !!state.settings.collectSalesTax || (show && show.taxMode === "on") || taxStatus === "taxable";
+  const lines = state.cart.map((l, i) => {
+    const img = safeImg(l.imageUrl);
+    const item = l.inventoryId ? state.inventory.find((x) => x.id === l.inventoryId) : null;
+    const max = item ? Number(item.qty) || 1 : 99;
+    return `<div class="cart-line item" data-i="${i}">
+      ${img ? `<img class="thumb" alt="" src="${esc(img)}">` : `<div class="thumb ph">Card</div>`}
+      <div class="meta">
+        <h3>${esc(l.cardName || "Item")}</h3>
+        <p>${esc([l.set, l.cardNumber ? "#" + l.cardNumber : "", l.condition].filter(Boolean).join(" · "))}</p>
+        <div class="grid-2" style="margin-top:8px">
+          <label class="field"><span class="lbl">Qty</span>
+            <input name="qty" type="number" min="1" max="${max}" value="${l.qty}" inputmode="numeric">
+          </label>
+          <label class="field"><span class="lbl">Sale price (each)</span>
+            <input name="price" type="text" inputmode="decimal" value="${esc(L.centsToInput(l.priceCents))}">
+          </label>
+        </div>
+        <p class="hint">Cost basis ${L.formatMoney(l.costCents)} each · listed ${L.formatMoney(l.listPriceCents)}</p>
+      </div>
+      <button type="button" class="btn btn-ghost" data-remove="${i}" aria-label="Remove">X</button>
+    </div>`;
+  }).join("");
+
+  const selectedShow = chosenShowId || "";
+  const showOpts = ['<option value="">No show</option>'].concat(
+    state.shows.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((s) => {
+      const sel = selectedShow === s.id ? " selected" : "";
+      return `<option value="${esc(s.id)}"${sel}>${esc(s.name || "Untitled")} (${esc(s.date || "")})</option>`;
+    })
+  );
+
+  const pays = L.paymentMethodsOrdered(state.entries, payment).map((p) =>
+    `<button type="button" class="pay-chip${p.id === payment ? " on" : ""}" data-pay="${p.id}">${esc(p.label)}</button>`
+  ).join("");
+
+  const moreOpen = ov.discountCents || ov.discountPercent || taxStatus !== "inherit" ? " open" : "";
+  const discVal = ov.discountType === "percent" ? String(ov.discountPercent || "") : (ov.discountCents ? L.centsToInput(ov.discountCents) : "");
+  const taxOpts = `
+    <option value="inherit"${taxStatus === "inherit" ? " selected" : ""}>Use default (${state.settings.collectSalesTax ? "collect " + L.bpsToInput(state.settings.salesTaxRateBps) + "%" : "not collecting"})</option>
+    <option value="taxable"${taxStatus === "taxable" ? " selected" : ""}>Taxable</option>
+    <option value="exempt"${taxStatus === "exempt" ? " selected" : ""}>Exempt</option>
+    <option value="platform-collected"${taxStatus === "platform-collected" ? " selected" : ""}>Platform-collected (eBay / TCGplayer)</option>`;
+
+  return `<div class="sheet-backdrop" data-close></div>
+  <form class="sheet" id="checkout-sheet">
+    <div class="sheet-handle"></div>
+    <div class="spread">
+      <h2 style="margin:0">Record sale</h2>
+      <button type="button" class="btn btn-ghost" data-close>Close</button>
+    </div>
+    ${lines}
+    <h3>Payment</h3>
+    <div class="pay-grid">${pays}</div>
+    <div id="pay-extras">${paymentInfoPanel(payment)}</div>
+    <details class="more-opts"${moreOpen}>
+      <summary>Discount, tax, date &amp; show</summary>
+      <div class="grid-2">
+        <label class="field"><span class="lbl">Discount type</span>
+          <select name="discountType">
+            <option value="amount"${(ov.discountType || "amount") === "amount" ? " selected" : ""}>Amount ($)</option>
+            <option value="percent"${ov.discountType === "percent" ? " selected" : ""}>Percent (%)</option>
+          </select>
+        </label>
+        <label class="field"><span class="lbl">Discount</span>
+          <input name="discount" type="text" inputmode="decimal" value="${esc(discVal)}">
+        </label>
+      </div>
+      <label class="field"><span class="lbl">Sales tax</span>
+        <select name="taxStatus">${taxOpts}</select>
+      </label>
+      ${liveOn || taxStatus === "taxable" ? `
+        <label class="field"><span class="lbl">Rate (%)</span>
+          <input name="taxRate" type="text" inputmode="decimal" value="${esc(L.bpsToInput(ov.taxRateBps ?? state.settings.salesTaxRateBps))}">
+        </label>
+        <label class="field" style="display:flex;gap:8px;align-items:center">
+          <input name="taxInclusive" type="checkbox"${ov.taxInclusive ? " checked" : ""}>
+          <span>Price includes tax</span>
+        </label>` : ""}
+      <div class="grid-2">
+        <label class="field"><span class="lbl">Date</span>
+          <input name="date" type="date" value="${esc(date)}">
+        </label>
+        <label class="field"><span class="lbl">Time</span>
+          <input name="time" type="time" value="${esc(timeHM)}">
+        </label>
+      </div>
+      <label class="field"><span class="lbl">Show</span>
+        <select name="showId">${showOpts.join("")}</select>
+      </label>
+      ${show ? `<p class="hint">Show mode is on — this sale is attached to ${esc(show.name)}.</p>` : ""}
+      <label class="field"><span class="lbl">Channel</span>
+        <select name="channel">
+          ${L.CHANNELS.map((c) => `<option value="${c.id}"${(ov.channel || "table") === c.id ? " selected" : ""}>${esc(c.label)}</option>`).join("")}
+        </select>
+      </label>
+      <label class="field"><span class="lbl">Notes</span>
+        <input name="notes" type="text" value="${esc(ov.notes || "")}">
+      </label>
+    </details>
+    <div class="hero-total" style="margin-top:12px">
+      <div class="label">Customer pays</div>
+      <div class="total" id="checkout-total">${L.formatMoney(tax.customerPaidCents)}</div>
+      <div class="sub">
+        Profit ${L.formatMoney(tax.profitCents)} after cost
+        ${tax.discountCents ? " · discount " + L.formatMoney(tax.discountCents) : ""}
+        ${tax.remit ? " · tax " + L.formatMoney(tax.taxCents) : ""}
+      </div>
+    </div>
+    <button class="btn btn-accent btn-lg" type="submit" id="record-sale">Record sale</button>
+  </form>`;
+}
+
+function openCheckout() {
+  const el = $("#overlay");
+  el.innerHTML = checkoutHTML();
+  bindCheckout();
+}
+
+function refreshCheckoutTotals() {
+  const root = $("#checkout-sheet");
+  if (!root) return;
+  syncCartFromSheet();
+  const { tax } = previewSale(readCheckoutOverrides());
+  const total = $("#checkout-total", root);
+  if (total) total.textContent = L.formatMoney(tax.customerPaidCents);
+  const sub = total && total.nextElementSibling;
+  if (sub) {
+    const pay = L.normalizePayment((root.querySelector(".pay-chip.on") || {}).dataset?.pay);
+    const fee = pay === "card" ? L.cardFeeCents(tax.customerPaidCents, state.settings) : 0;
+    sub.textContent =
+      "Profit " + L.formatMoney(tax.profitCents) + " after cost" +
+      (tax.discountCents ? " · discount " + L.formatMoney(tax.discountCents) : "") +
+      (tax.remit ? " · tax " + L.formatMoney(tax.taxCents) : "") +
+      (fee ? " · card fee " + L.formatMoney(fee) + " (logged as expense)" : "");
+  }
+}
+
+function bindCheckout() {
+  const root = $("#checkout-sheet");
+  if (!root) return;
+  $$("[data-close]").forEach((b) => b.addEventListener("click", () => { closeOverlay(); render(); }));
+  $$("[data-remove]", root).forEach((b) => b.addEventListener("click", () => {
+    removeFromCart(Number(b.dataset.remove));
+    if (state.cart.length) openCheckout();
+  }));
+  $$(".pay-chip", root).forEach((b) => b.addEventListener("click", () => {
+    $$(".pay-chip", root).forEach((x) => x.classList.remove("on"));
+    b.classList.add("on");
+    const extras = $("#pay-extras", root);
+    if (extras) extras.innerHTML = paymentInfoPanel(b.dataset.pay);
+    refreshCheckoutTotals();
+  }));
+  root.addEventListener("input", () => refreshCheckoutTotals());
+  root.addEventListener("change", () => {
+    const name = document.activeElement && document.activeElement.getAttribute("name");
+    syncCartFromSheet();
+    if (name === "taxStatus" || name === "discountType") {
+      openCheckout();
+      return;
+    }
+    refreshCheckoutTotals();
+  });
+  root.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    syncCartFromSheet();
+    const btn = $("#record-sale", root);
+    if (btn) btn.disabled = true;
+    await commitSale(readCheckoutOverrides());
+  });
+}
+function moneyClass(cents) {
+  if (cents > 0) return "profit-pos";
+  if (cents < 0) return "profit-neg";
+  return "";
+}
+
+function cardLookupField(prefix, values = {}) {
+  const img = safeImg(values.imageUrl);
+  return `<div class="card-lookup" data-prefix="${esc(prefix)}">
+    <label class="field search"><span class="lbl">Card name or number</span>
+      <input type="search" name="${prefix}cardName" autocomplete="off" placeholder="Name or number" value="${esc(values.cardName || "")}">
+      <div class="lookup-results" hidden></div>
+    </label>
+    <p class="hint lookup-msg" hidden></p>
+    <div class="grid-2">
+      <label class="field"><span class="lbl">Set</span><input name="${prefix}set" value="${esc(values.set || "")}"></label>
+      <label class="field"><span class="lbl">Number</span><input name="${prefix}cardNumber" value="${esc(values.cardNumber || "")}"></label>
+    </div>
+    <div class="grid-2">
+      <label class="field"><span class="lbl">Rarity</span><input name="${prefix}rarity" value="${esc(values.rarity || "")}"></label>
+      <label class="field"><span class="lbl">Condition</span>
+        <select name="${prefix}condition">
+          ${L.CONDITIONS.map((c) => `<option value="${c.id}"${(values.condition || "NM") === c.id ? " selected" : ""}>${esc(c.label)}</option>`).join("")}
+        </select>
+      </label>
+    </div>
+    <input type="hidden" name="${prefix}imageUrl" value="${esc(values.imageUrl || "")}">
+    ${img ? `<img class="thumb" alt="" src="${esc(img)}">` : ""}
+    <p class="hint tcg-link-wrap"${values.cardName ? "" : " hidden"}>
+      <a class="tcg-link" target="_blank" rel="noopener noreferrer" href="${esc(cardsApi.tcgplayerSearchUrl(values))}">Open on TCGplayer</a>
+      (search link only)
+    </p>
+  </div>`;
+}
+
+function bindLookups(root = document) {
+  $$(".card-lookup", root).forEach((box) => {
+    const input = $('input[type="search"]', box);
+    const results = $(".lookup-results", box);
+    const msg = $(".lookup-msg", box);
+    const prefix = box.dataset.prefix || "";
+    const apply = (card) => {
+      $(`[name="${prefix}cardName"]`, box).value = card.name || "";
+      $(`[name="${prefix}set"]`, box).value = card.set || "";
+      $(`[name="${prefix}cardNumber"]`, box).value = card.number || "";
+      $(`[name="${prefix}rarity"]`, box).value = card.rarity || "";
+      $(`[name="${prefix}imageUrl"]`, box).value = card.imageUrl || "";
+      const wrap = $(".tcg-link-wrap", box);
+      const a = $(".tcg-link", box);
+      if (a) a.href = cardsApi.tcgplayerSearchUrl({ cardName: card.name, set: card.set, cardNumber: card.number });
+      if (wrap) wrap.hidden = !card.name;
+      results.hidden = true;
+    };
+    const run = cardsApi.debounce(async (q, { signal } = {}) => {
+      if (!q || q.trim().length < 2) {
+        results.hidden = true;
+        if (msg) msg.hidden = true;
+        return;
+      }
+      const out = await cardsApi.searchCards(q, { signal });
+      if (out.error) {
+        if (msg) { msg.hidden = false; msg.textContent = out.error; }
+        results.hidden = true;
+        return;
+      }
+      if (msg) msg.hidden = true;
+      if (!out.cards.length) {
+        results.hidden = true;
+        if (msg) { msg.hidden = false; msg.textContent = "No catalog match. Enter set and rarity yourself."; }
+        return;
+      }
+      results.hidden = false;
+      results.innerHTML = out.cards.map((c, i) => {
+        const img = safeImg(c.imageUrl);
+        return `<button type="button" data-i="${i}">
+          ${img ? `<img class="thumb" alt="" src="${esc(img)}">` : `<div class="thumb ph">Card</div>`}
+          <span><strong>${esc(c.name)}</strong><br><span class="hint">${esc([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" · "))}</span></span>
+        </button>`;
+      }).join("");
+      results._cards = out.cards;
+    }, 280);
+    input.addEventListener("input", () => {
+      const a = $(".tcg-link", box);
+      const wrap = $(".tcg-link-wrap", box);
+      if (a) a.href = cardsApi.tcgplayerSearchUrl({
+        cardName: input.value,
+        set: ($(`[name="${prefix}set"]`, box) || {}).value,
+        cardNumber: ($(`[name="${prefix}cardNumber"]`, box) || {}).value,
+      });
+      if (wrap) wrap.hidden = !input.value;
+      run(input.value);
+    });
+    results.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-i]");
+      if (!btn) return;
+      const card = (results._cards || [])[Number(btn.dataset.i)];
+      if (card) apply(card);
+    });
+  });
+}
+
+function lineFromForm(form, prefix) {
+  return {
+    cardName: form[prefix + "cardName"]?.value.trim() || "",
+    cardNumber: form[prefix + "cardNumber"]?.value.trim() || "",
+    set: form[prefix + "set"]?.value.trim() || "",
+    rarity: form[prefix + "rarity"]?.value.trim() || "",
+    condition: form[prefix + "condition"]?.value || "NM",
+    imageUrl: form[prefix + "imageUrl"]?.value || "",
+    qty: Math.max(1, Number(form[prefix + "qty"]?.value) || 1),
+    costCents: L.parseMoneyToCents(form[prefix + "cost"]?.value),
+    priceCents: L.parseMoneyToCents(form[prefix + "price"]?.value),
+    listPriceCents: L.parseMoneyToCents(form[prefix + "list"]?.value || form[prefix + "price"]?.value),
+  };
+}
+
+function showSelect(name, selected) {
+  const show = activeShow();
+  const sel = selected !== undefined ? selected : (show ? show.id : state.settings.lastShowId || "");
+  return `<select name="${name}">
+    <option value="">No show</option>
+    ${state.shows.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((s) =>
+      `<option value="${esc(s.id)}"${s.id === sel ? " selected" : ""}>${esc(s.name || "Untitled")} (${esc(s.date || "")})</option>`
+    ).join("")}
+  </select>`;
+}
+
+function barChart(rows, valueFn) {
+  if (!rows.length) return "";
+  const vals = rows.map(valueFn);
+  const max = Math.max(1, ...vals.map((v) => Math.abs(v)));
+  const w = 320, h = Math.max(80, rows.length * 28 + 8);
+  const labelW = 96, barW = w - labelW - 70;
+  const bars = rows.map((r, i) => {
+    const v = vals[i];
+    const bw = Math.round((Math.abs(v) / max) * barW);
+    const y = 8 + i * 28;
+    const label = esc(r.label);
+    const cls = v < 0 ? "bar neg" : "bar";
+    return `<text x="0" y="${y + 12}" class="axis">${label}</text>
+      <rect class="${cls}" x="${labelW}" y="${y}" width="${bw}" height="16" rx="3"></rect>
+      <text x="${labelW + bw + 6}" y="${y + 12}" class="axis">${esc(L.formatMoney(v))}</text>`;
+  }).join("");
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img">${bars}</svg>`;
+}
+
+function entryRow(e) {
+  const show = e.showId ? state.shows.find((s) => s.id === e.showId) : null;
+  const tax = e.type === "sale" ? L.resolveSaleTax(e, show, state.settings) : null;
+  const amt = L.entryAmountCents(e, show, state.settings);
+  const label = e.type === "sale" ? tax.customerPaidCents : amt;
+  const prefix = e.type === "buy" || e.type === "expense" ? "−" : (e.type === "trade" && amt < 0 ? "−" : "");
+  return `<a class="item${e.voided ? " voided" : ""}" href="#/entry/${esc(e.id)}">
+    <div class="meta">
+      <h3>${esc(L.entryTitle(e))}</h3>
+      <p>${esc(e.type)} · ${esc(L.formatSoldAt(e))}${show ? " · " + esc(show.name) : ""}${e.paymentMethod ? " · " + esc(L.paymentLabel(e.paymentMethod)) : ""}</p>
+    </div>
+    <strong class="money">${prefix}${L.formatMoney(Math.abs(label))}</strong>
+  </a>`;
+}
+function renderBanner() {
+  const el = $("#show-mode-banner");
+  const show = activeShow();
+  if (show) {
+    el.className = "show-mode-banner";
+    el.innerHTML = `<span>Show mode · ${esc(show.name)}</span>
+      <span style="flex:1"></span>
+      <a class="btn" href="#/shows/${esc(show.id)}" style="background:#fffefb;color:#b31b1b">Show books</a>
+      <button type="button" class="btn" id="end-show-mode" style="background:transparent;color:#fffefb;border-color:#fffefb">End</button>`;
+    $("#end-show-mode")?.addEventListener("click", async () => {
+      await db.endShowMode();
+      await refresh();
+      toast("Show mode ended.");
+      render();
+    });
+  } else {
+    el.className = "show-mode-banner off";
+    const todayShows = state.shows.filter((s) => L.showCoversDate(s, L.todayISO()));
+    const pick = todayShows[0] || state.shows[0];
+    el.innerHTML = `<span>Show mode is off. Sales are not auto-attached.</span>
+      <span style="flex:1"></span>
+      ${pick ? `<button type="button" class="btn btn-primary" id="start-show-mode">Start show mode</button>` : `<a class="btn btn-primary" href="#/shows/new">Add a show</a>`}`;
+    $("#start-show-mode")?.addEventListener("click", async () => {
+      if (todayShows.length === 1 || (todayShows.length === 0 && state.shows.length === 1)) {
+        await db.startShowMode(pick.id);
+        await refresh();
+        toast("Show mode: " + pick.name);
+        render();
+        return;
+      }
+      const options = (todayShows.length ? todayShows : state.shows)
+        .map((s) => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(L.formatShowDates(s))})</option>`)
+        .join("");
+      $("#overlay").innerHTML = `<div class="sheet-backdrop" data-close></div>
+        <form class="sheet" id="start-show-sheet">
+          <div class="sheet-handle"></div>
+          <h2>Start show mode</h2>
+          <p class="hint">New sales will attach to this show until you end show mode.</p>
+          <label class="field"><span class="lbl">Show</span><select name="show">${options}</select></label>
+          <button class="btn btn-primary btn-lg" type="submit">Start</button>
+        </form>`;
+      $$("[data-close]").forEach((b) => b.addEventListener("click", closeOverlay));
+      $("#start-show-sheet").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await db.startShowMode(e.target.show.value);
+        closeOverlay();
+        await refresh();
+        toast("Show mode on.");
+        render();
+      });
+    });
+  }
+}
+
+function renderDock(active) {
+  const items = [
+    { href: "#/", id: "books", label: "Books", icon: "books" },
+    { href: "#/shows", id: "shows", label: "Shows", icon: "shows" },
+    { href: "#/sell", id: "sell", label: "Sell", icon: "sell", cls: "sell-tab" },
+    { href: "#/ledger", id: "ledger", label: "Ledger", icon: "ledger" },
+    { href: "#/more", id: "more", label: "More", icon: "more" },
+  ];
+  $("#dock").innerHTML = items.map((it) =>
+    `<a class="${it.cls || ""}${it.id === active ? " active" : ""}" href="${it.href}">${icon(it.icon)}<span>${it.label}</span></a>`
+  ).join("");
+}
+
+function viewDashboard() {
+  const month = L.thisMonthRange();
+  const overall = L.computeTotals(state.entries, showsById(), state.settings);
+  const monthly = L.computeTotals(state.entries, showsById(), state.settings, { from: month.from, to: month.to });
+  const today = todayTotals();
+  const show = activeShow();
+  const showTot = show ? L.computeTotals(state.entries, showsById(), state.settings, { showId: show.id }) : null;
+  const byShow = L.totalsByShow(state.entries, state.shows, state.settings).slice(0, 6);
+  const recent = state.entries.filter((e) => !e.voided).slice().sort((a, b) =>
+    (b.soldAt || b.createdAt || b.date || "").localeCompare(a.soldAt || a.createdAt || a.date || "")
+  ).slice(0, 6);
+
+  return `<h1>Books</h1>
+    <p class="lede">A quiet till for the table. Figures stay on this device.</p>
+    <div class="hero-total">
+      <div class="label">Today’s take</div>
+      <div class="total">${L.formatMoney(today.customerPaidCents || today.revenueCents)}</div>
+      <div class="sub ${moneyClass(today.realizedProfitCents)}">Profit today ${L.formatMoney(today.realizedProfitCents)} · ${today.saleCount} sale${today.saleCount === 1 ? "" : "s"}</div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <a class="btn btn-accent" href="#/sell">Sell a card</a>
+      <button type="button" class="btn" id="dash-undo">Undo last sale</button>
+      <a class="btn" href="#/calculator">Buy/trade calculator</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="k">Cash on hand</span><span class="stat-value" id="cash-on-hand">${L.formatMoney(L.cashOnHandCents(state.entries, showsById(), state.settings))}</span></div>
+      <div class="stat"><span class="k">This month profit</span><span class="stat-value ${moneyClass(monthly.realizedProfitCents)}">${L.formatMoney(monthly.realizedProfitCents)}</span></div>
+      <div class="stat"><span class="k">This month made</span><span class="stat-value">${L.formatMoney(monthly.revenueCents)}</span></div>
+      <div class="stat"><span class="k">All-time profit</span><span class="stat-value ${moneyClass(overall.realizedProfitCents)}">${L.formatMoney(overall.realizedProfitCents)}</span></div>
+      <div class="stat"><span class="k">Margin</span><span class="stat-value">${overall.margin == null ? "—" : Math.round(overall.margin * 1000) / 10 + "%"}</span></div>
+    </div>
+    ${showTot ? `<div class="card"><h2 style="margin-top:0">Open show · ${esc(show.name)}</h2>
+      <p>Revenue ${L.formatMoney(showTot.revenueCents)} · Profit <span class="${moneyClass(showTot.realizedProfitCents)}">${L.formatMoney(showTot.realizedProfitCents)}</span> · Expenses ${L.formatMoney(showTot.expenseCents)}</p>
+      <a href="#/shows/${esc(show.id)}">Full P&amp;L</a></div>` : ""}
+    ${overall.taxCollectedCents ? `<p class="help">Sales tax collected to remit: <strong>${L.formatMoney(overall.taxCollectedCents)}</strong>. This is not profit.</p>` : ""}
+    <h2>Shows</h2>
+    ${byShow.length ? barChart(byShow.map((x) => ({ label: (x.show.name || "Show").slice(0, 14), value: x.totals.realizedProfitCents })), (r) => r.value) : `<p class="hint">No shows yet.</p>`}
+    <h2>Recent entries</h2>
+    <div class="list">${recent.length ? recent.map(entryRow).join("") : `<div class="empty"><p>Nothing recorded yet. Start by adding stock or ringing a sale.</p></div>`}</div>`;
+}
+
+function viewSell() {
+  const today = todayTotals();
+  const q = (state.sellQuery || "").trim().toLowerCase();
+  const stock = state.inventory.slice().sort((a, b) => {
+    const aq = Number(a.qty) > 0 ? 0 : 1;
+    const bq = Number(b.qty) > 0 ? 0 : 1;
+    return aq - bq || (a.cardName || "").localeCompare(b.cardName || "");
+  }).filter((i) => {
+    if (!q) return true;
+    const blob = [i.cardName, i.set, i.cardNumber, i.rarity, i.condition].join(" ").toLowerCase();
+    return blob.includes(q);
+  });
+  const items = stock.map((item) => {
+    const img = safeImg(item.imageUrl);
+    const qty = Number(item.qty) || 0;
+    return `<div class="item pos-item" data-id="${esc(item.id)}">
+      ${img ? `<img class="thumb" alt="" src="${esc(img)}">` : `<div class="thumb ph">Card</div>`}
+      <div class="meta">
+        <h3>${esc(item.cardName || "Untitled")}</h3>
+        <p>${esc([item.set, item.cardNumber ? "#" + item.cardNumber : "", item.condition].filter(Boolean).join(" · "))}
+          · <span class="qty-badge">${qty} in stock</span>
+          · listed ${L.formatMoney(item.listPriceCents)}</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button type="button" class="sold-btn" data-sold="${esc(item.id)}" ${qty <= 0 ? "disabled" : ""}>Sold</button>
+        <button type="button" class="btn" style="min-height:36px;padding:4px 8px;font-size:0.75rem" data-add="${esc(item.id)}" ${qty <= 0 ? "disabled" : ""}>Add</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  const payments = Object.entries(today.byPayment || {}).filter(([, v]) => v).map(([k, v]) =>
+    `${L.paymentLabel(k)} ${L.formatMoney(v)}`
+  ).join(" · ");
+
+  return `<div class="spread">
+      <h1 style="margin:0">Sell</h1>
+      <button type="button" class="btn" id="undo-sale">Undo last sale</button>
+    </div>
+    <div class="hero-total">
+      <div class="label">Today’s total</div>
+      <div class="total" id="today-total">${L.formatMoney(today.customerPaidCents)}</div>
+      <div class="sub">Profit ${L.formatMoney(today.realizedProfitCents)} after cost${payments ? " · " + payments : ""}</div>
+      <div class="sub" style="margin-top:6px">Cash on hand ${L.formatMoney(L.cashOnHandCents(state.entries, showsById(), state.settings))}</div>
+    </div>
+    <label class="field search" style="margin-top:14px"><span class="lbl">Search stock or a card to sell</span>
+      <input id="sell-search" type="search" placeholder="Name, set, or number" value="${esc(state.sellQuery || "")}" autocomplete="off">
+      <div class="lookup-results" id="quick-lookup" hidden></div>
+    </label>
+    <p class="hint" id="quick-msg" hidden></p>
+    <div class="row">
+      <a class="btn" href="#/stock/new">Add to stock</a>
+      <button type="button" class="btn" id="custom-sell">Quick-sell without stock</button>
+      <a class="btn" href="#/calculator">Buy / trade calc</a>
+    </div>
+    <h2>Inventory</h2>
+    <div class="list" id="pos-list">${items || `<div class="empty"><h2>No cards in stock</h2><p>Add inventory, or use quick-sell to ring a one-off sale.</p></div>`}</div>
+    ${state.cart.length ? `<div class="cart-bar" id="cart-bar">
+      <div style="flex:1"><strong>${state.cart.reduce((n, l) => n + l.qty, 0)} in cart</strong><div class="hint" style="color:inherit;opacity:.8">${L.formatMoney(cartSubtotal())}</div></div>
+      <button type="button" class="btn btn-accent" id="open-cart">Checkout</button>
+    </div>` : ""}`;
+}
+
+function bindSell() {
+  $("#undo-sale")?.addEventListener("click", undoLastSale);
+  $("#open-cart")?.addEventListener("click", openCheckout);
+  $("#custom-sell")?.addEventListener("click", () => openQuickSell());
+  $$("[data-sold]").forEach((b) => b.addEventListener("click", () => {
+    const item = state.inventory.find((i) => i.id === b.dataset.sold);
+    if (!item) return;
+    state.cart = [];
+    addToCart(item, { open: true, qty: 1 });
+  }));
+  $$("[data-add]").forEach((b) => b.addEventListener("click", () => {
+    const item = state.inventory.find((i) => i.id === b.dataset.add);
+    if (!item) return;
+    addToCart(item, { open: false, qty: 1 });
+    toast("Added to cart");
+  }));
+  const search = $("#sell-search");
+  const box = $("#quick-lookup");
+  const msg = $("#quick-msg");
+  const runLookup = cardsApi.debounce(async (q, { signal } = {}) => {
+    if (!q || q.trim().length < 2) { box.hidden = true; msg.hidden = true; return; }
+    const inStock = state.inventory.some((i) =>
+      [i.cardName, i.set, i.cardNumber].join(" ").toLowerCase().includes(q.trim().toLowerCase()) && (i.qty || 0) > 0
+    );
+    const out = await cardsApi.searchCards(q, { signal });
+    if (out.error) { msg.hidden = false; msg.textContent = out.error; box.hidden = true; return; }
+    if (!out.cards.length) {
+      box.hidden = true;
+      if (!inStock) { msg.hidden = false; msg.textContent = "No catalog match. Use quick-sell to enter it yourself."; }
+      return;
+    }
+    msg.hidden = true;
+    box.hidden = false;
+    box.innerHTML = `<div class="hint" style="padding:8px 10px">Not in stock? Tap a catalog result to quick-sell.</div>` + out.cards.map((c, i) => {
+      const img = safeImg(c.imageUrl);
+      return `<button type="button" data-qi="${i}">
+        ${img ? `<img class="thumb" alt="" src="${esc(img)}">` : `<div class="thumb ph">Card</div>`}
+        <span><strong>${esc(c.name)}</strong><br><span class="hint">${esc([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" · "))}</span></span>
+      </button>`;
+    }).join("");
+    box._cards = out.cards;
+  }, 280);
+  search?.addEventListener("input", () => {
+    state.sellQuery = search.value;
+    const q = search.value.trim().toLowerCase();
+    $$("#pos-list .pos-item").forEach((row) => {
+      const item = state.inventory.find((i) => i.id === row.dataset.id);
+      const blob = item ? [item.cardName, item.set, item.cardNumber, item.rarity, item.condition].join(" ").toLowerCase() : "";
+      row.hidden = q && !blob.includes(q);
+    });
+    runLookup(search.value);
+  });
+  box?.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-qi]");
+    if (!btn) return;
+    const card = (box._cards || [])[Number(btn.dataset.qi)];
+    if (card) openQuickSell({
+      cardName: card.name, cardNumber: card.number, set: card.set, rarity: card.rarity, imageUrl: card.imageUrl, condition: "NM",
+    });
+  });
+}
+
+function openQuickSell(prefill = {}) {
+  $("#overlay").innerHTML = `<div class="sheet-backdrop" data-close></div>
+    <form class="sheet" id="quick-sell-sheet">
+      <div class="sheet-handle"></div>
+      <div class="spread"><h2 style="margin:0">Quick-sell</h2><button type="button" class="btn btn-ghost" data-close>Close</button></div>
+      <p class="hint">Use this when the card is not in stock. Enter a cost so profit is right. It will not decrement inventory.</p>
+      ${cardLookupField("q_", prefill)}
+      <div class="grid-2">
+        <label class="field"><span class="lbl">Qty</span><input name="q_qty" type="number" min="1" value="1" inputmode="numeric"></label>
+        <label class="field"><span class="lbl">Cost each</span><input name="q_cost" type="text" inputmode="decimal" value="${esc(prefill.costCents ? L.centsToInput(prefill.costCents) : "")}"></label>
+      </div>
+      <label class="field"><span class="lbl">Sale price each</span>
+        <input name="q_price" type="text" inputmode="decimal" required value="${esc(prefill.priceCents ? L.centsToInput(prefill.priceCents) : "")}">
+      </label>
+      <button class="btn btn-accent btn-lg" type="submit">Add and checkout</button>
+    </form>`;
+  bindLookups($("#quick-sell-sheet"));
+  $$("[data-close]").forEach((b) => b.addEventListener("click", closeOverlay));
+  $("#quick-sell-sheet").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const line = lineFromForm(e.target, "q_");
+    if (!line.cardName && !line.priceCents) { toast("Enter a name or a price."); return; }
+    addToCart({ ...line, listPriceCents: line.priceCents, id: null, inventoryId: null }, { open: true });
+  });
+}
+function viewShows() {
+  const rows = L.totalsByShow(state.entries, state.shows, state.settings);
+  return `<div class="spread"><h1 style="margin:0">Shows</h1><a class="btn btn-primary" href="#/shows/new">Add show</a></div>
+    <div class="list" style="margin-top:12px">${rows.length ? rows.map(({ show, totals }) => `
+      <a class="item" href="#/shows/${esc(show.id)}">
+        <div class="meta">
+          <h3>${esc(show.name || "Untitled show")}</h3>
+          <p>${esc(L.formatShowDates(show))}${show.location ? " · " + esc(show.location) : ""} · ${totals.saleCount} sales</p>
+        </div>
+        <strong class="money ${moneyClass(totals.realizedProfitCents)}">${L.formatMoney(totals.realizedProfitCents)}</strong>
+      </a>`).join("") : `<div class="empty"><p>No shows yet. Add one and start show mode so sales attach automatically.</p></div>`}</div>`;
+}
+
+function viewShowDetail(id) {
+  const show = state.shows.find((s) => s.id === id);
+  if (!show) return `<p>Show not found.</p><a href="#/shows">Back</a>`;
+  const t = L.computeTotals(state.entries, showsById(), state.settings, { showId: show.id });
+  const entries = state.entries.filter((e) => e.showId === show.id).slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+  const on = state.settings.showModeId === show.id;
+  const exp = L.EXPENSE_CATEGORIES.filter((c) => t.expensesByCategory[c.id]).map((c) => `${c.label} ${L.formatMoney(t.expensesByCategory[c.id])}`).join(" · ");
+  return `<p><a href="#/shows">← Shows</a></p>
+    <div class="spread"><h1 style="margin:0">${esc(show.name)}</h1>
+      ${on ? `<button type="button" class="btn" id="end-this-show">End show mode</button>` : `<button type="button" class="btn btn-primary" id="start-this-show">Start show mode</button>`}
+    </div>
+    <p class="lede">${esc(L.formatShowDates(show))}${show.location ? " · " + esc(show.location) : ""}</p>
+    <div class="hero-total">
+      <div class="label">Show profit</div>
+      <div class="total ${moneyClass(t.realizedProfitCents)}">${L.formatMoney(t.realizedProfitCents)}</div>
+      <div class="sub">Made ${L.formatMoney(t.revenueCents)} · Spent on stock ${L.formatMoney(t.buysCents)} · Expenses ${L.formatMoney(t.expenseCents)}</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="k">Sales</span><span class="stat-value">${L.formatMoney(t.customerPaidCents)}</span></div>
+      <div class="stat"><span class="k">COGS</span><span class="stat-value">${L.formatMoney(t.cogsCents)}</span></div>
+      <div class="stat"><span class="k">Table &amp; travel</span><span class="stat-value">${L.formatMoney(t.expenseCents)}</span></div>
+      <div class="stat"><span class="k">Tax to remit</span><span class="stat-value">${L.formatMoney(t.taxCollectedCents)}</span></div>
+    </div>
+    ${exp ? `<p class="hint">${esc(exp)}</p>` : ""}
+    ${paymentBreakdownHTML(t, "End of show — by payment method")}<div style="height:8px"></div>
+    <div class="row">
+      <a class="btn" href="#/shows/${esc(show.id)}/edit">Edit show</a>
+      <a class="btn btn-accent" href="#/sell">Sell at this table</a>
+    </div>
+    <h2>Entries</h2>
+    <div class="list">${entries.length ? entries.map(entryRow).join("") : `<p class="hint">No entries on this show yet.</p>`}</div>`;
+}
+
+function viewShowForm(id) {
+  const show = id ? state.shows.find((s) => s.id === id) : null;
+  const s = show || { name: "", dateStart: L.todayISO(), dateEnd: L.todayISO(), location: "McAllen, TX", tableCostCents: 0, notes: "", taxMode: "inherit", taxRateBps: null };
+  const start = s.dateStart || s.date || L.todayISO();
+  const end = s.dateEnd || start;
+  return `<p><a href="${id ? "#/shows/" + esc(id) : "#/shows"}">← Back</a></p>
+    <h1>${id ? "Edit show" : "New show"}</h1>
+    <form id="show-form" class="card">
+      <label class="field"><span class="lbl">Name</span><input name="name" required value="${esc(s.name)}" placeholder="e.g. McAllen Civic Center"></label>
+      <div class="grid-2">
+        <label class="field"><span class="lbl">Start date</span><input name="dateStart" type="date" required value="${esc(start)}"></label>
+        <label class="field"><span class="lbl">End date</span><input name="dateEnd" type="date" required value="${esc(end)}"></label>
+      </div>
+      <p class="hint">Use the same start and end for a one-day table. Multi-day shows stay one event in the books.</p>
+      <label class="field"><span class="lbl">Table cost</span><input name="tableCost" type="text" inputmode="decimal" value="${esc(s.tableCostCents ? L.centsToInput(s.tableCostCents) : "")}"></label>
+      <label class="field"><span class="lbl">Location</span><input name="location" value="${esc(s.location || "")}" placeholder="McAllen, TX"></label>
+      <label class="field"><span class="lbl">Sales tax at this show</span>
+        <select name="taxMode">
+          <option value="inherit"${(s.taxMode || "inherit") === "inherit" ? " selected" : ""}>Use app default</option>
+          <option value="on"${s.taxMode === "on" ? " selected" : ""}>Collect tax</option>
+          <option value="off"${s.taxMode === "off" ? " selected" : ""}>Do not collect</option>
+        </select>
+      </label>
+      <label class="field"><span class="lbl">Rate override (%)</span>
+        <input name="taxRate" type="text" inputmode="decimal" placeholder="${esc(L.bpsToInput(state.settings.salesTaxRateBps))}" value="${s.taxRateBps != null ? esc(L.bpsToInput(s.taxRateBps)) : ""}">
+      </label>
+      <label class="field"><span class="lbl">Notes</span><textarea name="notes">${esc(s.notes || "")}</textarea></label>
+      <button class="btn btn-primary btn-lg" type="submit">Save show</button>
+      ${id ? `<button type="button" class="btn btn-danger btn-lg" id="delete-show" style="margin-top:8px">Delete show</button>` : ""}
+    </form>`;
+}
+
+function bindShowForm(id) {
+  $("#show-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const rateRaw = f.taxRate.value.trim();
+    const rec = await db.putShow({
+      id: id || undefined,
+      name: f.name.value.trim(),
+      date: f.dateStart.value,
+      dateStart: f.dateStart.value,
+      dateEnd: f.dateEnd.value || f.dateStart.value,
+      location: f.location.value.trim(),
+      tableCostCents: L.parseMoneyToCents(f.tableCost.value),
+      notes: f.notes.value.trim(),
+      taxMode: f.taxMode.value,
+      taxRateBps: rateRaw === "" ? null : L.parseRateToBps(rateRaw),
+    });
+    toast("Show saved.");
+    location.hash = "#/shows/" + rec.id;
+  });
+  $("#delete-show")?.addEventListener("click", async () => {
+    if (!confirm("Delete this show? Entries will be kept and unassigned.")) return;
+    await db.deleteShow(id, { keepEntries: true });
+    location.hash = "#/shows";
+    await refresh(); render();
+  });
+}
+
+function viewLedger() {
+  const type = state.ledgerFilter || "all";
+  let rows = state.entries.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.soldAt || b.createdAt || "").localeCompare(a.soldAt || a.createdAt || ""));
+  if (type !== "all") rows = rows.filter((e) => e.type === type);
+  return `<div class="spread"><h1 style="margin:0">Ledger</h1>
+      <a class="btn btn-primary" href="#/entry/new?type=expense">Add</a></div>
+    <div class="chip-row" style="margin:12px 0">
+      ${["all", "sale", "buy", "trade", "expense"].map((t) =>
+        `<button type="button" class="chip${type === t ? " on" : ""}" data-filter="${t}">${t === "all" ? "All" : t[0].toUpperCase() + t.slice(1)}</button>`
+      ).join("")}
+    </div>
+    <div class="row">
+      <a class="btn" href="#/entry/new?type=sale">Sale</a>
+      <a class="btn" href="#/entry/new?type=buy">Buy</a>
+      <a class="btn" href="#/entry/new?type=trade">Trade</a>
+      <a class="btn" href="#/entry/new?type=expense">Expense</a>
+    </div>
+    <div class="list" style="margin-top:12px">${rows.length ? rows.map(entryRow).join("") : `<div class="empty"><p>No entries in this view.</p></div>`}</div>`;
+}
+
+function viewEntryForm(type, existing) {
+  const e = existing || { type, date: L.todayISO(), timeHM: L.nowTimeHM(), showId: activeShow()?.id || "", notes: "", channel: "table", paymentMethod: lastPayment(), taxStatus: "inherit", category: "other", cashDirection: "none", lines: [{}], given: [{}], received: [{}] };
+  const t = existing ? existing.type : type;
+  if (t === "expense") {
+    return `<p><a href="#/ledger">← Ledger</a></p><h1>${existing ? "Edit expense" : "New expense"}</h1>
+      <form id="entry-form" class="card" data-type="expense">
+        <div class="chip-row" style="margin-bottom:12px">
+          ${L.EXPENSE_CATEGORIES.map((c) => `<label class="chip${(e.category || "other") === c.id ? " on" : ""}"><input type="radio" name="category" value="${c.id}" ${(e.category || "other") === c.id ? "checked" : ""} style="display:none"> ${esc(c.label)}</label>`).join("")}
+        </div>
+        <label class="field"><span class="lbl">Amount</span><input name="amount" required type="text" inputmode="decimal" value="${e.amountCents ? esc(L.centsToInput(e.amountCents)) : ""}"></label>
+        <div class="grid-2">
+          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc(e.date || L.todayISO())}"></label>
+          <label class="field"><span class="lbl">Show</span>${showSelect("showId", e.showId)}</label>
+        </div>
+        <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc(e.notes || "")}"></label>
+        <button class="btn btn-primary btn-lg" type="submit">Save</button>
+      </form>`;
+  }
+  if (t === "trade") {
+    const side = (prefix, line, title) => `<fieldset class="card" style="box-shadow:none"><legend>${title}</legend>
+      ${cardLookupField(prefix, line || {})}
+      <div class="grid-2">
+        <label class="field"><span class="lbl">Qty</span><input name="${prefix}qty" type="number" min="1" value="${line?.qty || 1}"></label>
+        <label class="field"><span class="lbl">Cost basis each</span><input name="${prefix}cost" type="text" inputmode="decimal" value="${line?.costCents ? esc(L.centsToInput(line.costCents)) : ""}"></label>
+      </div></fieldset>`;
+    const g = (e.given && e.given[0]) || {};
+    const r = (e.received && e.received[0]) || {};
+    return `<p><a href="#/ledger">← Ledger</a></p><h1>${existing ? "Edit trade" : "New trade"}</h1>
+      <form id="entry-form" class="card" data-type="trade">
+        ${side("g_", g, "You gave")}
+        ${side("r_", r, "You received")}
+        <label class="field"><span class="lbl">Cash on top</span>
+          <select name="cashDirection">
+            <option value="none"${(e.cashDirection || "none") === "none" ? " selected" : ""}>None</option>
+            <option value="in"${e.cashDirection === "in" ? " selected" : ""}>You received cash</option>
+            <option value="out"${e.cashDirection === "out" ? " selected" : ""}>You paid cash</option>
+          </select>
+        </label>
+        <div class="deal-box card" style="box-shadow:none;margin-bottom:12px">
+          <p class="lbl" style="margin:0 0 6px">Trade calculator</p>
+          <label class="field"><span class="lbl">Their card value (your figure)</span>
+            <input type="text" inputmode="decimal" id="trade-value" placeholder="0.00">
+          </label>
+          <label class="field"><span class="lbl">Trade rate <span id="trade-rate-label">${L.clampDealPct(state.settings.tradeRatePct)}%</span> (65–90)</span>
+            <input type="range" id="trade-rate" min="65" max="90" step="1" value="${L.clampDealPct(state.settings.tradeRatePct)}">
+          </label>
+          <p class="hint">Credit this card at <strong id="trade-offer">$0.00</strong>.</p>
+        </div>
+        <label class="field"><span class="lbl">Cash amount</span><input name="cash" type="text" inputmode="decimal" value="${e.cashCents ? esc(L.centsToInput(e.cashCents)) : ""}"></label>
+        <label class="field" style="display:flex;gap:8px;align-items:center">
+          <input type="checkbox" name="addToInventory" ${existing ? "" : "checked"}>
+          <span>Add received cards to inventory</span>
+        </label>
+        <div class="grid-2">
+          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc(e.date || L.todayISO())}"></label>
+          <label class="field"><span class="lbl">Show</span>${showSelect("showId", e.showId)}</label>
+        </div>
+        <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc(e.notes || "")}"></label>
+        <button class="btn btn-primary btn-lg" type="submit">Save trade</button>
+      </form>`;
+  }
+  const line = (e.lines && e.lines[0]) || {};
+  const isSale = t === "sale";
+  return `<p><a href="#/ledger">← Ledger</a></p><h1>${existing ? "Edit " + t : (isSale ? "New sale" : "New buy")}</h1>
+    ${isSale && !existing ? `<p class="help">At the table, the <a href="#/sell">Sell</a> screen is faster (two taps). This form is here for a full edit.</p>` : ""}
+    <form id="entry-form" class="card" data-type="${t}">
+      ${cardLookupField("l_", line)}
+      <div class="grid-3">
+        <label class="field"><span class="lbl">Qty</span><input name="l_qty" type="number" min="1" value="${line.qty || 1}"></label>
+        <label class="field"><span class="lbl">Cost each</span><input name="l_cost" type="text" inputmode="decimal" value="${line.costCents ? esc(L.centsToInput(line.costCents)) : ""}"></label>
+        <label class="field"><span class="lbl">${isSale ? "Sale price each" : "Paid each"}</span><input name="l_price" type="text" inputmode="decimal" value="${line.priceCents ? esc(L.centsToInput(line.priceCents)) : ""}"></label>
+      </div>
+      ${isSale ? `
+        <label class="field"><span class="lbl">Payment</span>
+          <select name="paymentMethod">${L.PAYMENT_METHODS.map((p) => `<option value="${p.id}"${(e.paymentMethod || lastPayment()) === p.id ? " selected" : ""}>${esc(p.label)}</option>`).join("")}</select>
+        </label>
+        <label class="field"><span class="lbl">Tax</span>
+          <select name="taxStatus">
+            <option value="inherit"${(e.taxStatus || "inherit") === "inherit" ? " selected" : ""}>Use default</option>
+            <option value="taxable"${e.taxStatus === "taxable" ? " selected" : ""}>Taxable</option>
+            <option value="exempt"${e.taxStatus === "exempt" ? " selected" : ""}>Exempt</option>
+            <option value="platform-collected"${e.taxStatus === "platform-collected" ? " selected" : ""}>Platform-collected</option>
+          </select>
+        </label>` : `
+        <label class="field"><span class="lbl">Listed / asking price each (optional)</span>
+          <input name="l_list" type="text" inputmode="decimal" value="${line.listPriceCents ? esc(L.centsToInput(line.listPriceCents)) : ""}">
+        </label>
+        <div class="deal-box card" style="box-shadow:none;margin-bottom:12px">
+          <p class="lbl" style="margin:0 0 6px">Buy offer calculator</p>
+          <label class="field"><span class="lbl">Offer rate <span id="buy-rate-label">${L.clampDealPct(state.settings.buyRatePct)}%</span> (65–90)</span>
+            <input type="range" id="buy-rate" min="65" max="90" step="1" value="${L.clampDealPct(state.settings.buyRatePct)}">
+          </label>
+          <p class="hint">Offer <strong id="buy-offer">$0.00</strong> — applies to Paid each (and cost).</p>
+          <button type="button" class="btn" id="apply-buy-offer">Use this offer</button>
+        </div>
+        <label class="field" style="display:flex;gap:8px;align-items:center">
+          <input type="checkbox" name="addToInventory" ${existing ? "" : "checked"}>
+          <span>Add to inventory</span>
+        </label>`}
+      <div class="grid-2">
+        <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc(e.date || L.todayISO())}"></label>
+        <label class="field"><span class="lbl">Time</span><input name="time" type="time" value="${esc(e.timeHM || L.nowTimeHM())}"></label>
+      </div>
+      <label class="field"><span class="lbl">Show</span>${showSelect("showId", e.showId)}</label>
+      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc(e.notes || "")}"></label>
+      <button class="btn btn-primary btn-lg" type="submit">Save</button>
+    </form>`;
+}
+
+function bindEntryForm(existing) {
+  const form = $("#entry-form");
+  if (!form) return;
+  bindLookups(form);
+  $$(".chip-row .chip", form).forEach((ch) => ch.addEventListener("click", () => {
+    $$(".chip-row .chip", form).forEach((x) => x.classList.remove("on"));
+    ch.classList.add("on");
+    const inp = $("input", ch); if (inp) inp.checked = true;
+  }));
+  const buyRate = $("#buy-rate", form);
+  const updateBuyOffer = () => {
+    if (!buyRate) return;
+    const pct = L.clampDealPct(buyRate.value);
+    const lab = $("#buy-rate-label", form);
+    if (lab) lab.textContent = pct + "%";
+    const listed = L.parseMoneyToCents((form.l_list && form.l_list.value) || (form.l_price && form.l_price.value));
+    const qty = Math.max(1, Number(form.l_qty && form.l_qty.value) || 1);
+    const offer = L.offerAtRate(listed, pct);
+    const el = $("#buy-offer", form);
+    if (el) el.textContent = L.formatMoney(offer) + (qty > 1 ? " each" : "");
+    buyRate._offer = offer;
+  };
+  buyRate?.addEventListener("input", updateBuyOffer);
+  form.l_list?.addEventListener("input", updateBuyOffer);
+  form.l_price?.addEventListener("input", updateBuyOffer);
+  updateBuyOffer();
+  $("#apply-buy-offer", form)?.addEventListener("click", () => {
+    updateBuyOffer();
+    const offer = buyRate && buyRate._offer;
+    if (offer == null) return;
+    if (form.l_price) form.l_price.value = L.centsToInput(offer);
+    if (form.l_cost) form.l_cost.value = L.centsToInput(offer);
+    toast("Paid and cost set to " + L.formatMoney(offer) + " each.");
+  });
+  const tradeRate = $("#trade-rate", form);
+  const updateTradeOffer = () => {
+    if (!tradeRate) return;
+    const pct = L.clampDealPct(tradeRate.value);
+    const lab = $("#trade-rate-label", form);
+    if (lab) lab.textContent = pct + "%";
+    const val = L.parseMoneyToCents(($("#trade-value", form) || {}).value);
+    const offer = L.offerAtRate(val, pct);
+    const el = $("#trade-offer", form);
+    if (el) el.textContent = L.formatMoney(offer);
+  };
+  tradeRate?.addEventListener("input", updateTradeOffer);
+  $("#trade-value", form)?.addEventListener("input", updateTradeOffer);
+  updateTradeOffer();
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const t = form.dataset.type;
+    const base = {
+      id: existing?.id,
+      type: t,
+      date: form.date.value,
+      timeHM: form.time?.value || "",
+      soldAt: form.date.value + "T" + (form.time?.value || "00:00") + ":00",
+      showId: form.showId.value || null,
+      notes: form.notes.value.trim(),
+      voided: existing?.voided || false,
+    };
+    let rec;
+    if (t === "expense") {
+      rec = await db.putEntry({ ...base, category: form.category.value, amountCents: L.parseMoneyToCents(form.amount.value) });
+    } else if (t === "trade") {
+      rec = await db.putEntry({
+        ...base,
+        given: [lineFromForm(form, "g_")],
+        received: [lineFromForm(form, "r_")],
+        cashDirection: form.cashDirection.value,
+        cashCents: L.parseMoneyToCents(form.cash.value),
+      }, { addToInventory: !!form.addToInventory?.checked });
+    } else if (t === "buy") {
+      const line = lineFromForm(form, "l_");
+      if (!line.costCents && line.priceCents) line.costCents = line.priceCents;
+      rec = await db.putEntry({ ...base, lines: [line] }, { addToInventory: !!form.addToInventory?.checked });
+    } else {
+      const line = lineFromForm(form, "l_");
+      rec = await db.putEntry({
+        ...base,
+        channel: "table",
+        paymentMethod: form.paymentMethod?.value || lastPayment(),
+        taxStatus: form.taxStatus?.value || "inherit",
+        lines: [line],
+      });
+    }
+    toast("Saved.");
+    location.hash = "#/entry/" + rec.id;
+  });
+}
+
+function viewEntry(id) {
+  const e = state.entries.find((x) => x.id === id);
+  if (!e) return `<p>Entry not found.</p><a href="#/ledger">Back</a>`;
+  const show = e.showId ? state.shows.find((s) => s.id === e.showId) : null;
+  const tax = e.type === "sale" ? L.resolveSaleTax(e, show, state.settings) : null;
+  const lines = (e.type === "trade" ? [] : (e.lines || [])).map((l) =>
+    `<div class="item">${safeImg(l.imageUrl) ? `<img class="thumb" alt="" src="${esc(safeImg(l.imageUrl))}">` : ""}
+      <div class="meta"><h3>${esc(l.cardName || "Item")}</h3>
+      <p>${esc([l.set, l.cardNumber ? "#" + l.cardNumber : "", l.condition, "×" + (l.qty || 1)].filter(Boolean).join(" · "))}</p></div>
+      <span class="money">${L.formatMoney((l.priceCents || 0) * (l.qty || 1))}</span></div>`
+  ).join("");
+  return `<p><a href="#/ledger">← Ledger</a></p>
+    <h1>${esc(L.entryTitle(e))}${e.voided ? " (voided)" : ""}</h1>
+    <p class="lede">${esc(e.type)} · ${esc(L.formatSoldAt(e))}${show ? " · " + esc(show.name) : ""}</p>
+    ${tax ? `<div class="hero-total"><div class="label">Sale</div>
+      <div class="total">${L.formatMoney(tax.customerPaidCents)}</div>
+      <div class="sub">Profit ${L.formatMoney(tax.profitCents)} · cost ${L.formatMoney(tax.cogsCents)}${e.paymentMethod ? " · " + L.paymentLabel(e.paymentMethod) : ""}${tax.remit ? " · tax " + L.formatMoney(tax.taxCents) : ""}</div>
+    </div>` : ""}
+    ${lines}
+    ${e.notes ? `<p>${esc(e.notes)}</p>` : ""}
+    ${e.type === "sale" && (e.lines || []).some((l) => l.cardName) ? `<p><a target="_blank" rel="noopener noreferrer" href="${esc(cardsApi.tcgplayerSearchUrl(e.lines[0]))}">Open on TCGplayer</a></p>` : ""}
+    <div class="row">
+      <a class="btn" href="#/entry/${esc(e.id)}/edit">Edit</a>
+      <button type="button" class="btn" id="void-entry">${e.voided ? "Restore" : "Void"}</button>
+      <button type="button" class="btn btn-danger" id="delete-entry">Delete</button>
+    </div>`;
+}
+function viewStock() {
+  const rows = state.inventory.slice().sort((a, b) => (a.cardName || "").localeCompare(b.cardName || ""));
+  return `<div class="spread"><h1 style="margin:0">Stock</h1><a class="btn btn-primary" href="#/stock/new">Add card</a></div>
+    <div class="list" style="margin-top:12px">${rows.length ? rows.map((i) => `
+      <a class="item" href="#/stock/${esc(i.id)}">
+        ${safeImg(i.imageUrl) ? `<img class="thumb" alt="" src="${esc(safeImg(i.imageUrl))}">` : `<div class="thumb ph">Card</div>`}
+        <div class="meta"><h3>${esc(i.cardName || "Untitled")}</h3>
+          <p>${esc([i.set, i.cardNumber ? "#" + i.cardNumber : "", i.condition].filter(Boolean).join(" · "))} · ${i.qty} on hand</p></div>
+        <span class="money">${L.formatMoney(i.listPriceCents)}</span>
+      </a>`).join("") : `<div class="empty"><p>No inventory yet. Add a card, or check “Add to inventory” when you log a buy.</p></div>`}</div>`;
+}
+
+function viewStockForm(id) {
+  const item = id ? state.inventory.find((x) => x.id === id) : { condition: "NM", qty: 1 };
+  if (id && !item) return `<p>Item not found.</p>`;
+  return `<p><a href="#/stock">← Stock</a></p>
+    <h1>${id ? "Edit stock" : "Add to stock"}</h1>
+    <form id="stock-form" class="card">
+      ${cardLookupField("s_", item || {})}
+      <div class="grid-3">
+        <label class="field"><span class="lbl">Qty</span><input name="s_qty" type="number" min="0" value="${item?.qty ?? 1}"></label>
+        <label class="field"><span class="lbl">Cost each</span><input name="s_cost" type="text" inputmode="decimal" value="${item?.costCents ? esc(L.centsToInput(item.costCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Listed price</span><input name="s_list" type="text" inputmode="decimal" value="${item?.listPriceCents ? esc(L.centsToInput(item.listPriceCents)) : ""}"></label>
+      </div>
+      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc(item?.notes || "")}"></label>
+      <button class="btn btn-primary btn-lg" type="submit">Save</button>
+      ${id ? `<button type="button" class="btn btn-danger btn-lg" id="delete-stock" style="margin-top:8px">Delete from stock</button>` : ""}
+    </form>`;
+}
+
+function bindStockForm(id) {
+  const form = $("#stock-form");
+  if (!form) return;
+  bindLookups(form);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const line = lineFromForm(form, "s_");
+    const rec = await db.putInventoryItem({
+      id: id || undefined,
+      ...line,
+      qty: Number(form.s_qty.value) || 0,
+      notes: form.notes.value.trim(),
+    });
+    toast("Stock saved.");
+    location.hash = "#/stock/" + rec.id;
+  });
+  $("#delete-stock")?.addEventListener("click", async () => {
+    if (!confirm("Remove this card from inventory?")) return;
+    await db.deleteInventoryItem(id);
+    location.hash = "#/stock";
+    await refresh(); render();
+  });
+}
+
+function viewStatements() {
+  const months = S.monthOptionsFromData(state.entries, state.shows);
+  const ym = state.statementMonth || months[0]?.ym || L.monthKey(L.todayISO());
+  const stmt = S.buildMonthlyStatement(state.entries, state.shows, state.settings, ym);
+  const rows = stmt.sold.map((r) => `<tr>
+      <td>${esc(L.formatDate(r.date))}${r.timeHM ? "<br><span class='hint'>" + esc(L.formatTimeHM(r.timeHM)) + "</span>" : ""}</td>
+      <td>${esc(r.cardName)}${r.qty > 1 ? " ×" + r.qty : ""}<br><span class="hint">${esc([r.set, r.cardNumber ? "#" + r.cardNumber : "", r.condition].filter(Boolean).join(" · "))}</span></td>
+      <td class="num">${L.formatMoney(r.costCents)}</td>
+      <td class="num">${L.formatMoney(r.soldPriceCents)}</td>
+      <td class="num ${moneyClass(r.profitCents)}">${L.formatMoney(r.profitCents)}</td>
+      <td>${esc(r.channelLabel)}${r.showName && r.showName !== "No show" ? "<br><span class='hint'>" + esc(r.showName) + "</span>" : ""}</td>
+      <td>${esc(r.paymentLabel || "")}</td>
+    </tr>`).join("");
+  const expLines = stmt.totals.expenseParts.map((p) =>
+    `<div class="line"><span>${esc(p.label)}</span><span>${L.formatMoney(p.cents)}</span></div>`
+  ).join("");
+  return `<h1>Statements</h1>
+    <p class="lede">A month of sales from the books on this device. Print or save as PDF from your browser.</p>
+    <label class="field"><span class="lbl">Month</span>
+      <select id="stmt-month">${months.map((m) => `<option value="${m.ym}"${m.ym === ym ? " selected" : ""}>${esc(m.label)}</option>`).join("")}</select>
+    </label>
+    <div class="stmt-actions no-print">
+      <button type="button" class="btn btn-primary" id="stmt-print">Print / Save as PDF</button>
+      <button type="button" class="btn" id="stmt-csv">Export CSV</button>
+      <button type="button" class="btn" id="stmt-email">Email me this statement</button>
+    </div>
+    <article class="statement" id="statement">
+      <h2 class="stmt-title">VendorFriendly monthly statement</h2>
+      <p>${esc(stmt.monthLabel)} · Times in America/Chicago · USD</p>
+      <table>
+        <thead><tr><th>Date</th><th>Item</th><th class="num">Cost</th><th class="num">Sold</th><th class="num">Profit</th><th>Channel / show</th><th>Payment</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="7">No sales this month.</td></tr>`}</tbody>
+      </table>
+      <div class="totals">
+        <div class="line"><span>Total made (sales + trade cash in)</span><span>${L.formatMoney(stmt.totals.madeCents)}</span></div>
+        <div class="line"><span>Total spent (buys + trade cash out + expenses)</span><span>${L.formatMoney(stmt.totals.spentCents)}</span></div>
+        <div class="line"><span>Inventory buys</span><span>${L.formatMoney(stmt.totals.buysCents)}</span></div>
+        <div class="line"><span>Cost of items sold / traded out</span><span>${L.formatMoney(stmt.totals.cogsCents)}</span></div>
+        <div class="line"><span>Fees &amp; expenses</span><span>${L.formatMoney(stmt.totals.expenseCents)}</span></div>
+        ${expLines}
+        <div class="line grand ${moneyClass(stmt.totals.profitCents)}"><span>Total profit</span><span>${L.formatMoney(stmt.totals.profitCents)}</span></div>
+        ${stmt.totals.taxCollectedCents ? `<div class="line"><span>Sales tax collected to remit (not profit)</span><span>${L.formatMoney(stmt.totals.taxCollectedCents)}</span></div>` : ""}
+      </div>
+      ${paymentBreakdownHTML(stmt.raw || stmt.totals, "By payment method")}
+      <p class="footer-note">Bookkeeping summary only. Not a tax form and not tax advice. Data was stored on this device.</p>
+    </article>`;
+}
+
+function bindStatements() {
+  $("#stmt-month")?.addEventListener("change", (e) => {
+    state.statementMonth = e.target.value;
+    render();
+  });
+  $("#stmt-print")?.addEventListener("click", () => window.print());
+  $("#stmt-csv")?.addEventListener("click", () => {
+    const ym = state.statementMonth || L.monthKey(L.todayISO());
+    const stmt = S.buildMonthlyStatement(state.entries, state.shows, state.settings, ym);
+    downloadFile("vendorfriendly-statement-" + ym + ".csv", "text/csv", S.statementItemsCsv(stmt));
+  });
+  $("#stmt-email")?.addEventListener("click", () => emailStatement());
+}
+
+function emailStatement() {
+  const ym = state.statementMonth || L.monthKey(L.todayISO());
+  const stmt = S.buildMonthlyStatement(state.entries, state.shows, state.settings, ym);
+  const email = (state.settings.userEmail || "").trim();
+  let text = S.statementToPlainText(stmt, { email });
+  if (text.length > 1800) {
+    text = text.slice(0, 1700) + "\n\n[Truncated. Export the CSV or use Print/Save as PDF for the full statement.]\n";
+  }
+  const subject = "VendorFriendly statement — " + stmt.monthLabel;
+  const go = async () => {
+    const file = new File([S.statementItemsCsv(stmt)], "vendorfriendly-statement-" + ym + ".csv", { type: "text/csv" });
+    if (navigator.share) {
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: subject, text, files: [file] });
+          return;
+        }
+        await navigator.share({ title: subject, text });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    location.href = "mailto:" + encodeURIComponent(email) + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(text);
+    if (!email) toast("Add your email in Settings to pre-fill the recipient, or paste it in the message.");
+  };
+  go();
+}
+
+function viewSettings() {
+  const s = state.settings;
+  return `<h1>Settings</h1>
+    <form id="settings-form" class="card">
+      <label class="field"><span class="lbl">Your email (kept on this device)</span>
+        <input name="userEmail" type="email" autocomplete="email" value="${esc(s.userEmail || "")}" placeholder="you@example.com">
+      </label>
+      <p class="hint">Used only to pre-fill “Email me this statement.” VendorFriendly does not send mail itself in this version, and does not upload the address.</p>
+      <label class="field"><span class="lbl">Opening cash in the drawer</span>
+        <input name="openingCash" type="text" inputmode="decimal" value="${esc(L.centsToInput(s.openingCashCents || 0))}">
+      </label>
+      <p class="hint">Cash on hand starts here, then adds cash sales and trade cash in, and subtracts cash buys, trade cash you pay, and expenses.</p>
+      <div class="grid-2">
+        <label class="field"><span class="lbl">Default buy rate (%)</span>
+          <input name="buyRate" type="number" min="65" max="90" step="1" value="${L.clampDealPct(s.buyRatePct)}">
+        </label>
+        <label class="field"><span class="lbl">Default trade rate (%)</span>
+          <input name="tradeRate" type="number" min="65" max="90" step="1" value="${L.clampDealPct(s.tradeRatePct)}">
+        </label>
+      </div>
+      <p class="hint">Offers are kept between 65% and 90% of the value you enter. These are your rules, not market prices.</p>
+      <h2>Your payment info</h2>
+      <p class="hint">Shown as plain text on the sale screen so a customer can pay you. Stored only on this device. VendorFriendly does not process payments.</p>
+      <label class="field"><span class="lbl">Cash App $cashtag</span>
+        <input name="cashAppTag" type="text" autocomplete="off" placeholder="$yourtag" value="${esc(s.cashAppTag || "")}">
+      </label>
+      <label class="field"><span class="lbl">Zelle email or phone</span>
+        <input name="zelleContact" type="text" autocomplete="off" value="${esc(s.zelleContact || "")}">
+      </label>
+      <label class="field"><span class="lbl">PayPal.me link</span>
+        <input name="paypalMe" type="text" autocomplete="off" placeholder="https://paypal.me/yourname" value="${esc(s.paypalMe || "")}">
+      </label>
+      <h2>Card reader fees</h2>
+      <p class="hint">Card sales are taken on a reader such as Square or PayPal Zettle. When you mark a sale as Card, VendorFriendly logs an estimated processing fee as an expense. These figures are an editable placeholder — match them to your reader.</p>
+      <div class="grid-2">
+        <label class="field"><span class="lbl">Fee percent (%)</span>
+          <input name="cardFeePct" type="text" inputmode="decimal" value="${esc(String(s.cardFeePct ?? 2.6))}">
+        </label>
+        <label class="field"><span class="lbl">Flat fee ($)</span>
+          <input name="cardFeeFlat" type="text" inputmode="decimal" value="${esc(L.centsToInput(s.cardFeeFlatCents ?? 10))}">
+        </label>
+      </div>
+      <div class="toggle">
+        <div>
+          <strong>Collect sales tax</strong>
+          <p class="hint" style="margin:4px 0 0">Default is off. The McAllen, TX rate (8.25%) is ready when you turn this on. You can override per show or per sale.</p>
+        </div>
+        <button type="button" class="switch" id="tax-switch" role="switch" aria-checked="${s.collectSalesTax ? "true" : "false"}"><i></i></button>
+      </div>
+      <label class="field"><span class="lbl">Default sales tax rate (%)</span>
+        <input name="salesTaxRate" type="text" inputmode="decimal" value="${esc(L.bpsToInput(s.salesTaxRateBps))}">
+      </label>
+      <p class="hint">${esc(s.taxRegionLabel)} — 6.25% Texas state + 2% City of McAllen (combined 8.25%), matching the Texas Comptroller’s October 2026 local rate tables.</p>
+      <div class="help">
+        <p><strong>Texas sales tax.</strong> If you regularly sell trading cards, you generally need a sales tax permit from the Texas Comptroller of Public Accounts and should collect and remit tax. Sales you make on eBay or TCGplayer should be marked <em>platform-collected</em> — those marketplaces collect and remit the tax, so it is not owed by you. Confirm current rules with the Comptroller or an accountant.</p>
+        <p><strong>Income tax.</strong> Texas has no state personal income tax. Business profit may still be subject to federal income tax and self-employment tax.</p>
+        <p>VendorFriendly is a bookkeeping helper, <strong>not tax advice</strong>. Rates and rules change; verify before you file.</p>
+      </div>
+      <p class="hint">Currency is USD. Dates and “today” use America/Chicago.</p>
+      <button class="btn btn-primary btn-lg" type="submit">Save settings</button>
+    </form>`;
+}
+
+function bindSettings() {
+  const sw = $("#tax-switch");
+  sw?.addEventListener("click", () => {
+    const on = sw.getAttribute("aria-checked") !== "true";
+    sw.setAttribute("aria-checked", on ? "true" : "false");
+  });
+  $("#settings-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    await db.saveSettings({
+      userEmail: f.userEmail.value.trim(),
+      collectSalesTax: $("#tax-switch").getAttribute("aria-checked") === "true",
+      salesTaxRateBps: L.parseRateToBps(f.salesTaxRate.value) || L.TAX_RATE_MCALLEN_BPS,
+      openingCashCents: L.parseMoneyToCents(f.openingCash.value),
+      buyRatePct: L.clampDealPct(f.buyRate.value),
+      tradeRatePct: L.clampDealPct(f.tradeRate.value),
+      cashAppTag: f.cashAppTag.value.trim(),
+      zelleContact: f.zelleContact.value.trim(),
+      paypalMe: f.paypalMe.value.trim(),
+      cardFeePct: Number(f.cardFeePct.value) >= 0 ? Number(f.cardFeePct.value) : 2.6,
+      cardFeeFlatCents: L.parseMoneyToCents(f.cardFeeFlat.value),
+    });
+    await refresh();
+    toast("Settings saved.");
+    render();
+  });
+}
+
+function viewBackup() {
+  return `<h1>Backup</h1>
+    <p class="lede">Everything lives in this browser. Clearing site data will erase it. Download a backup regularly.</p>
+    <div class="row">
+      <button type="button" class="btn btn-primary" id="export-json">Download JSON backup</button>
+      <button type="button" class="btn" id="export-csv">Download CSV</button>
+    </div>
+    <h2>Restore JSON</h2>
+    <p class="hint">Replace all data on this device with a backup file.</p>
+    <input type="file" id="import-json" accept="application/json,.json">
+    <h2>Import CSV</h2>
+    <p class="hint">Adds rows to the books you already have.</p>
+    <input type="file" id="import-csv" accept="text/csv,.csv">
+    <h2>Danger</h2>
+    <button type="button" class="btn btn-danger" id="wipe">Erase all data on this device</button>`;
+}
+
+function downloadFile(name, type, text) {
+  const blob = new Blob([text], { type });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function bindBackup() {
+  $("#export-json")?.addEventListener("click", async () => {
+    const data = await db.loadData();
+    downloadFile("vendorfriendly-backup.json", "application/json", io.exportJson(data));
+  });
+  $("#export-csv")?.addEventListener("click", async () => {
+    const data = await db.loadData();
+    downloadFile("vendorfriendly-ledger.csv", "text/csv", io.exportCsv(data));
+  });
+  $("#import-json")?.addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!confirm("Replace all VendorFriendly data on this device with this backup?")) return;
+    try {
+      await db.replaceAll(io.parseJsonBackup(await file.text()));
+      await refresh();
+      toast("Backup restored.");
+      render();
+    } catch (err) {
+      toast("Could not read that backup.");
+    }
+  });
+  $("#import-csv")?.addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      await db.mergeImport(io.parseCsvBackup(await file.text()));
+      await refresh();
+      toast("CSV imported.");
+      render();
+    } catch (err) {
+      toast("Could not read that CSV.");
+    }
+  });
+  $("#wipe")?.addEventListener("click", async () => {
+    if (!confirm("Erase all shows, sales, and stock on this device? This cannot be undone.")) return;
+    await db.replaceAll({ shows: [], entries: [], inventory: [], settings: L.defaultSettings() });
+    state.cart = [];
+    await refresh();
+    toast("Data erased.");
+    location.hash = "#/";
+    render();
+  });
+}
+
+function viewAbout() {
+  return `<h1>About VendorFriendly</h1>
+    <p>VendorFriendly is a free, installable bookkeeping tool for vendors and resellers who sell at card shows. It tracks sales, buys, trades, expenses, inventory, and profit. It was written from scratch and is not a copy of any other vendor app.</p>
+    <p>Data is stored only in this browser on this device. It does not sync. Clearing site data, switching browsers, or using another phone will not show the same books — export a backup first.</p>
+    <h2>Disclaimer</h2>
+    <p>VendorFriendly is not affiliated with Nintendo, The Pokémon Company, TCGplayer, or any other company or app. Pokémon and Pokémon character names and images are trademarks and copyrights of their respective owners and are used here only to identify cards in your own records.</p>
+    <p>Card name, set, number, rarity, and optional small images may be filled from the <a href="https://pokemontcg.io/" target="_blank" rel="noopener noreferrer">Pokémon TCG API</a> (pokemontcg.io). VendorFriendly does not fetch or display market prices. “Open on TCGplayer” is an ordinary search link; VendorFriendly does not collect data from TCGplayer.</p>
+    <p>Figures in this app are a bookkeeping aid, not tax, legal, or financial advice. Confirm rates and filing rules with the Texas Comptroller or a qualified professional.</p>
+    <h2>Install</h2>
+    <p class="install-hint">On a phone: open the share or browser menu and choose Add to Home Screen. On a computer: use the install icon in the address bar if your browser offers it.</p>`;
+}
+
+function viewCalculator() {
+  const buy = L.clampDealPct(state.settings.buyRatePct);
+  const trade = L.clampDealPct(state.settings.tradeRatePct);
+  return `<h1>Buy / trade calculator</h1>
+    <p class="lede">Work out an offer at 65–90% of a value you type in. VendorFriendly does not look up market prices.</p>
+    <form id="calc-form" class="card">
+      <div class="chip-row" style="margin-bottom:12px">
+        <button type="button" class="chip on" data-kind="buy">Buy</button>
+        <button type="button" class="chip" data-kind="trade">Trade</button>
+      </div>
+      <label class="field"><span class="lbl">Value you are working from (your figure)</span>
+        <input name="value" type="text" inputmode="decimal" placeholder="0.00">
+      </label>
+      <label class="field"><span class="lbl">Qty</span>
+        <input name="qty" type="number" min="1" value="1">
+      </label>
+      <label class="field"><span class="lbl">Rate <span id="calc-rate-label">${buy}%</span></span>
+        <input type="range" name="rate" id="calc-rate" min="65" max="90" step="1" value="${buy}">
+      </label>
+      <div class="hero-total">
+        <div class="label">Offer</div>
+        <div class="total" id="calc-offer">$0.00</div>
+        <div class="sub" id="calc-sub">Buy at ${buy}% · each $0.00</div>
+      </div>
+    </form>
+    <p class="hint">Default buy rate is ${buy}% and trade rate is ${trade}%. Change them in Settings.</p>
+    <p><a href="#/entry/new?type=buy">Log a buy</a> · <a href="#/entry/new?type=trade">Log a trade</a></p>`;
+}
+
+function bindCalculator() {
+  const form = $("#calc-form");
+  if (!form) return;
+  let kind = "buy";
+  const tick = () => {
+    const pct = L.clampDealPct(form.rate.value);
+    form.rate.value = String(pct);
+    $("#calc-rate-label").textContent = pct + "%";
+    const each = L.offerAtRate(L.parseMoneyToCents(form.value.value), pct);
+    const qty = Math.max(1, Number(form.qty.value) || 1);
+    $("#calc-offer").textContent = L.formatMoney(each * qty);
+    $("#calc-sub").textContent = (kind === "buy" ? "Buy" : "Trade") + " at " + pct + "% · each " + L.formatMoney(each);
+  };
+  $$("[data-kind]", form).forEach((b) => b.addEventListener("click", () => {
+    kind = b.dataset.kind;
+    $$("[data-kind]", form).forEach((x) => x.classList.toggle("on", x === b));
+    const def = kind === "buy" ? state.settings.buyRatePct : state.settings.tradeRatePct;
+    form.rate.value = String(L.clampDealPct(def));
+    tick();
+  }));
+  form.addEventListener("input", tick);
+  tick();
+}
+
+function viewMore() {
+  return `<h1>More</h1>
+    <div class="list">
+      <a class="item" href="#/stock"><div class="meta"><h3>Inventory</h3><p>${state.inventory.length} lots on this device</p></div></a>
+      <a class="item" href="#/calculator"><div class="meta"><h3>Buy / trade calculator</h3><p>65–90% offers from a value you enter</p></div></a>
+      <a class="item" href="#/statements"><div class="meta"><h3>Monthly statements</h3><p>Print, PDF, CSV, or email a draft</p></div></a>
+      <a class="item" href="#/settings"><div class="meta"><h3>Settings</h3><p>Sales tax, email, region</p></div></a>
+      <a class="item" href="#/backup"><div class="meta"><h3>Backup &amp; restore</h3><p>JSON and CSV, kept in your hands</p></div></a>
+      <a class="item" href="#/about"><div class="meta"><h3>About &amp; disclaimer</h3><p>Sources, affiliation, install tip</p></div></a>
+    </div>`;
+}
+
+function render() {
+  applyTheme(preferredTheme());
+  if (!state.ready) {
+    $("#main").innerHTML = "<p>Opening the books…</p>";
+    return;
+  }
+  renderBanner();
+  const r = parseRoute();
+  const p = r.parts;
+  let view = "";
+  let tab = "books";
+  let after = () => {};
+
+  if (p[0] === "sell") {
+    tab = "sell"; view = viewSell(); after = bindSell;
+  } else if (p[0] === "shows" && p[1] === "new") {
+    tab = "shows"; view = viewShowForm(null); after = () => bindShowForm(null);
+  } else if (p[0] === "shows" && p[2] === "edit") {
+    tab = "shows"; view = viewShowForm(p[1]); after = () => bindShowForm(p[1]);
+  } else if (p[0] === "shows" && p[1]) {
+    tab = "shows"; view = viewShowDetail(p[1]); after = () => {
+      $("#start-this-show")?.addEventListener("click", async () => {
+        await db.startShowMode(p[1]); await refresh(); toast("Show mode on."); render();
+      });
+      $("#end-this-show")?.addEventListener("click", async () => {
+        await db.endShowMode(); await refresh(); toast("Show mode ended."); render();
+      });
+    };
+  } else if (p[0] === "shows") {
+    tab = "shows"; view = viewShows();
+  } else if (p[0] === "ledger") {
+    tab = "ledger"; view = viewLedger(); after = () => {
+      $$("[data-filter]").forEach((b) => b.addEventListener("click", () => {
+        state.ledgerFilter = b.dataset.filter; render();
+      }));
+    };
+  } else if (p[0] === "entry" && p[1] === "new") {
+    tab = "ledger"; view = viewEntryForm(r.params.get("type") || "expense", null); after = () => bindEntryForm(null);
+  } else if (p[0] === "entry" && p[2] === "edit") {
+    tab = "ledger";
+    const e = state.entries.find((x) => x.id === p[1]);
+    view = e ? viewEntryForm(e.type, e) : "<p>Not found.</p>";
+    after = () => e && bindEntryForm(e);
+  } else if (p[0] === "entry" && p[1]) {
+    tab = "ledger"; view = viewEntry(p[1]); after = () => {
+      const e = state.entries.find((x) => x.id === p[1]);
+      $("#void-entry")?.addEventListener("click", async () => {
+        await db.voidEntry(e.id, !e.voided);
+        await refresh(); toast(e.voided ? "Restored." : "Voided."); render();
+      });
+      $("#delete-entry")?.addEventListener("click", async () => {
+        if (!confirm("Delete this entry permanently?")) return;
+        await db.deleteEntry(e.id);
+        location.hash = "#/ledger";
+        await refresh(); render();
+      });
+    };
+  } else if (p[0] === "stock" && (p[1] === "new" || !p[1])) {
+    tab = "more";
+    view = p[1] === "new" ? viewStockForm(null) : viewStock();
+    after = () => p[1] === "new" && bindStockForm(null);
+  } else if (p[0] === "stock" && p[1]) {
+    tab = "more"; view = viewStockForm(p[1]); after = () => bindStockForm(p[1]);
+  } else if (p[0] === "statements") {
+    tab = "more"; view = viewStatements(); after = bindStatements;
+  } else if (p[0] === "calculator") {
+    tab = "more"; view = viewCalculator(); after = bindCalculator;
+  } else if (p[0] === "settings") {
+    tab = "more"; view = viewSettings(); after = bindSettings;
+  } else if (p[0] === "backup") {
+    tab = "more"; view = viewBackup(); after = bindBackup;
+  } else if (p[0] === "about") {
+    tab = "more"; view = viewAbout();
+  } else if (p[0] === "more") {
+    tab = "more"; view = viewMore();
+  } else {
+    tab = "books"; view = viewDashboard(); after = () => $("#dash-undo")?.addEventListener("click", undoLastSale);
+  }
+
+  renderDock(tab);
+  $("#main").innerHTML = view;
+  after();
+}
+
+async function init() {
+  applyTheme(preferredTheme());
+  $("#theme-toggle")?.addEventListener("click", toggleTheme);
+  window.addEventListener("hashchange", render);
+  await refresh();
+  state.ready = true;
+  render();
+  if (location.protocol !== "file:" && "serviceWorker" in navigator) {
+    try { await navigator.serviceWorker.register("./sw.js"); } catch {}
+  }
+}
+
+init();
+
+window.__vendorfriendly = {
+  state,
+  refresh,
+  render,
+  addToCart,
+  commitSale,
+  previewSale,
+  undoLastSale,
+  todayTotals,
+  closeOverlay,
+  cashOnHand: () => L.cashOnHandCents(state.entries, showsById(), state.settings),
+};
+
+  </script>
+</body>
+</html>
