@@ -282,9 +282,14 @@ input[type="date"], input[type="time"], input[type="url"], select, textarea {
   font-size: 16px; /* prevent iOS zoom */
 }
 textarea { min-height: 88px; resize: vertical; }
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-@media (max-width: 520px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.grid-2 > *, .grid-3 > *, .scan-fix > *, .slab-confirm-fields > * { min-width: 0; }
+@media (max-width: 520px) { .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Never let one wide control make the whole page wider than the phone (that is what forces "zoom out"). */
+input, select, textarea { max-width: 100%; min-width: 0; }
+body { overflow-x: clip; }
+.statement { overflow-x: auto; max-width: 100%; }
 
 .search { position: relative; }
 .search input { padding-left: 14px; }
@@ -468,7 +473,7 @@ textarea { min-height: 88px; resize: vertical; }
 .scan-bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--orange)); transition: width 0.25s; }
 .scan-body { padding: 12px 14px 24px; }
 .scan-read { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
-.scan-fix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 4px; }
+.scan-fix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; margin-bottom: 4px; }
 .scan-fix .btn { grid-column: 1 / -1; }
 .scan-h3 { margin: 14px 0 8px; font-size: 1rem; }
 .scan-cands { gap: 8px; }
@@ -485,8 +490,8 @@ textarea { min-height: 88px; resize: vertical; }
 /* ---------- Graded slabs (PSA) ---------- */
 .tag.tag-grade { background: var(--ink); color: var(--paper); border-color: transparent; letter-spacing: 0.02em; }
 .stock-scan-row .btn { justify-content: center; }
-.slab-guide { left: 50%; top: 50%; height: 84%; aspect-ratio: 0.6; width: auto; transform: translate(-50%, -52%); }
-.slab-guide::after { left: 4%; right: 4%; top: 3%; bottom: auto; height: 17%; }
+.slab-guide { left: 50%; top: 42%; width: 90%; height: auto; aspect-ratio: 3.1; transform: translate(-50%, -50%); }
+.slab-guide::after { display: none; }
 .slab-cert { font-size: 1.7rem; font-weight: 800; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
 .slab-manual { padding: 4px 14px 0; }
 .slab-read-list { list-style: none; margin: 8px 0 0; padding: 0; }
@@ -515,6 +520,30 @@ textarea { min-height: 88px; resize: vertical; }
 .slab-summary .line.grand { font-weight: 800; font-size: 1.1rem; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 8px; }
 .slab-summary .btn { width: 100%; margin-top: 8px; justify-content: center; }
 #psa-token-card { margin-top: 16px; }
+
+/* slab scan: editable confirm step */
+input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; text-align: center; min-height: 3.4rem; width: 100%; }
+.slab-confirm-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+.slab-confirm-fields .field:nth-child(3), .slab-confirm-fields .field:nth-child(5), .slab-confirm-fields .field:nth-child(6) { grid-column: 1 / -1; }
+.slab-conf-ok { color: var(--ok, #2f9e5b); }
+.slab-conf-warn { color: var(--warn, #d9822b); }
+.slab-tips ul { margin: 6px 0 0; padding-left: 18px; }
+.slab-crops { margin: 10px 0; }
+.slab-crops summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.slab-crop { display: block; max-width: 100%; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+.chip small { opacity: 0.65; margin-left: 4px; }
+
+/* ---------- Automatic TCGplayer price ---------- */
+.scan-price { margin: 12px 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 12px; background: var(--surface); }
+.scan-price .lbl { margin: 0 0 2px; }
+.scan-price p { margin: 2px 0; }
+.scan-price-big { font-size: 1.8rem; font-weight: 800; line-height: 1.15; }
+.scan-price-none { color: var(--muted); }
+.scan-price-warn { color: var(--warn); }
+.scan-price-line { margin: 2px 0 0; font-size: 0.9rem; }
+.scan-price-line strong { color: var(--ok); }
+.tcg-price { margin: 4px 0; }
+.scan-list-note { margin: -6px 0 10px; }
 
   </style>
   <script>
@@ -1126,6 +1155,14 @@ textarea { min-height: 88px; resize: vertical; }
     if (finish === "reverse") return (p + " " + f).trim();
     return (p + " " + f).trim();
   }
+  function splitVariant(variant) {
+    const v = String(variant || "");
+    let print = "";
+    let finish = "";
+    for (const p of PRINTS) if (new RegExp("\\b" + p.label + "\\b", "i").test(v)) print = p.id;
+    for (const f of FINISHES) if (new RegExp(f.label.replace("-", "[- ]"), "i").test(v)) finish = f.id;
+    return { finish, print };
+  }
   function priceKeyFor(card, finish, print) {
     const keys = priceKeys(card);
     const want = [];
@@ -1139,15 +1176,44 @@ textarea { min-height: 88px; resize: vertical; }
     for (const k of want) if (keys.includes(k)) return k;
     return "";
   }
+  var CONDITION_FACTORS = { NM: 1, LP: 0.85, MP: 0.7, HP: 0.5, DMG: 0.3 };
+  function conditionAdjustedCents(marketCents, condition) {
+    const f = CONDITION_FACTORS[condition] ?? 1;
+    if (!(marketCents > 0)) return 0;
+    return f === 1 ? marketCents : Math.max(5, Math.round(marketCents * f / 5) * 5);
+  }
+  var toCents = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+  };
   function tcgReference(card, finish, print) {
-    const key = priceKeyFor(card, finish, print);
     const prices = card && (card.tcgPrices || card.tcgplayer?.prices) || {};
-    const market = key && prices[key] ? Number(prices[key].market ?? prices[key].mid) : NaN;
+    let key = priceKeyFor(card, finish, print);
+    let exact = !!key;
+    if (!key) {
+      const keys = priceKeys(card).filter((k) => prices[k] && toCents(prices[k].market ?? prices[k].mid));
+      if (keys.length === 1) key = keys[0];
+    }
+    const row = key && prices[key] ? prices[key] : {};
+    const market = toCents(row.market) || toCents(row.mid);
     return {
       url: card && (card.tcgUrl || card.tcgplayer?.url) || "",
-      marketCents: Number.isFinite(market) && market > 0 ? Math.round(market * 100) : 0,
-      priceKey: key
+      marketCents: market,
+      lowCents: toCents(row.low),
+      midCents: toCents(row.mid),
+      highCents: toCents(row.high),
+      priceKey: key,
+      updatedAt: card && (card.tcgUpdatedAt || card.tcgplayer?.updatedAt) || "",
+      exact: exact && !!market
     };
+  }
+  function defaultReference(card, ocr = {}) {
+    const o = variantOptions(card, ocr);
+    return tcgReference(card, o.defaultFinish, o.defaultPrint);
+  }
+  function priceKeyLabel(key) {
+    const m = KEY_MAP[key];
+    return m ? composeVariant(m.finish, m.print) : "";
   }
   var VARIANT_CHOICES = [
     "Non-holo",
@@ -1205,11 +1271,83 @@ textarea { min-height: 88px; resize: vertical; }
         const d = raw.replace(/[Oo]/g, "0").replace(/[Il|]/g, "1").replace(/S/g, "5").replace(/B/g, "8");
         const idx = m.index;
         if (joined[idx - 1] === "/" || joined[idx + raw.length] === "/") continue;
-        const base = d.length === 8 ? 0.9 : d.length === 9 ? 0.6 : d.length === 10 ? 0.5 : 0.4;
+        const base = d.length === 8 || d.length === 9 ? 0.9 : d.length === 7 ? 0.6 : 0.45;
         add(d, base + labelled - (digitCount < raw.length ? 0.1 : 0));
       }
     });
     return [...found.entries()].sort((a, b) => b[1] - a[1]).map(([cert, score]) => ({ cert, score }));
+  }
+  function certFromCode(text, format = "qr_code") {
+    const url = certFromQrText(text);
+    if (!url) return "";
+    if (/^\d+$/.test(String(text).trim()) && format === "qr_code") return "";
+    return url;
+  }
+  var WORD_GRADES = [
+    [/^GEM[ -]?(MT|MINT)\b/, "10"],
+    [/^MINT\b/, "9"],
+    [/^NM[ -]?MT\b/, "8"],
+    [/^NM\b/, "7"],
+    [/^EX[ -]?MT\b/, "6"],
+    [/^EX\b/, "5"],
+    [/^VG[ -]?EX\b/, "4"],
+    [/^VG\b/, "3"],
+    [/^GOOD\b/, "2"],
+    [/^(PR|POOR)\b/, "1"]
+  ];
+  function gradeFromWord(text) {
+    const t = String(text ?? "").toUpperCase().replace(/[^A-Z -]/g, " ").replace(/\s+/g, " ").trim();
+    for (const [re, g] of WORD_GRADES) if (re.test(t)) return g;
+    return "";
+  }
+  function consensusDigits(reads) {
+    const clean = reads.map((r) => ({ digits: String(r.digits || "").replace(/\D/g, ""), weight: r.weight ?? 1 })).filter((r) => r.digits.length >= CERT_MIN && r.digits.length <= CERT_MAX);
+    if (!clean.length) return [];
+    const exact = /* @__PURE__ */ new Map();
+    for (const r of clean) exact.set(r.digits, (exact.get(r.digits) || 0) + r.weight);
+    for (const r of clean) {
+      if (r.digits.length < 9 || r.digits.length > 10) continue;
+      for (const k of [r.digits.slice(0, -1), r.digits.slice(1)]) if (exact.has(k)) exact.set(k, exact.get(k) + r.weight * 0.5);
+    }
+    const total = clean.reduce((a, r) => a + r.weight, 0);
+    const out = /* @__PURE__ */ new Map();
+    for (const [digits, w] of exact) out.set(digits, { cert: digits, votes: clean.filter((r) => r.digits === digits).length, weight: w });
+    const byLen = /* @__PURE__ */ new Map();
+    for (const r of clean) byLen.set(r.digits.length, [...byLen.get(r.digits.length) || [], r]);
+    for (const [len, list] of byLen) {
+      if (list.length < 3) continue;
+      let voted = "";
+      for (let i = 0; i < len; i++) {
+        const t = /* @__PURE__ */ new Map();
+        for (const r of list) t.set(r.digits[i], (t.get(r.digits[i]) || 0) + r.weight);
+        voted += [...t.entries()].sort((a, b) => b[1] - a[1])[0][0];
+      }
+      if (!out.has(voted)) out.set(voted, { cert: voted, votes: 0, weight: list.reduce((a, r) => a + r.weight, 0) * 0.6 });
+    }
+    const ranked = [...out.values()].sort((a, b) => b.weight - a.weight || b.votes - a.votes);
+    const lev = (a, b) => {
+      const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+      for (let j = 1; j <= b.length; j++) d[0][j] = j;
+      for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      return d[a.length][b.length];
+    };
+    const kept = ranked.filter((c, i) => !ranked.slice(0, i).some((o) => o.cert.length > c.cert.length && o.weight >= c.weight && lev(o.cert, c.cert) <= o.cert.length - c.cert.length + 1));
+    return kept.map((c) => ({ ...c, total, share: Math.min(1, c.weight / total) }));
+  }
+  function gradeFromStrip(text) {
+    const lines = String(text ?? "").split(/\r?\n/).map((l) => l.replace(/#\s?\d+/g, " ").replace(/(^|\s)1\s+0(?=\s|$)/g, "$110").trim()).filter(Boolean);
+    let word = "";
+    for (const l of lines) {
+      const g = gradeFromWord(l);
+      if (g) {
+        word = g;
+        break;
+      }
+    }
+    const nums = [];
+    for (const l of lines) for (const m of l.matchAll(/(?<![\d#.])(10|[1-9](?:\.5)?)(?![\d.])/g)) nums.push(m[1]);
+    const agree = word ? nums.filter((n) => Math.floor(Number(n)) === Number(word)) : nums;
+    return { word, grade: agree.length ? agree[agree.length - 1] : word ? "" : nums[nums.length - 1] || "" };
   }
   var QUALIFIERS = {
     OC: "Off-center",
@@ -1264,7 +1402,6 @@ textarea { min-height: 88px; resize: vertical; }
   function titleCase(s) {
     return String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim().replace(/(^|[\s(\-/])([a-z])/g, (m, p, c) => p + c.toUpperCase()).replace(/\b(Ex|Gx|Vmax|Vstar|Vunion|Tcg)\b/g, (w) => w.toUpperCase());
   }
-  var VARIETY_WORDS = /\b(REVERSE\s+HOLO|REV\s+HOLO|REVERSE\s+FOIL|NON[- ]?HOLO|HOLO|FOIL|1ST\s+EDITION|FIRST\s+EDITION|SHADOWLESS|UNLIMITED)\b/gi;
   function splitSubject(subject) {
     const s = String(subject ?? "").replace(/\s+/g, " ").trim();
     if (!s) return { name: "", variety: "" };
@@ -1290,56 +1427,83 @@ textarea { min-height: 88px; resize: vertical; }
     else if (/HOLO|FOIL/.test(t)) finish = "holo";
     return composeVariant(finish, print);
   }
-  function parseLabelText(text) {
-    const raw = String(text ?? "");
-    const lines = raw.split(/\r?\n/).map((l) => l.replace(/[|_~]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
-    const out = { year: "", set: "", name: "", number: "", variety: "", grade: "", qualifier: "", gradeLabel: "", certs: extractCertCandidates(raw) };
-    const joined = lines.join("\n");
-    const y = joined.match(/\b(19[89]\d|20[0-3]\d)\b/);
-    if (y) out.year = y[1];
-    const g = parseGrade(lines.filter((l) => /GEM|MINT|NM|EX|VG|GOOD|POOR|PR\b|AUTH|PSA/i.test(l)).join(" ") || joined);
-    out.grade = g.grade;
-    out.qualifier = g.qualifier;
-    out.gradeLabel = g.label;
-    if (!out.grade) {
-      const wordAt = lines.findIndex((l) => /\b(GEM[ -]?MT|GEM[ -]?MINT|MINT|NM[ -]?MT|NM|EX[ -]?MT|EX|VG[ -]?EX|VG|GOOD|POOR|AUTHENTIC)\b/i.test(l));
-      if (wordAt >= 0) {
-        const word = parseGrade(lines[wordAt]);
-        if (word.grade === "A") {
-          out.grade = "A";
-          out.gradeLabel = "AUTHENTIC";
-        } else {
-          for (let k = Math.max(0, wordAt - 1); k < Math.min(lines.length, wordAt + 4); k++) {
-            const t = lines[k].replace(/^(\d)\s+(\d)$/, "$1$2").replace(/[^0-9.]/g, "");
-            const ng = normalizeGrade(t);
-            if (ng && lines[k].replace(/[\d\s.]/g, "") === "" && !(t.length >= 7)) {
-              const p2 = parseGrade(lines[wordAt] + " " + ng);
-              out.grade = ng;
-              out.gradeLabel = p2.label;
-              break;
-            }
-          }
+  function parseLabelWords(words, size) {
+    const W = size.width || Math.max(...words.map((w) => w.x1), 1);
+    const out = { year: "", set: "", name: "", number: "", variety: "", grade: "", qualifier: "", gradeLabel: "", certs: [], warnings: [] };
+    const KEEP_SHORT = /^(EX|GX|EV|DP|HP|XY|SM|BW|V|OF|NO|DE|LA|EL|MR|TM|\d+)$/i;
+    const ws = words.filter((w) => String(w.text || "").trim() && (w.conf == null || w.conf >= 25)).filter((w) => {
+      const t = String(w.text).replace(/[^A-Za-z0-9#]/g, "");
+      return t.length > 2 || KEEP_SHORT.test(t) || t.startsWith("#");
+    }).map((w) => ({ ...w, text: String(w.text).trim(), cy: (w.y0 + w.y1) / 2, cx: (w.x0 + w.x1) / 2, h: w.y1 - w.y0 }));
+    if (!ws.length) return out;
+    const hs = ws.map((w) => w.h).sort((a, b) => a - b);
+    const medH = hs[hs.length >> 1] || 10;
+    ws.sort((a, b) => a.cy - b.cy);
+    const lines = [];
+    for (const w of ws) {
+      const last = lines[lines.length - 1];
+      if (last && Math.abs(w.cy - last.cy) <= Math.max(medH, w.h) * 0.6) {
+        last.words.push(w);
+        last.cy = last.words.reduce((a, x) => a + x.cy, 0) / last.words.length;
+      } else lines.push({ cy: w.cy, words: [w] });
+    }
+    const colSplit = size.split || W * 0.64;
+    const rows = lines.map((l) => {
+      const sorted = l.words.slice().sort((a, b) => a.x0 - b.x0);
+      const left2 = sorted.filter((w) => w.cx < colSplit);
+      const right2 = sorted.filter((w) => w.cx >= colSplit);
+      return { cy: l.cy, left: left2.map((w) => w.text).join(" "), right: right2.map((w) => w.text).join(" ").replace(/(^|\s)1\s+0(?=\s|$)/g, "$110"), all: sorted.map((w) => w.text).join(" ") };
+    });
+    const isCertish = (t) => /^\d{7,10}$/.test(t.replace(/\s/g, ""));
+    out.certs = extractCertCandidates(rows.map((r) => r.all).join("\n"));
+    const right = rows.map((r) => r.right).filter(Boolean);
+    const numRow = right.find((t) => /#\s?[A-Z]{0,4}\d{1,4}[A-Z]?/i.test(t));
+    if (numRow) out.number = numRow.match(/#\s?([A-Z]{0,4}\d{1,4}[A-Z]?)/i)[1].replace(/^0+(?=\d)/, "");
+    const wordIdx = right.findIndex((t) => gradeFromWord(t) || /\bAUTH/i.test(t));
+    let word = "";
+    let wordGrade = "";
+    if (wordIdx >= 0) {
+      word = right[wordIdx].replace(/[^A-Za-z -]/g, " ").replace(/\s+/g, " ").trim().toUpperCase();
+      wordGrade = /\bAUTH/i.test(word) ? "A" : gradeFromWord(word);
+    }
+    let numGrade = "";
+    const candidates = wordIdx >= 0 ? right.slice(wordIdx, wordIdx + 3) : right;
+    for (const t of candidates) {
+      const g = parseGrade(t.replace(/#\s?\d+/g, ""));
+      if (g.grade && !isCertish(t) && /^[\s\d.A-Z()+-]*$/i.test(t)) {
+        if (/^\s*(10|[1-9](\.5)?)\s*$/.test(t) || gradeFromWord(t)) {
+          numGrade = g.grade;
+          if (g.qualifier) out.qualifier = g.qualifier;
+          break;
         }
       }
     }
-    const num2 = joined.match(/(?:^|\s)#\s?([A-Z]{0,4}\d{1,3}[A-Z]?)\b/i);
-    if (num2) out.number = num2[1].replace(/^0+(?=\d)/, "");
-    const yearLine = lines.find((l) => out.year && l.includes(out.year));
-    if (yearLine) {
-      out.set = titleCase(yearLine.replace(out.year, "").replace(/[^A-Za-z0-9&' .-]/g, " ").replace(/\s+/g, " ").trim());
+    out.grade = numGrade || wordGrade;
+    if (numGrade && wordGrade && wordGrade !== "A" && Math.floor(Number(numGrade)) !== Number(wordGrade)) out.warnings.push(`The label word \u201C${word}\u201D and the number ${numGrade} do not match: check the grade.`);
+    if (out.grade) out.gradeLabel = (word || parseGrade("PSA " + out.grade).label.replace(/ \d+(\.5)?$/, "")) + (out.grade === "A" ? "" : " " + out.grade);
+    const left = rows.map((r) => r.left).filter((t) => t && !isCertish(t) && !/^[|\\/_ .,;:'"-]+$/.test(t));
+    const yIdx = left.findIndex((t) => /\b(19[89]\d|20[0-3]\d)\b/.test(t));
+    const noise = (t) => t.replace(/[^A-Za-z]/g, "").length < 3 || /\b(PSA|GEM|MINT)\b/i.test(t) || /^[\d\s#.]+$/.test(t);
+    if (yIdx >= 0) {
+      out.year = left[yIdx].match(/\b(19[89]\d|20[0-3]\d)\b/)[1];
+      out.set = titleCase(left[yIdx].replace(out.year, "").replace(/#\s?\d+/g, "").replace(/[^A-Za-z0-9&' .-]/g, " ").replace(/\s+/g, " ").replace(/^\s*\d{1,2}\s+|\s+\d\s*$/g, "").trim());
     }
-    const isNoise = (l) => /^\d+$/.test(l.replace(/\s/g, "")) || /\b(GEM|MINT|NM|EX-?MT|VG|GOOD|POOR|AUTHENTIC)\b.*\d/i.test(l) || out.year && l.includes(out.year) || /\bPSA\b/i.test(l) || /^(1ST EDITION|SHADOWLESS|UNLIMITED|HOLO|REVERSE HOLO)$/i.test(l);
-    let nameLine = lines.find((l) => /#\s?[A-Z]{0,4}\d/i.test(l) && !isNoise(l));
-    if (nameLine) nameLine = nameLine.replace(/#\s?[A-Z]{0,4}\d{1,3}[A-Z]?/i, "").trim();
-    if (!nameLine) nameLine = lines.filter((l) => !isNoise(l) && /[A-Za-z]{3,}/.test(l)).sort((a, b) => b.length - a.length)[0] || "";
-    const split = splitSubject(nameLine.replace(/[^A-Za-z0-9'.\- é]/g, " ").replace(/\s+/g, " ").trim());
-    out.name = split.name;
-    const varSet = [];
-    for (const w of [split.variety, ...joined.match(VARIETY_WORDS) || []]) {
-      const k = String(w || "").toUpperCase().replace(/\s+/g, " ").trim();
-      if (k && !varSet.some((x) => x.toUpperCase() === k)) varSet.push(String(w).trim());
+    const after = left.slice(yIdx >= 0 ? yIdx + 1 : 0).map((t) => t.replace(/#\s?[A-Z]{0,4}\d{1,4}[A-Z]?/gi, "").replace(/[^A-Za-z0-9'.\- é]/g, " ").replace(/^(\d{1,4}\s+)+|(\s+\d{1,4})+$/g, "").replace(/\s+/g, " ").trim()).filter((t) => !noise(t));
+    if (!numRow) {
+      const inLeft = left.map((t) => t.match(/#\s?([A-Z]{0,4}\d{1,4}[A-Z]?)/i)).find(Boolean);
+      if (inLeft) out.number = inLeft[1].replace(/^0+(?=\d)/, "");
     }
-    out.variety = varSet.join(" ");
+    const upperish = (t) => {
+      const L = t.replace(/[^A-Za-z]/g, "");
+      return L.length && (L.match(/[A-Z]/g) || []).length / L.length >= 0.8;
+    };
+    const labelLines = after.filter(upperish);
+    if (labelLines.length) {
+      const sp = splitSubject(labelLines[0]);
+      out.name = sp.name;
+      const varBits = [sp.variety, ...labelLines.slice(1, 3).map((t) => titleCase(t))].filter(Boolean);
+      out.variety = varBits.join(" ").replace(/\s+(?!(?:EX|GX|EV|V|1ST|HP|SP)$)[A-Za-z]{1,3}$/i, "").trim();
+    }
     return out;
   }
   function getToken(storage = globalThis.localStorage) {
@@ -1526,6 +1690,7 @@ textarea { min-height: 88px; resize: vertical; }
     tcgplayerUrl: "",
     tcgplayerMarketCents: 0,
     tcgplayerPriceKey: "",
+    tcgplayerUpdatedAt: "",
     // Graded slabs (PSA). Raw cards leave these blank.
     grader: "",
     grade: "",
@@ -1630,6 +1795,7 @@ textarea { min-height: 88px; resize: vertical; }
           tcgplayerUrl: line.tcgplayerUrl || "",
           tcgplayerMarketCents: Number(line.tcgplayerMarketCents) || 0,
           tcgplayerPriceKey: line.tcgplayerPriceKey || "",
+          tcgplayerUpdatedAt: line.tcgplayerUpdatedAt || "",
           ...normalizeSlab(line),
           condition: line.condition || "NM",
           qty,
@@ -2226,6 +2392,8 @@ textarea { min-height: 88px; resize: vertical; }
       }
       while (kept.length > 1 && kept[0].length <= 2 && !SUFFIXES.has(kept[0].toLowerCase())) kept.shift();
       while (kept.length > 1 && kept[kept.length - 1].length <= 1 && !SUFFIXES.has(kept[kept.length - 1].toLowerCase())) kept.pop();
+      while (kept.length > 1 && /^[a-z]{1,4}$/.test(kept[0]) && /^[A-Z]/.test(kept[1]) && !SUFFIXES.has(kept[0])) kept.shift();
+      while (kept.length > 1 && kept[kept.length - 1].length <= 3 && !SUFFIXES.has(kept[kept.length - 1].toLowerCase()) && /^[A-Za-z]+$/.test(kept[kept.length - 1]) && !/^[A-Z][a-z]{2}$/.test(kept[kept.length - 1])) kept.pop();
       if (!kept.length) continue;
       const joined = kept.join(" ");
       const letters = (joined.match(/[A-Za-z]/g) || []).length;
@@ -2358,7 +2526,8 @@ textarea { min-height: 88px; resize: vertical; }
       series: apiCard.set && apiCard.set.series || "",
       releaseDate: apiCard.set && apiCard.set.releaseDate || "",
       tcgUrl: apiCard.tcgplayer && apiCard.tcgplayer.url || "",
-      tcgPrices: apiCard.tcgplayer && apiCard.tcgplayer.prices || null
+      tcgPrices: apiCard.tcgplayer && apiCard.tcgplayer.prices || null,
+      tcgUpdatedAt: apiCard.tcgplayer && apiCard.tcgplayer.updatedAt || ""
     };
   }
   async function searchCards(raw, { signal, pageSize = PAGE_SIZE } = {}) {
@@ -2554,6 +2723,22 @@ textarea { min-height: 88px; resize: vertical; }
       if (abort) abort.abort();
     };
     return wrapped;
+  }
+  async function fetchMarketPrices(ids, { signal } = {}) {
+    const byId = {};
+    let error = null;
+    const uniq = [...new Set(ids.filter(Boolean))];
+    for (let i = 0; i < uniq.length; i += 25) {
+      const chunk = uniq.slice(i, i + 25);
+      const q = chunk.map((id) => `id:"${String(id).replace(/[^A-Za-z0-9.-]/g, "")}"`).join(" OR ");
+      try {
+        const cards = await queryCards(q, { signal, pageSize: 25 });
+        for (const c of cards) byId[c.apiId] = c;
+      } catch (err) {
+        error = err.status === 429 ? "The price service is busy. Try again in a minute." : "Couldn\u2019t reach the price service. Check your connection and try again.";
+      }
+    }
+    return { byId, error };
   }
 
   // js/io.js
@@ -3204,6 +3389,158 @@ textarea { min-height: 88px; resize: vertical; }
     openScanner: () => openScanner
   });
 
+  // js/cardfind.js
+  var CARD_RATIO = 63 / 88;
+  function mk(w, h) {
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w));
+    c.height = Math.max(1, Math.round(h));
+    return c;
+  }
+  function grayOf(canvas, width) {
+    const k = width / canvas.width;
+    const c = mk(width, canvas.height * k);
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingQuality = "high";
+    g.drawImage(canvas, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    const out = new Float32Array(c.width * c.height);
+    for (let i = 0, p = 0; i < out.length; i++, p += 4) out[i] = (d[p] * 299 + d[p + 1] * 587 + d[p + 2] * 114) / 1e3;
+    return { gray: out, w: c.width, h: c.height, k };
+  }
+  function blur3(src, w, h) {
+    const out = new Float32Array(src.length);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      out[i] = (src[i - w - 1] + 2 * src[i - w] + src[i - w + 1] + 2 * src[i - 1] + 4 * src[i] + 2 * src[i + 1] + src[i + w - 1] + 2 * src[i + w] + src[i + w + 1]) / 16;
+    }
+    return out;
+  }
+  function rotateGray(src, w, h, deg) {
+    if (!deg) return src;
+    const a = deg * Math.PI / 180;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const cx = w / 2;
+    const cy = h / 2;
+    const out = new Float32Array(src.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = x - cx;
+      const dy = y - cy;
+      const sx = ca * dx + sa * dy + cx;
+      const sy = -sa * dx + ca * dy + cy;
+      if (sx < 0 || sy < 0 || sx >= w - 1 || sy >= h - 1) continue;
+      const x0 = sx | 0;
+      const y0 = sy | 0;
+      const fx = sx - x0;
+      const fy = sy - y0;
+      const i = y0 * w + x0;
+      out[y * w + x] = src[i] * (1 - fx) * (1 - fy) + src[i + 1] * fx * (1 - fy) + src[i + w] * (1 - fx) * fy + src[i + w + 1] * fx * fy;
+    }
+    return out;
+  }
+  function edgeIntegrals(gray, w, h) {
+    const iv = new Float64Array((w + 1) * (h + 1));
+    const ih = new Float64Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) {
+      let rv = 0;
+      let rh = 0;
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        const gx = x > 1 && x < w - 2 ? Math.abs(gray[i + 2] - gray[i - 2]) : 0;
+        const gy = y > 1 && y < h - 2 ? Math.abs(gray[i + 2 * w] - gray[i - 2 * w]) : 0;
+        const vx = gx > 1.6 * gy ? gx : 0;
+        const hy = gy > 1.6 * gx ? gy : 0;
+        rv += Math.min(vx, 80);
+        rh += Math.min(hy, 80);
+        iv[(y + 1) * (w + 1) + x + 1] = iv[y * (w + 1) + x + 1] + rv;
+        ih[(y + 1) * (w + 1) + x + 1] = ih[y * (w + 1) + x + 1] + rh;
+      }
+    }
+    return { iv, ih, w, h };
+  }
+  function box(I, x0, y0, x1, y1) {
+    const s = I.w + 1;
+    x0 = Math.max(0, Math.min(I.w, x0));
+    x1 = Math.max(0, Math.min(I.w, x1));
+    y0 = Math.max(0, Math.min(I.h, y0));
+    y1 = Math.max(0, Math.min(I.h, y1));
+    return I.i[y1 * s + x1] - I.i[y0 * s + x1] - I.i[y1 * s + x0] + I.i[y0 * s + x0];
+  }
+  function peaks(profile, count, minDist) {
+    const idx = [];
+    for (let i = 2; i < profile.length - 2; i++) if (profile[i] >= profile[i - 1] && profile[i] >= profile[i + 1] && profile[i] > 0) idx.push(i);
+    idx.sort((a, b) => profile[b] - profile[a]);
+    const out = [];
+    for (const i of idx) {
+      if (out.every((j) => Math.abs(i - j) >= minDist)) out.push(i);
+      if (out.length >= count) break;
+    }
+    return out;
+  }
+  function findCardCandidates(canvas, { max = 3, width = 300 } = {}) {
+    const { gray, w, h, k } = grayOf(canvas, Math.min(width, canvas.width));
+    const base = blur3(gray, w, h);
+    const all = [];
+    for (const ang of [-6, -4, -2, 0, 2, 4, 6]) {
+      const g = rotateGray(base, w, h, ang);
+      const E = edgeIntegrals(g, w, h);
+      const colP = new Float64Array(w);
+      const rowP = new Float64Array(h);
+      const sv = w + 1;
+      for (let x = 0; x < w; x++) colP[x] = E.iv[h * sv + x + 1] - E.iv[h * sv + x];
+      for (let y = 0; y < h; y++) rowP[y] = E.ih[(y + 1) * sv + w] - E.ih[y * sv + w];
+      const xs = peaks(colP, 14, 5);
+      const ys = peaks(rowP, 14, 5);
+      const Iv = { i: E.iv, w, h };
+      const Ih = { i: E.ih, w, h };
+      for (const xl of xs) for (const xr of xs) {
+        const cw = xr - xl;
+        if (cw < w * 0.28) continue;
+        for (const yt of ys) for (const yb of ys) {
+          const ch = yb - yt;
+          if (ch < h * 0.25) continue;
+          const ratio = cw / ch;
+          if (ratio < 0.62 || ratio > 0.82) continue;
+          const side = 2;
+          const left = box(Iv, xl - side, yt, xl + side + 1, yb) / (ch * (2 * side + 1));
+          const right = box(Iv, xr - side, yt, xr + side + 1, yb) / (ch * (2 * side + 1));
+          const topE = box(Ih, xl, yt - side, xr, yt + side + 1) / (cw * (2 * side + 1));
+          const botE = box(Ih, xl, yb - side, xr, yb + side + 1) / (cw * (2 * side + 1));
+          const weakest = Math.min(left, right, topE, botE);
+          const score = (left + right + topE + botE) / 4 * 0.5 + weakest * 1.5 - Math.abs(ratio - CARD_RATIO) * 25;
+          all.push({ xl, xr, yt, yb, ang, score, weakest, ratio });
+        }
+      }
+    }
+    all.sort((a, b) => b.score - a.score);
+    const picked = [];
+    for (const c of all) {
+      if (picked.every((p) => Math.abs(p.xl - c.xl) + Math.abs(p.xr - c.xr) + Math.abs(p.yt - c.yt) + Math.abs(p.yb - c.yb) > w * 0.12 || p.ang !== c.ang && false)) picked.push(c);
+      if (picked.length >= max) break;
+    }
+    return picked.map((c) => ({ x: c.xl / k, y: c.yt / k, w: (c.xr - c.xl) / k, h: (c.yb - c.yt) / k, angle: c.ang, score: +c.score.toFixed(2), ratio: +c.ratio.toFixed(3) }));
+  }
+  function cropCard(canvas, cand, { pad = 0.01, longSide = 1400 } = {}) {
+    const rot = mk(canvas.width, canvas.height);
+    const g = rot.getContext("2d");
+    g.translate(canvas.width / 2, canvas.height / 2);
+    g.rotate(cand.angle * Math.PI / 180);
+    g.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+    const px = cand.w * pad;
+    const py = cand.h * pad;
+    const sx = Math.max(0, cand.x - px);
+    const sy = Math.max(0, cand.y - py);
+    const sw = Math.min(canvas.width - sx, cand.w + 2 * px);
+    const sh = Math.min(canvas.height - sy, cand.h + 2 * py);
+    const k = Math.min(1.5, longSide / sh);
+    const out = mk(sw * k, sh * k);
+    const og = out.getContext("2d");
+    og.imageSmoothingQuality = "high";
+    og.drawImage(rot, sx, sy, sw, sh, 0, 0, out.width, out.height);
+    return out;
+  }
+
   // js/ocr.js
   var CDN = "https://cdn.jsdelivr.net/npm/";
   var OCR_URLS = {
@@ -3530,7 +3867,7 @@ textarea { min-height: 88px; resize: vertical; }
     const data = res.data || {};
     const list = [];
     if (words) {
-      for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) for (const w of l.words || []) list.push({ text: w.text, conf: w.confidence });
+      for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) for (const w of l.words || []) list.push({ text: w.text, conf: w.confidence, x0: w.bbox && w.bbox.x0, y0: w.bbox && w.bbox.y0, x1: w.bbox && w.bbox.x1, y1: w.bbox && w.bbox.y1 });
     }
     return { text: String(data.text || ""), conf: Number(data.confidence) || 0, words: list };
   }
@@ -3629,8 +3966,37 @@ textarea { min-height: 88px; resize: vertical; }
       }
       return { nums: nums2, name: name2, runs: runs2 };
     };
-    let { nums, name, runs } = await attempt(canvas);
+    const hypotheses = [{ canvas, label: "as-is" }];
+    if (!cropped) {
+      const aspect = canvas.width / canvas.height;
+      let found = [];
+      try {
+        found = findCardCandidates(canvas, { max: 2 }).filter((c) => c.score > 8);
+      } catch {
+      }
+      const crops = found.map((c, i) => ({ canvas: cropCard(canvas, c, { pad: 0.03 }), label: "edges#" + (i + 1), cand: c }));
+      if (aspect > 0.66 && aspect < 0.77) hypotheses.push(...crops);
+      else hypotheses.unshift(...crops);
+    }
+    debug.hypotheses = hypotheses.map((h) => h.label);
+    let nums = [];
+    let name = { name: "", words: [], conf: 0, raw: "" };
+    let runs = [];
     let card = canvas;
+    for (const hyp of hypotheses) {
+      if (stop()) break;
+      debug.tried = hyp.label;
+      const got = await attempt(hyp.canvas);
+      const first = hyp === hypotheses[0];
+      if (first || got.nums.length || !nums.length && got.name.name && got.name.conf > name.conf + 5) {
+        nums = got.nums;
+        name = got.name;
+        runs = got.runs;
+        card = hyp.canvas;
+      }
+      if (got.nums.length) break;
+    }
+    canvas = card;
     if (!nums.length && !stop()) {
       step("Reading the whole card\u2026");
       const full = await recognize(worker, prepRegion(canvas, [0, 0, 1, 1], { targetH: 1500, maxScale: 2 }), { psm: "11" });
@@ -3691,30 +4057,83 @@ textarea { min-height: 88px; resize: vertical; }
     }
     return { edition: best, text: text.trim() };
   }
-  async function readSlabLabel(source, { worker, onStep, shouldStop } = {}) {
-    const stop = () => shouldStop && shouldStop();
-    const full = await toCanvas(source, 2e3);
-    const texts = [];
-    onStep && onStep("Reading the label\u2026");
-    const a = prepRegion(full, [0, 0, 1, 1], { targetH: full.height, maxScale: 1 });
-    texts.push((await recognize(worker, a, { psm: "11" })).text);
-    if (stop()) return null;
-    const band = prepRegion(full, [0, 0, 1, 0.34], { targetH: 760, maxScale: 3 });
-    texts.push((await recognize(worker, band, { psm: "6" })).text);
-    if (stop()) return null;
-    let label = parseLabelText(texts.join("\n"));
-    let certs = label.certs.slice();
-    if (!certs.length) {
-      onStep && onStep("Looking for the cert number\u2026");
-      for (const rect of [[0, 0.02, 1, 0.34], [0, 0, 1, 1]]) {
-        const c = prepRegion(full, rect, { targetH: rect[3] > 0.5 ? full.height : 620, maxScale: rect[3] > 0.5 ? 1 : 3 });
-        const t = (await recognize(worker, c, { psm: "11", whitelist: "0123456789 " })).text;
-        texts.push(t);
-        certs = extractCertCandidates(texts.join("\n"));
-        if (certs.length || stop()) break;
+
+  // js/camera.js
+  async function openStream() {
+    const md = navigator.mediaDevices;
+    const tries = [
+      { facingMode: { ideal: "environment" }, width: { ideal: 4096 }, height: { ideal: 2160 }, frameRate: { ideal: 30 }, advanced: [{ focusMode: "continuous" }] },
+      { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      true
+    ];
+    let last;
+    for (const video of tries) {
+      try {
+        const stream = await md.getUserMedia({ video, audio: false });
+        await tune(stream);
+        return stream;
+      } catch (err) {
+        last = err;
+        if (!(err && (err.name === "OverconstrainedError" || err.name === "TypeError" || err.name === "NotReadableError"))) throw err;
       }
     }
-    return { card: full, label, certs, rawText: texts.join("\n---\n") };
+    throw last;
+  }
+  async function tune(stream) {
+    const track = stream.getVideoTracks && stream.getVideoTracks()[0];
+    if (!track || !track.getCapabilities) return;
+    try {
+      const cap = track.getCapabilities();
+      const adv = {};
+      if (cap.focusMode && cap.focusMode.includes && cap.focusMode.includes("continuous")) adv.focusMode = "continuous";
+      if (cap.exposureMode && cap.exposureMode.includes && cap.exposureMode.includes("continuous")) adv.exposureMode = "continuous";
+      if (cap.whiteBalanceMode && cap.whiteBalanceMode.includes && cap.whiteBalanceMode.includes("continuous")) adv.whiteBalanceMode = "continuous";
+      const w = cap.width && cap.width.max;
+      const h = cap.height && cap.height.max;
+      const s = track.getSettings ? track.getSettings() : {};
+      if (w && h && (s.width || 0) < Math.min(w, 3840)) {
+        await track.applyConstraints({ width: { ideal: Math.min(w, 4096) }, height: { ideal: Math.min(h, 2304) }, advanced: [adv] }).catch(() => {
+        });
+      } else if (Object.keys(adv).length) {
+        await track.applyConstraints({ advanced: [adv] }).catch(() => {
+        });
+      }
+    } catch {
+    }
+  }
+  async function takeStill(stream, maxSide = 4096) {
+    try {
+      const track = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
+      if (!track || typeof ImageCapture === "undefined") return null;
+      const ic = new ImageCapture(track);
+      let settings = {};
+      try {
+        const caps = await ic.getPhotoCapabilities();
+        if (caps && caps.imageWidth && caps.imageHeight) {
+          settings = { imageWidth: Math.min(caps.imageWidth.max, 4608), imageHeight: Math.min(caps.imageHeight.max, 4608) };
+        }
+        if (caps && caps.fillLightMode && caps.fillLightMode.includes && caps.fillLightMode.includes("off")) settings.fillLightMode = "off";
+        if (caps && caps.redEyeReduction === false) delete settings.redEyeReduction;
+      } catch {
+      }
+      const blob = await Promise.race([ic.takePhoto(settings), new Promise((_, rej) => setTimeout(() => rej(new Error("takePhoto timed out")), 6e3))]);
+      if (!blob || !blob.size) return null;
+      let bmp;
+      try {
+        bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
+      } catch {
+        bmp = await createImageBitmap(blob);
+      }
+      const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * k);
+      c.height = Math.round(bmp.height * k);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      if (bmp.close) bmp.close();
+      return { canvas: c, width: c.width, height: c.height, kind: "still" };
+    } catch {
+      return null;
+    }
   }
 
   // js/scanner.js
@@ -3770,6 +4189,8 @@ textarea { min-height: 88px; resize: vertical; }
       condition: "NM",
       qty: 1,
       cost: "",
+      list: "",
+      listTouched: false,
       busy: false,
       cancelled: false,
       status: "",
@@ -3807,16 +4228,7 @@ textarea { min-height: 88px; resize: vertical; }
         return render2();
       }
       try {
-        try {
-          st.stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
-            audio: false
-          });
-        } catch (err) {
-          if (err && (err.name === "OverconstrainedError" || err.name === "TypeError")) {
-            st.stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-          } else throw err;
-        }
+        st.stream = await openStream();
       } catch (err) {
         st.camError = cameraMessage(err);
         if (!st.cancelled) render2();
@@ -3825,30 +4237,32 @@ textarea { min-height: 88px; resize: vertical; }
       if (st.cancelled || st.step !== "capture") return stopCamera();
       render2();
     }
-    function guideRect(box) {
-      const cw = box.clientWidth;
-      const ch = box.clientHeight;
+    function guideRect(box2) {
+      const cw = box2.clientWidth;
+      const ch = box2.clientHeight;
       const gh = Math.min(ch * 0.82, cw * 0.92 * (88 / 63));
       const gw = gh * (63 / 88);
       return { x: (cw - gw) / 2, y: (ch - gh) / 2 - ch * 0.02, w: gw, h: gh, cw, ch };
     }
     function layoutGuide() {
-      const box = $(".scan-cam", root);
+      const box2 = $(".scan-cam", root);
       const g = $(".scan-guide", root);
-      if (!box || !g) return;
-      const r = guideRect(box);
+      if (!box2 || !g) return;
+      const r = guideRect(box2);
       g.style.width = r.w + "px";
       g.style.height = r.h + "px";
       g.style.left = r.x + "px";
       g.style.top = r.y + "px";
     }
-    function grabFrame() {
+    function grabFrame(still) {
       const video = $("video", root);
-      const box = $(".scan-cam", root);
-      if (!video || !video.videoWidth) return null;
-      const vw = video.videoWidth;
-      const vh = video.videoHeight;
-      const r = guideRect(box);
+      const box2 = $(".scan-cam", root);
+      if (!video || !video.videoWidth) return still ? still.canvas : null;
+      const src = still ? still.canvas : video;
+      const vw = src === video ? video.videoWidth : still.width;
+      const vh = src === video ? video.videoHeight : still.height;
+      if (still && Math.abs(vw / vh - video.videoWidth / video.videoHeight) > 0.03) return still.canvas;
+      const r = guideRect(box2);
       const s = Math.max(r.cw / vw, r.ch / vh);
       const ox = (vw * s - r.cw) / 2;
       const oy = (vh * s - r.ch) / 2;
@@ -3864,7 +4278,7 @@ textarea { min-height: 88px; resize: vertical; }
       const c = document.createElement("canvas");
       c.width = Math.round(sw);
       c.height = Math.round(sh);
-      c.getContext("2d").drawImage(video, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      c.getContext("2d").drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
       return c;
     }
     function setStatus(text, progress) {
@@ -3875,7 +4289,7 @@ textarea { min-height: 88px; resize: vertical; }
       const b = $(".scan-bar > i", root);
       if (b) b.style.width = Math.round(st.progress * 100) + "%";
     }
-    async function processImage(source) {
+    async function processImage(source, fallback) {
       const myId = ++st.scanId;
       st.step = "working";
       st.progress = 0.02;
@@ -3902,6 +4316,11 @@ textarea { min-height: 88px; resize: vertical; }
           shouldStop: stale,
           onStep: (s) => !stale() && setStatus(s, 0.9)
         });
+        if (fallback && !(reading.number && reading.number.number) && !stale()) {
+          setStatus("Trying the live frame\u2026", 0.9);
+          const second = await readCard(fallback, { worker, shouldStop: stale, onStep: (s2) => !stale() && setStatus(s2, 0.9) });
+          if (second && second.number && second.number.number) reading = second;
+        }
       } catch (err) {
         if (stale()) return;
         st.fail = err && err.message ? err.message : "Could not read that photo.";
@@ -4012,6 +4431,8 @@ textarea { min-height: 88px; resize: vertical; }
         ${st.stream ? `<button type="button" class="btn btn-primary btn-lg" data-act="capture">Capture</button>` : `<button type="button" class="btn btn-lg" data-act="retry-cam">Try camera again</button>`}
         <label class="btn btn-lg${st.stream ? "" : " btn-primary"}" for="scan-file">Choose photo</label>
         <input id="scan-file" class="scan-file" type="file" accept="image/*" aria-label="Choose a photo of a card">
+        <label class="btn btn-lg" for="scan-cam-app">Use camera app</label>
+        <input id="scan-cam-app" class="scan-file" type="file" accept="image/*" capture="environment" aria-label="Take a photo with the phone camera app">
       </div>
       <p class="hint scan-foot">Reads the set number and name on this phone. English cards only for now. The first scan downloads about 7 MB.</p>
       <div class="scan-actions"><button type="button" class="btn" data-act="manual-empty">Enter manually</button></div>`;
@@ -4062,6 +4483,10 @@ textarea { min-height: 88px; resize: vertical; }
             <div class="meta"><h3>${esc(c.name)}</h3>
               <p>${esc([c.set, c.number ? "#" + c.number + (c.printedTotal ? "/" + c.printedTotal : "") : "", c.rarity].filter(Boolean).join(" \xB7 "))}</p>
               ${tag ? `<p class="scan-tag">${esc(tag)}</p>` : ""}
+              ${(() => {
+            const r2 = defaultReference(c);
+            return r2.marketCents ? `<p class="scan-price-line">TCGplayer market <strong>${esc(formatMoney(r2.marketCents))}</strong>${priceKeyLabel(r2.priceKey) ? ` <span class="hint">(${esc(priceKeyLabel(r2.priceKey))})</span>` : ""}</p>` : "";
+          })()}
             </div></button>`;
         }).join("")}</div>`;
       } else {
@@ -4080,6 +4505,20 @@ textarea { min-height: 88px; resize: vertical; }
         </div>
       </div>`;
     }
+    function priceHtml(ref) {
+      if (!ref.marketCents) {
+        return `<p class="lbl">TCGplayer price</p><p class="scan-price-none">No TCGplayer market price is listed for this card and finish yet.${ref.url ? ` <a href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer">Open listing</a>` : ""}</p>`;
+      }
+      const nm = ref.marketCents;
+      const adj = conditionAdjustedCents(nm, st.condition);
+      const parts = [ref.lowCents ? "Low " + formatMoney(ref.lowCents) : "", ref.midCents ? "Mid " + formatMoney(ref.midCents) : "", ref.highCents ? "High " + formatMoney(ref.highCents) : ""].filter(Boolean).join(" \xB7 ");
+      return `<p class="lbl">TCGplayer market price (Near Mint)</p>
+      <p class="scan-price-big"><span class="money">${esc(formatMoney(nm))}</span> <span class="hint">${esc(priceKeyLabel(ref.priceKey))}</span></p>
+      <p class="hint">${esc(parts)}${ref.updatedAt ? (parts ? " \xB7 " : "") + "updated " + esc(String(ref.updatedAt).slice(0, 10)) : ""}</p>
+      ${ref.exact ? "" : `<p class="hint scan-price-warn">TCGplayer lists one price for this card; check it is your finish.</p>`}
+      ${st.condition !== "NM" && adj !== nm ? `<p class="hint">For ${esc(st.condition)}, about ${esc(formatMoney(adj))} is typical (${Math.round((CONDITION_FACTORS[st.condition] ?? 1) * 100)}% of Near Mint).</p>` : ""}
+      ${ref.url ? `<p class="hint"><a href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer">Open on TCGplayer</a> \xB7 price data from TCGplayer via pokemontcg.io</p>` : ""}`;
+    }
     function viewConfirm() {
       const c = st.picked;
       const opt = variantOptions(c, { edition: st.reading ? st.reading.edition : "none" });
@@ -4087,6 +4526,7 @@ textarea { min-height: 88px; resize: vertical; }
       const prints = PRINTS.filter((p) => opt.prints.includes(p.id));
       const variant = composeVariant(st.finish, st.print);
       const ref = tcgReference(c, st.finish, st.print);
+      if (!st.listTouched) st.list = ref.marketCents ? centsToInput(conditionAdjustedCents(ref.marketCents, st.condition)) : "";
       const img = safeImg(c.imageLarge || c.imageUrl);
       const chips = (items, current, attr, label) => `<div class="chip-row" role="group" aria-label="${label}">${items.map((i) => `<button type="button" class="chip${current === i.id ? " on" : ""}" data-${attr}="${i.id}" aria-pressed="${current === i.id}">${esc(i.label)}</button>`).join("")}</div>`;
       const printsHtml = prints.length ? `<p class="lbl">Print</p>
@@ -4118,7 +4558,9 @@ textarea { min-height: 88px; resize: vertical; }
             <select name="condition">${CONDITIONS.map((x) => `<option value="${x.id}"${st.condition === x.id ? " selected" : ""}>${esc(x.label)} (${x.id})</option>`).join("")}</select>
           </label>
           ${costRow}
-          ${ref.url ? `<p class="hint">TCGplayer reference${ref.marketCents ? " (market " + esc(formatMoney(ref.marketCents)) + ", not used as your price)" : ""}: <a href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer">open listing</a></p>` : ""}
+          <div class="scan-price" data-market="${ref.marketCents || 0}">${priceHtml(ref)}</div>
+          <label class="field"><span class="lbl">Listed price (each)</span><input name="list" type="text" inputmode="decimal" placeholder="0.00" value="${esc(st.list)}"></label>
+          <p class="hint scan-list-note">${ref.marketCents ? "Starts at the TCGplayer market price for this condition. Change it to what you want to charge." : "No TCGplayer price found: enter your own."}</p>
           <button class="btn btn-primary btn-lg" type="submit">${mode === "save" ? "Add to stock" : "Use this card"}</button>
         </form>
         <div class="scan-actions"><button type="button" class="btn" data-act="back-results">Back to matches</button></div>
@@ -4149,6 +4591,10 @@ textarea { min-height: 88px; resize: vertical; }
       st.condition = f.condition.value;
       if (f.qty) st.qty = Math.max(1, Number(f.qty.value) || 1);
       if (f.cost) st.cost = f.cost.value;
+      if (f.list && f.list.value !== st.list) {
+        st.list = f.list.value;
+        st.listTouched = true;
+      }
     }
     root.addEventListener("click", async (e) => {
       const t = e.target.closest("button");
@@ -4178,9 +4624,20 @@ textarea { min-height: 88px; resize: vertical; }
         case "close":
           return close();
         case "capture": {
-          const frame = grabFrame();
-          if (!frame) return;
-          return processImage(frame);
+          if (st.capturing) return;
+          st.capturing = true;
+          t.disabled = true;
+          t.textContent = "Hold still\u2026";
+          const live = grabFrame(null);
+          takeStill(st.stream).then((still) => {
+            st.capturing = false;
+            if (st.cancelled) return;
+            const frame = still && grabFrame(still) || live;
+            if (!frame) return render2();
+            st.stillKind = still ? "still" : "video";
+            processImage(frame, still ? live : null);
+          });
+          return;
         }
         case "more":
           st.cards = st.allCards.slice(0, 12);
@@ -4225,7 +4682,20 @@ textarea { min-height: 88px; resize: vertical; }
     });
     root.addEventListener("change", (e) => {
       const f = e.target;
-      if (f && f.id === "scan-file" && f.files && f.files[0]) {
+      if (f && f.name === "condition" && $("#scan-confirm", root)) {
+        formState();
+        const c = st.picked;
+        const ref = tcgReference(c, st.finish, st.print);
+        const box2 = $(".scan-price", root);
+        if (box2) box2.innerHTML = priceHtml(ref);
+        if (!st.listTouched) {
+          st.list = ref.marketCents ? centsToInput(conditionAdjustedCents(ref.marketCents, st.condition)) : "";
+          const inp = $('#scan-confirm [name="list"]', root);
+          if (inp) inp.value = st.list;
+        }
+        return;
+      }
+      if (f && (f.id === "scan-file" || f.id === "scan-cam-app") && f.files && f.files[0]) {
         const file = f.files[0];
         f.value = "";
         processImage(file);
@@ -4268,7 +4738,9 @@ textarea { min-height: 88px; resize: vertical; }
           apiId: c.apiId,
           tcgplayerUrl: ref.url,
           tcgplayerMarketCents: ref.marketCents,
-          tcgplayerPriceKey: ref.priceKey
+          tcgplayerPriceKey: ref.priceKey,
+          tcgplayerUpdatedAt: String(ref.updatedAt || "").slice(0, 10),
+          listPriceCents: parseMoneyToCents(st.list)
         };
         if (mode === "save") {
           data.qty = Math.max(1, Number(st.qty) || 1);
@@ -4389,10 +4861,10 @@ textarea { min-height: 88px; resize: vertical; }
     };
     setAvg("ebay", est.rows[1].cents, v.ebayPrices.length, "sold price");
     setAvg("alt", est.rows[2].cents, v.altSales.length, "sale");
-    const box = $2("[data-summary]", block);
-    if (!box) return est;
+    const box2 = $2("[data-summary]", block);
+    if (!box2) return est;
     const rows = est.rows.map((r) => `<div class="line"><span>${esc2(r.label)}</span><span>${r.cents ? money(r.cents) : "\u2014"}</span></div>`).join("");
-    box.innerHTML = `${rows}
+    box2.innerHTML = `${rows}
     <div class="line grand"><span>Combined${est.count ? ` (average of ${est.count} of 4)` : ""}</span><span>${est.count ? money(est.combinedCents) : "\u2014"}</span></div>
     <p class="hint" style="margin:6px 0 0">${est.count ? "Plain average of the values <strong>you entered</strong>. It is a reference, not an appraisal." : "Type in at least one value above to see a combined figure."}</p>
     ${est.count ? `<button type="button" class="btn" data-use-combined>Use ${esc2(money(est.combinedCents))} as my listed price</button>` : ""}`;
@@ -4483,10 +4955,10 @@ textarea { min-height: 88px; resize: vertical; }
       set('[data-link="collectr"]', collectrSearchUrl(it));
       $$$(block, "[data-slab-psa-link]").forEach((a) => a.href = psaCertUrl(q("certNumber").value));
       const dup = findDuplicateCert(ctx.inventory(), q("certNumber").value, ctx.selfId);
-      const box = $2(".slab-dup", block);
-      if (box) {
-        box.hidden = !dup;
-        box.textContent = dup ? `You already have cert ${normalizeCert(dup.certNumber)} in stock (${dup.cardName || "card"}${dup.grade ? ", " + gradeBadge(dup) : ""}). Saving will add a second copy.` : "";
+      const box2 = $2(".slab-dup", block);
+      if (box2) {
+        box2.hidden = !dup;
+        box2.textContent = dup ? `You already have cert ${normalizeCert(dup.certNumber)} in stock (${dup.cardName || "card"}${dup.grade ? ", " + gradeBadge(dup) : ""}). Saving will add a second copy.` : "";
       }
       refreshValue(block, ns);
     }
@@ -4617,14 +5089,15 @@ textarea { min-height: 88px; resize: vertical; }
     });
     return jsqrPromise;
   }
+  var LINEAR = ["code_128", "code_39", "code_93", "itf", "codabar", "ean_13", "ean_8", "upc_a", "upc_e"];
   async function getDetector() {
     if (detectorPromise) return detectorPromise;
     detectorPromise = (async () => {
       if (typeof window === "undefined" || !("BarcodeDetector" in window)) return null;
       try {
         const supported = await window.BarcodeDetector.getSupportedFormats();
-        const formats = ["qr_code", "code_128"].filter((f) => supported.includes(f));
-        if (!formats.length) return null;
+        const formats = ["qr_code", ...LINEAR].filter((f) => supported.includes(f));
+        if (!formats.includes("qr_code") && formats.length === 0) return null;
         return new window.BarcodeDetector({ formats });
       } catch {
         return null;
@@ -4632,60 +5105,498 @@ textarea { min-height: 88px; resize: vertical; }
     })();
     return detectorPromise;
   }
-  function scaled(canvas, maxSide) {
-    const k = Math.min(1, maxSide / Math.max(canvas.width, canvas.height));
-    if (k === 1) return canvas;
+  function makeCanvas2(w, h) {
     const c = document.createElement("canvas");
-    c.width = Math.round(canvas.width * k);
-    c.height = Math.round(canvas.height * k);
-    c.getContext("2d").drawImage(canvas, 0, 0, c.width, c.height);
+    c.width = Math.max(1, Math.round(w));
+    c.height = Math.max(1, Math.round(h));
     return c;
   }
-  function crop(canvas, x, y, w, h) {
-    const c = document.createElement("canvas");
-    c.width = Math.round(w);
-    c.height = Math.round(h);
-    c.getContext("2d").drawImage(canvas, x, y, w, h, 0, 0, c.width, c.height);
+  function cropScaled(canvas, x, y, w, h, side) {
+    x = Math.max(0, Math.round(x));
+    y = Math.max(0, Math.round(y));
+    w = Math.min(canvas.width - x, Math.round(w));
+    h = Math.min(canvas.height - y, Math.round(h));
+    const k = side ? side / Math.max(w, h) : 1;
+    const c = makeCanvas2(w * k, h * k);
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingQuality = "high";
+    g.drawImage(canvas, x, y, w, h, 0, 0, c.width, c.height);
     return c;
   }
-  async function readCode(canvas, { quick = false } = {}) {
-    const tiles = [{ c: scaled(canvas, quick ? 1e3 : 1600), name: "full" }];
-    if (!quick) {
-      const w = canvas.width;
-      const h = canvas.height;
-      tiles.push({ c: scaled(crop(canvas, 0, 0, w, h * 0.55), 1600), name: "top" });
-      tiles.push({ c: scaled(crop(canvas, 0, h * 0.4, w, h * 0.6), 1600), name: "bottom" });
-      tiles.push({ c: scaled(crop(canvas, w * 0.2, h * 0.1, w * 0.6, h * 0.5), 1400), name: "center" });
+  function enhance(c, binarize) {
+    const g = c.getContext("2d", { willReadFrequently: true });
+    const img = g.getImageData(0, 0, c.width, c.height);
+    const d = img.data;
+    const n = c.width * c.height;
+    const gray = new Uint8Array(n);
+    const hist = new Uint32Array(256);
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const v = (d[p] * 299 + d[p + 1] * 587 + d[p + 2] * 114) / 1e3;
+      gray[i] = v;
+      hist[v | 0]++;
     }
+    let lo = 0;
+    let hi = 255;
+    let acc = 0;
+    for (let v = 0; v < 256; v++) {
+      acc += hist[v];
+      if (acc >= n * 0.01) {
+        lo = v;
+        break;
+      }
+    }
+    acc = 0;
+    for (let v = 255; v >= 0; v--) {
+      acc += hist[v];
+      if (acc >= n * 0.01) {
+        hi = v;
+        break;
+      }
+    }
+    const span = Math.max(20, hi - lo);
+    let th = 128;
+    if (binarize) {
+      let sum = 0;
+      for (let v = 0; v < 256; v++) sum += v * hist[v];
+      let wB = 0, sB = 0, best = -1;
+      for (let v = 0; v < 256; v++) {
+        wB += hist[v];
+        if (!wB) continue;
+        const wF = n - wB;
+        if (!wF) break;
+        sB += v * hist[v];
+        const mB = sB / wB, mF = (sum - sB) / wF;
+        const b = wB * wF * (mB - mF) * (mB - mF);
+        if (b > best) {
+          best = b;
+          th = v;
+        }
+      }
+    }
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      let v = (gray[i] - lo) * 255 / span;
+      v = v < 0 ? 0 : v > 255 ? 255 : v;
+      if (binarize) v = gray[i] > th ? 255 : 0;
+      d[p] = d[p + 1] = d[p + 2] = v;
+      d[p + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+  function tilePlan(w, h, { quick = false } = {}) {
+    const sizes = quick ? [0.5, 0.9] : [0.14, 0.2, 0.3, 0.45, 0.7];
+    const base = Math.min(w, h);
+    const tiles = [];
+    for (const f of sizes) {
+      const t = Math.round(Math.max(base * f * (w < h ? 1.6 : 1.1), 160));
+      const tw = Math.min(t, w);
+      const th = Math.min(t, h);
+      const stepX = Math.max(1, Math.round(tw * 0.5));
+      const stepY = Math.max(1, Math.round(th * 0.5));
+      for (let y = 0; y < h; y += stepY) {
+        for (let x = 0; x < w; x += stepX) {
+          const x0 = Math.min(x, w - tw);
+          const y0 = Math.min(y, h - th);
+          tiles.push({ x: x0, y: y0, w: tw, h: th, f });
+          if (x0 + tw >= w) break;
+        }
+        if (Math.min(y, h - th) + th >= h) break;
+      }
+    }
+    return tiles.sort((a, b) => a.f - b.f || a.y - b.y || a.x - b.x);
+  }
+  async function readCode(canvas, { quick = false, budgetMs = quick ? 450 : 9e3, shouldStop } = {}) {
+    const t0 = Date.now();
+    const over = () => Date.now() - t0 > budgetMs || shouldStop && shouldStop();
     const det = await getDetector();
+    const accept = (text, format, via, rect) => {
+      const cert = certFromCode(text, format);
+      return cert ? { text, cert, via, rect, format } : null;
+    };
     if (det) {
-      for (const t of tiles) {
+      const views = [{ x: 0, y: 0, w: canvas.width, h: canvas.height, side: quick ? 1280 : 2e3, name: "full" }];
+      if (!quick) for (const t of tilePlan(canvas.width, canvas.height).filter((t2) => t2.f >= 0.3)) views.push({ ...t, side: 1100, name: "tile" });
+      for (const v of views) {
+        if (over()) break;
         try {
-          const found = await det.detect(t.c);
+          const c = cropScaled(canvas, v.x, v.y, v.w, v.h, Math.min(v.side, Math.max(v.w, v.h) * 1.5));
+          const found = await det.detect(c);
           for (const f of found) {
-            const cert = certFromQrText(f.rawValue);
-            if (cert) return { text: f.rawValue, cert, via: "BarcodeDetector/" + t.name };
+            const hit = accept(f.rawValue, f.format, "BarcodeDetector/" + v.name, { x: v.x, y: v.y, w: v.w, h: v.h });
+            if (hit) return hit;
           }
         } catch {
         }
       }
     }
+    if (over() && quick) return null;
     let jsQR = null;
     try {
       jsQR = await loadJsQR();
     } catch {
       return null;
     }
-    for (const t of tiles) {
-      const ctx = t.c.getContext("2d", { willReadFrequently: true });
-      const img = ctx.getImageData(0, 0, t.c.width, t.c.height);
-      const hit = jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" });
-      if (hit && hit.data) {
-        const cert = certFromQrText(hit.data);
-        if (cert) return { text: hit.data, cert, via: "jsQR/" + t.name };
+    const tiles = tilePlan(canvas.width, canvas.height, { quick });
+    const passes = quick ? ["raw"] : ["raw", "enh", "bin"];
+    for (const pass of passes) {
+      for (const t of tiles) {
+        if (over()) return null;
+        const side = Math.max(420, Math.min(720, Math.max(t.w, t.h)));
+        let c = cropScaled(canvas, t.x, t.y, t.w, t.h, Math.min(side, Math.max(t.w, t.h) * 2.2));
+        if (pass !== "raw") c = enhance(c, pass === "bin");
+        const img = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+        const hit = jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" });
+        if (hit && hit.data) {
+          const ok = accept(hit.data, "qr_code", "jsQR/" + pass, { x: t.x, y: t.y, w: t.w, h: t.h });
+          if (ok) return ok;
+        }
       }
+      await new Promise((r) => setTimeout(r, 0));
     }
     return null;
+  }
+
+  // js/labelfind.js
+  function mk2(w, h) {
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w));
+    c.height = Math.max(1, Math.round(h));
+    return c;
+  }
+  function findRedFrames(canvas, { max = 2, width = 520 } = {}) {
+    const k = Math.min(1, width / canvas.width);
+    const w = Math.round(canvas.width * k);
+    const h = Math.round(canvas.height * k);
+    const c = mk2(w, h);
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingQuality = "high";
+    g.drawImage(canvas, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data;
+    const mask = new Uint8Array(w * h);
+    for (let i = 0, p = 0; i < mask.length; i++, p += 4) {
+      const r = d[p];
+      const gr = d[p + 1];
+      const b = d[p + 2];
+      if (r > 85 && r - gr > 26 && r - b > 16 && gr < 150) mask[i] = 1;
+    }
+    const m2 = new Uint8Array(mask);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      if (mask[i - 1] + mask[i + 1] + mask[i - w] + mask[i + w] >= 2) m2[i] = 1;
+    }
+    const seen = new Uint8Array(w * h);
+    const stack = new Int32Array(w * h);
+    const out = [];
+    for (let s = 0; s < m2.length; s++) {
+      if (!m2[s] || seen[s]) continue;
+      let sp = 0;
+      stack[sp++] = s;
+      seen[s] = 1;
+      let x0 = w, y0 = h, x1 = 0, y1 = 0, area = 0;
+      while (sp) {
+        const i = stack[--sp];
+        const x = i % w;
+        const y = i / w | 0;
+        area++;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+        for (const n of [i - 1, i + 1, i - w, i + w]) {
+          if (n >= 0 && n < m2.length && m2[n] && !seen[n] && Math.abs(n % w - x) <= 1) {
+            seen[n] = 1;
+            stack[sp++] = n;
+          }
+        }
+      }
+      const bw = x1 - x0 + 1;
+      const bh = y1 - y0 + 1;
+      if (bw < w * 0.1 || bh < 8) continue;
+      const aspect = bw / bh;
+      if (aspect < 2.1 || aspect > 4.4) continue;
+      const fill = area / (bw * bh);
+      if (fill > 0.55 || fill < 0.04) continue;
+      const edge = (xa, ya, xb, yb) => {
+        let n = 0;
+        let t2 = 0;
+        for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+          t2++;
+          n += m2[y * w + x];
+        }
+        return t2 ? n / t2 : 0;
+      };
+      const t = Math.max(2, Math.round(bh * 0.12));
+      const mid = Math.round(bw * 0.25);
+      const sides = [
+        edge(x0 + mid, y0, x1 - mid, y0 + t),
+        edge(x0 + mid, y1 - t, x1 - mid, y1),
+        edge(x0, y0 + t, x0 + t, y1 - t),
+        edge(x1 - t, y0 + t, x1, y1 - t)
+      ];
+      if (sides.filter((v) => v > 0.35).length < 3) continue;
+      out.push({ x: x0 / k, y: y0 / k, w: bw / k, h: bh / k, score: bw * bh * Math.min(...sides.map((v) => v + 0.2)) });
+    }
+    return out.sort((a, b) => b.score - a.score).slice(0, max).map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h }));
+  }
+
+  // js/slabread.js
+  var DIGIT_WL = "0123456789";
+  function fixDigits2(t) {
+    return String(t || "").replace(/[Oo]/g, "0").replace(/[Il|]/g, "1").replace(/S/g, "5").replace(/B/g, "8").replace(/\D/g, "");
+  }
+  function prep(card, rect, opts) {
+    const [x0, y0, x1, y1] = rect;
+    const sx = Math.max(0, Math.round(x0));
+    const sy = Math.max(0, Math.round(y0));
+    const sw = Math.max(4, Math.min(card.width - sx, Math.round(x1 - x0)));
+    const sh = Math.max(4, Math.min(card.height - sy, Math.round(y1 - y0)));
+    const targetH = opts.targetH || sh;
+    const scale = Math.max(0.6, Math.min(opts.maxScale || 5, targetH / sh));
+    const canvas = prepRegion(card, [sx / card.width, sy / card.height, (sx + sw) / card.width, (sy + sh) / card.height], opts);
+    const pad = 14;
+    const map = (x, y) => [sx + (x - pad) / scale, sy + (y - pad) / scale];
+    return { canvas, map, scale };
+  }
+  async function wordsOf(worker, p, psm, whitelist = "") {
+    const r = await recognize(worker, p.canvas, { psm, whitelist, words: true });
+    const words = r.words.filter((w) => w.x0 != null && String(w.text).trim()).map((w) => {
+      const [x0, y0] = p.map(w.x0, w.y0);
+      const [x1, y1] = p.map(w.x1, w.y1);
+      return { text: w.text, conf: w.conf, x0, y0, x1, y1 };
+    });
+    return { words, text: r.text, conf: r.conf };
+  }
+  function certTokens(words) {
+    const toks = [];
+    const used = /* @__PURE__ */ new Set();
+    const digitsOf = (w) => {
+      const raw = String(w.text).replace(/[^0-9A-Za-z|]/g, "");
+      if (!raw) return "";
+      const d = fixDigits2(raw);
+      const letters = raw.replace(/[0-9OoIl|SB]/g, "");
+      return letters.length || d.length < raw.length - 1 ? "" : d;
+    };
+    words.forEach((w, i) => {
+      const d = digitsOf(w);
+      if (d.length >= 7 && d.length <= 10) {
+        toks.push({ digits: d, x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, conf: w.conf, joined: false });
+        used.add(i);
+      }
+    });
+    for (let i = 0; i < words.length; i++) {
+      if (used.has(i)) continue;
+      const a = words[i];
+      const da = digitsOf(a);
+      if (da.length < 3) continue;
+      for (let j = 0; j < words.length; j++) {
+        if (j === i || used.has(j)) continue;
+        const b = words[j];
+        const db = digitsOf(b);
+        const h = Math.max(a.y1 - a.y0, b.y1 - b.y0);
+        if (db.length < 3 || b.x0 < a.x1 - h * 0.2 || b.x0 - a.x1 > h * 1.6 || Math.abs((a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2) > h * 0.5) continue;
+        const d = da + db;
+        if (d.length >= 7 && d.length <= 10) toks.push({ digits: d, x0: a.x0, y0: Math.min(a.y0, b.y0), x1: b.x1, y1: Math.max(a.y1, b.y1), conf: Math.min(a.conf, b.conf), joined: true });
+      }
+    }
+    return toks;
+  }
+  function rankTokens(toks, W, H) {
+    return toks.map((t) => {
+      const len = t.digits.length;
+      let s = len === 8 || len === 9 ? 1 : len === 7 ? 0.6 : 0.3;
+      s += (t.conf || 0) / 200;
+      s += 0.15 * ((t.x0 + t.x1) / 2 / W);
+      if (t.joined) s -= 0.1;
+      return { ...t, score: s };
+    }).sort((a, b) => b.score - a.score);
+  }
+  var VARIANTS = [
+    { mode: "gray", th: 70 },
+    { mode: "dark", th: 70 },
+    { mode: "adaptive", th: 90 },
+    { mode: "gray", th: 110, invert: true },
+    { mode: "gray", th: 110 },
+    { mode: "dark", th: 120 }
+  ];
+  async function rereadToken(worker, canvas, tok, { shouldStop } = {}) {
+    const h = Math.max(8, tok.y1 - tok.y0);
+    const narrow = [tok.x0 - h * 0.5, tok.y0 - h * 0.1, tok.x1 + h * 0.5, tok.y1 + h * 0.1];
+    const wide = [tok.x0 - h * 0.5, tok.y0 - h * 0.1, tok.x1 + h * 2.4, tok.y1 + h * 0.1];
+    const reads = [{ digits: tok.digits, weight: 1, via: "scan" }];
+    const plan = [[narrow, VARIANTS[0]], [narrow, VARIANTS[1]], [narrow, VARIANTS[2]], [narrow, VARIANTS[3]], [wide, VARIANTS[0]], [wide, VARIANTS[1]], [wide, VARIANTS[4]], [wide, VARIANTS[5]]];
+    for (const [rect, v] of plan) {
+      if (shouldStop && shouldStop()) break;
+      const p = prep(canvas, rect, { targetH: v.th, mode: v.mode, invert: !!v.invert, maxScale: 8 });
+      const r = await recognize(worker, p.canvas, { psm: "7", whitelist: DIGIT_WL });
+      const d = r.text.replace(/\D/g, "");
+      if (d.length >= 7 && d.length <= 10) reads.push({ digits: d, weight: Math.max(0.3, r.conf / 100), via: v.mode + (v.invert ? "-inv" : "") + "@" + v.th + (rect === wide ? "w" : "") });
+    }
+    const shown = cropScaled(canvas, narrow[0], narrow[1], narrow[2] - narrow[0], narrow[3] - narrow[1], 420);
+    return { reads, crop: shown };
+  }
+  function mergeLabels(list) {
+    const out = { year: "", set: "", name: "", number: "", variety: "", grade: "", qualifier: "", gradeLabel: "", certs: [], warnings: [] };
+    for (const f of ["year", "set", "name", "number", "variety", "grade", "qualifier"]) {
+      const tally = /* @__PURE__ */ new Map();
+      list.forEach((l, idx) => {
+        const v = String(l[f] || "").trim();
+        if (!v) return;
+        const k = v.toLowerCase();
+        const t = tally.get(k) || { v, n: 0, first: idx };
+        t.n++;
+        tally.set(k, t);
+      });
+      const best = [...tally.values()].sort((a, b) => b.n - a.n || b.v.length - a.v.length || a.first - b.first)[0];
+      if (best) out[f] = best.v;
+    }
+    const withGrade = list.find((l) => l.grade === out.grade && l.gradeLabel);
+    out.gradeLabel = withGrade ? withGrade.gradeLabel : "";
+    out.warnings = [...new Set(list.flatMap((l) => l.warnings || []))];
+    return out;
+  }
+  function labelRectFromCert(tok, W, H) {
+    const cw = Math.max(4, (tok.x1 - tok.x0) / tok.digits.length);
+    const cy = (tok.y0 + tok.y1) / 2;
+    const x1 = tok.x1 + 2.4 * cw;
+    const y1 = cy + 2.7 * cw;
+    const x0 = x1 - 46 * cw;
+    const y0 = y1 - 15.5 * cw;
+    return [Math.max(0, x0), Math.max(0, y0), Math.min(W, x1), Math.min(H, y1)];
+  }
+  async function readSlab2(source, opts = {}) {
+    const canvas = source instanceof HTMLCanvasElement ? source : await toCanvas(source, 4096);
+    const first = await readUpright(canvas, opts);
+    if (!first || first.certs.length) return first;
+    for (const turns of [1, 3]) {
+      if (opts.shouldStop && opts.shouldStop()) return null;
+      opts.onStep && opts.onStep("Trying the photo turned\u2026");
+      const again = await readUpright(rotateCanvas(canvas, turns), { ...opts, debug: {}, skipCode: true, quickScan: true });
+      if (again && again.certs.length) {
+        again.debug.turned = turns;
+        return again;
+      }
+    }
+    return first;
+  }
+  async function readUpright(canvas, { worker, onStep, shouldStop, debug = {}, skipCode = false, quickScan = false } = {}) {
+    const stop = () => shouldStop && shouldStop();
+    const step = (s) => onStep && onStep(s);
+    const W = canvas.width;
+    const H = canvas.height;
+    const out = { certs: [], code: null, label: null, side: "unknown", cropCert: null, cropLabel: null, warnings: [], debug };
+    if (!skipCode) {
+      step("Looking for the QR code\u2026");
+      try {
+        out.code = await readCode(canvas, { budgetMs: 4e3, shouldStop });
+      } catch {
+      }
+    }
+    if (stop()) return null;
+    step("Reading the numbers\u2026");
+    const longest = Math.max(W, H);
+    const k = Math.max(0.6, Math.min(1.6, 2600 / longest));
+    const scanViews = [[0, 0, W, H]];
+    let toks = [];
+    let allWords = [];
+    const good = () => quickScan || toks.some((t) => (t.digits.length === 8 || t.digits.length === 9) && t.conf >= 55);
+    for (let vi = 0; vi < scanViews.length; vi++) {
+      const rect = scanViews[vi];
+      const kk = vi === 0 ? k : Math.min(1.5, 2600 / (rect[2] - rect[0]));
+      const p = prep(canvas, rect, { targetH: (rect[3] - rect[1]) * kk, maxScale: kk });
+      const r = await wordsOf(worker, p, "11");
+      allWords = allWords.concat(r.words);
+      toks = toks.concat(certTokens(r.words));
+      if (stop()) return null;
+      if (vi === 0 && !good() && Math.max(W, H) > 1500) {
+        const bandH = Math.round(H * 0.4);
+        for (let y0 = 0; y0 < H * 0.7; y0 += Math.round(bandH * 0.6)) scanViews.push([0, y0, W, Math.min(H, y0 + bandH)]);
+      }
+    }
+    let frames = [];
+    if (!good() && !stop()) {
+      try {
+        frames = findRedFrames(canvas);
+      } catch {
+      }
+      debug.frames = frames.map((f) => [f.x, f.y, f.w, f.h].map(Math.round));
+      for (const f of frames) {
+        step("Reading the label area\u2026");
+        const mx = f.w * 0.04;
+        const my = f.h * 0.08;
+        const rect = [f.x - mx, f.y - my, f.x + f.w + mx, f.y + f.h + my];
+        const sc = Math.min(5, 1800 / (rect[2] - rect[0]));
+        const p = prep(canvas, rect, { targetH: (rect[3] - rect[1]) * sc, maxScale: 5 });
+        const r = await wordsOf(worker, p, "11");
+        toks = toks.concat(certTokens(r.words));
+        if (stop()) return null;
+      }
+    }
+    const ranked = rankTokens(toks, W, H);
+    debug.tokens = ranked.map((t) => ({ d: t.digits, x0: Math.round(t.x0), y0: Math.round(t.y0), x1: Math.round(t.x1), y1: Math.round(t.y1), s: +t.score.toFixed(2) }));
+    step("Checking the cert number\u2026");
+    const reads = [];
+    const crops = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const tok of ranked) {
+      if (seen.has(tok.digits) || seen.size >= 2) continue;
+      seen.add(tok.digits);
+      const rr = await rereadToken(worker, canvas, tok, { shouldStop });
+      const wTok = tok === ranked[0] ? 1 : 0.35;
+      reads.push(...rr.reads.map((r) => ({ ...r, weight: r.weight * wTok })));
+      crops.push({ tok, crop: rr.crop });
+      if (stop()) return null;
+    }
+    debug.reads = reads.map((r) => r.digits + "@" + r.via);
+    const cons = consensusDigits(reads);
+    out.certs = cons.map((c) => ({ cert: c.cert, votes: c.votes, share: c.share, source: "ocr" }));
+    if (crops.length) out.cropCert = crops[0].crop;
+    if (out.code) {
+      const i = out.certs.findIndex((c) => c.cert === out.code.cert);
+      const entry = { cert: out.code.cert, votes: i >= 0 ? out.certs[i].votes : 0, share: 1, source: "qr", agree: i === 0 };
+      out.certs = [entry, ...out.certs.filter((c) => c.cert !== out.code.cert)];
+      if (i < 0 && cons.length) out.warnings.push("The QR code and the printed number disagree. Check the digits against the label.");
+    }
+    const top = ranked[0];
+    if (top && !stop()) {
+      step("Reading the label\u2026");
+      let rect = labelRectFromCert(top, W, H);
+      const tcx = (top.x0 + top.x1) / 2;
+      const tcy = (top.y0 + top.y1) / 2;
+      const fr = frames.find((f) => tcx > f.x && tcx < f.x + f.w && tcy > f.y && tcy < f.y + f.h);
+      if (fr) rect = [Math.max(0, fr.x - fr.w * 0.02), Math.max(0, fr.y - fr.h * 0.04), Math.min(W, fr.x + fr.w * 1.02), Math.min(H, fr.y + fr.h * 1.04)];
+      const lw = rect[2] - rect[0];
+      const lh = rect[3] - rect[1];
+      const labs = [];
+      const texts = [];
+      for (const mode of ["gray", "dark", "adaptive"]) {
+        if (stop()) return null;
+        const p = prep(canvas, rect, { targetH: lh * Math.min(3, 1700 / lw), maxScale: 3, mode });
+        const r = await wordsOf(worker, p, "6");
+        texts.push(r.text.replace(/\s+/g, " ").trim());
+        const local = r.words.map((w) => ({ ...w, x0: w.x0 - rect[0], x1: w.x1 - rect[0], y0: w.y0 - rect[1], y1: w.y1 - rect[1] }));
+        labs.push(parseLabelWords(local, { width: lw, height: lh, split: top.x0 + 0.35 * (top.x1 - top.x0) - rect[0] }));
+      }
+      let lab = mergeLabels(labs);
+      if (!stop()) {
+        const p = prep(canvas, [rect[0] + lw * 0.62, rect[1] + lh * 0.18, rect[0] + lw * 0.98, rect[1] + lh * 0.86], { targetH: 260, maxScale: 6, mode: "dark" });
+        const r = await recognize(worker, p.canvas, { psm: "6", whitelist: "0123456789.#MINTGEXVPROUDAH -" });
+        texts.push("grade strip: " + r.text.replace(/\s+/g, " ").trim());
+        const g = gradeFromStrip(r.text);
+        debug.gradeStrip = g;
+        if (!lab.grade) lab.grade = g.grade || g.word;
+        else if (g.grade && g.grade !== lab.grade && (!g.word || Math.floor(Number(g.grade)) === Number(g.word))) lab.grade = g.grade;
+        const WORD = { 10: "GEM MT", 9: "MINT", 8: "NM-MT", 7: "NM", 6: "EX-MT", 5: "EX", 4: "VG-EX", 3: "VG", 2: "GOOD", 1: "PR" };
+        lab.gradeLabel = lab.grade === "A" ? "AUTHENTIC" : lab.grade ? (WORD[Math.floor(Number(lab.grade))] || "") + " " + lab.grade : "";
+      }
+      debug.labelText = texts;
+      debug.labelRect = rect.map(Math.round);
+      out.label = lab;
+      out.cropLabel = cropScaled(canvas, rect[0], rect[1], lw, lh, 640);
+      out.side = lab.year && (lab.grade || lab.name) ? "front" : "back-or-unknown";
+      if (out.side !== "front") out.label = null;
+      else out.warnings.push(...lab.warnings);
+    }
+    return out;
   }
 
   // js/slabscan.js
@@ -4709,7 +5620,9 @@ textarea { min-height: 88px; resize: vertical; }
       scanId: 0,
       liveBusy: false,
       liveTimer: 0,
-      certChoices: []
+      certChoices: [],
+      read: null,
+      crops: { cert: "", label: "" }
     };
     const root = document.createElement("div");
     root.className = "scan-screen slab-scan";
@@ -4744,16 +5657,7 @@ textarea { min-height: 88px; resize: vertical; }
         return render2();
       }
       try {
-        try {
-          st.stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
-            audio: false
-          });
-        } catch (err) {
-          if (err && (err.name === "OverconstrainedError" || err.name === "TypeError")) {
-            st.stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-          } else throw err;
-        }
+        st.stream = await openStream();
       } catch (err) {
         st.camError = cameraMessage(err);
         if (!st.cancelled) render2();
@@ -4786,12 +5690,47 @@ textarea { min-height: 88px; resize: vertical; }
             navigator.vibrate && navigator.vibrate(60);
             stopCamera();
             st.thumb = canvasToDataUrl(f, 240);
+            st.read = null;
+            st.crops = { cert: "", label: "" };
+            st.certChoices = [{ cert: hit.cert, source: "qr", votes: 1, share: 1, agree: false }];
             foundResult({ certNumber: hit.cert, source: "qr", via: hit.via }, {});
           }
         } catch {
         }
         st.liveBusy = false;
       }, 600);
+    }
+    function sharpness(c) {
+      const w = 360;
+      const h = Math.max(1, Math.round(c.height / c.width * w));
+      const t = document.createElement("canvas");
+      t.width = w;
+      t.height = h;
+      const g = t.getContext("2d", { willReadFrequently: true });
+      g.drawImage(c, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h).data;
+      const gray = new Float32Array(w * h);
+      for (let i = 0, p = 0; i < gray.length; i++, p += 4) gray[i] = d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114;
+      let sum = 0;
+      let sum2 = 0;
+      let n = 0;
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x;
+        const l = 4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - w] - gray[i + w];
+        sum += l;
+        sum2 += l * l;
+        n++;
+      }
+      return sum2 / n - sum / n * (sum / n);
+    }
+    async function grabFrames(count = 3) {
+      const frames = [];
+      for (let i = 0; i < count; i++) {
+        const f = frame(4096);
+        if (f) frames.push(f);
+        if (i < count - 1) await new Promise((r) => setTimeout(r, 200));
+      }
+      return frames.map((c) => ({ c, s: sharpness(c) })).sort((a, b) => b.s - a.s).map((x) => x.c);
     }
     function setStatus(text, progress) {
       st.status = text;
@@ -4801,51 +5740,48 @@ textarea { min-height: 88px; resize: vertical; }
       const b = $3(".scan-bar > i", root);
       if (b) b.style.width = Math.round(st.progress * 100) + "%";
     }
-    async function processImage(source) {
+    const STEP_PROGRESS = { "Looking for the QR code\u2026": 0.15, "Reading the numbers\u2026": 0.35, "Checking the cert number\u2026": 0.6, "Reading the label\u2026": 0.8 };
+    async function processImage(source, more = []) {
       const myId = ++st.scanId;
       const stale = () => st.cancelled || myId !== st.scanId;
       st.step = "working";
       st.progress = 0.05;
-      st.status = "Looking for the QR code\u2026";
+      st.status = "Opening the photo\u2026";
       stopCamera();
       render2();
       let canvas;
       try {
-        canvas = await toCanvas(source, 2400);
+        canvas = await toCanvas(source, 4096);
       } catch (err) {
         if (stale()) return;
         st.fail = err && err.message ? err.message : "Could not open that photo.";
         st.step = "fail";
+        st.read = null;
         return render2();
       }
       if (stale()) return;
       st.thumb = canvasToDataUrl(canvas, 240);
-      let code = null;
-      try {
-        code = await readCode(canvas);
-      } catch {
-      }
-      if (stale()) return;
-      setStatus("Reading the label\u2026", 0.3);
-      let label = null;
+      let read = null;
       let ocrFail = "";
       try {
-        const worker = await getWorker((text, p) => !stale() && setStatus(text, 0.3 + p * 0.3));
-        label = await readSlabLabel(canvas, { worker, shouldStop: stale, onStep: (s) => !stale() && setStatus(s, 0.8) });
+        const worker = await getWorker((text, p) => !stale() && setStatus(text, 0.05 + p * 0.1));
+        const tryFrames = [canvas, ...more.slice(0, 2)];
+        for (const f of tryFrames) {
+          read = await readSlab2(f, { worker, shouldStop: stale, onStep: (t) => !stale() && setStatus(t, STEP_PROGRESS[t] || st.progress) });
+          if (stale()) return;
+          if (read && read.certs.length && (read.certs[0].source === "qr" || read.certs[0].votes >= 2)) break;
+        }
       } catch (err) {
         ocrFail = "The label reader needs an internet connection the first time it runs (about 7 MB, then it is saved on this phone).";
       }
       if (stale()) return;
-      const certs = [];
-      if (code) certs.push({ cert: code.cert, source: "qr" });
-      for (const c of label && label.certs || []) if (!certs.some((x) => x.cert === c.cert)) certs.push({ cert: c.cert, source: "ocr" });
-      if (!certs.length) {
-        st.fail = (ocrFail ? ocrFail + " " : "") + "Couldn\u2019t find a cert number. Try the QR code on the back of the label, or retake closer with good light, or type the number.";
-        st.step = "fail";
-        return render2();
-      }
+      st.read = read;
+      st.crops = { cert: read && read.cropCert ? canvasToDataUrl(read.cropCert, 520, 0.8) : "", label: read && read.cropLabel ? canvasToDataUrl(read.cropLabel, 640, 0.8) : "" };
+      st.fail = ocrFail;
+      const certs = (read && read.certs || []).slice(0, 5);
       st.certChoices = certs;
-      foundResult({ certNumber: certs[0].cert, source: certs[0].source, via: code ? code.via : "" }, label && label.label || {});
+      const lab = read && read.label || {};
+      foundResult({ certNumber: certs[0] ? certs[0].cert : "", source: certs[0] ? certs[0].source : "none" }, lab);
     }
     function foundResult(base, label) {
       st.result = {
@@ -4860,7 +5796,7 @@ textarea { min-height: 88px; resize: vertical; }
         cardNumber: label.number || "",
         slabVariety: label.variety || ""
       };
-      st.step = "found";
+      st.step = base.certNumber ? "found" : "fail";
       render2();
     }
     function header(title) {
@@ -4868,16 +5804,18 @@ textarea { min-height: 88px; resize: vertical; }
     }
     function viewCapture() {
       const cam = st.stream ? `<div class="scan-cam"><video playsinline muted autoplay></video><div class="scan-guide slab-guide" aria-hidden="true"></div>
-          <p class="scan-tip">Fit the whole slab in the outline, label at the top. Scanning the QR on the back reads instantly.</p></div>` : `<div class="scan-cam scan-cam-off"><div class="scan-msg" role="status">${st.camError ? esc3(st.camError) : "Starting camera\u2026"}</div></div>`;
+          <p class="scan-tip">Fill the frame with the label at the top of the slab. Tilt it a little to dodge glare, or aim at the QR code on the back.</p></div>` : `<div class="scan-cam scan-cam-off"><div class="scan-msg" role="status">${st.camError ? esc3(st.camError) : "Starting camera\u2026"}</div></div>`;
       return `${header("Scan a PSA slab")}
       ${cam}
       <div class="scan-actions">
         ${st.stream ? `<button type="button" class="btn btn-primary btn-lg" data-act="capture">Capture label</button>` : `<button type="button" class="btn btn-lg" data-act="retry-cam">Try camera again</button>`}
         <label class="btn btn-lg${st.stream ? "" : " btn-primary"}" for="slab-file">Choose photo</label>
         <input id="slab-file" class="scan-file" type="file" accept="image/*" aria-label="Choose a photo of a slab">
+        <label class="btn btn-lg" for="slab-cam-app">Use camera app</label>
+        <input id="slab-cam-app" class="scan-file" type="file" accept="image/*" capture="environment" aria-label="Take a photo with the phone camera app">
       </div>
       <form class="slab-manual" data-form="manual-cert">
-        <label class="field"><span class="lbl">Or type the cert number (8 digits on the label)</span>
+        <label class="field"><span class="lbl">Or type the cert number (8 or 9 digits, bottom right of the label)</span>
           <input name="cert" type="text" inputmode="numeric" autocomplete="off" placeholder="12345678" aria-label="PSA cert number"></label>
         <button class="btn btn-lg" type="submit">Use this number</button>
         <p class="hint slab-manual-msg" role="alert" hidden></p>
@@ -4897,48 +5835,69 @@ textarea { min-height: 88px; resize: vertical; }
       return `${header("Scan a PSA slab")}
       <div class="scan-work">
         <div class="scan-msg" role="alert">${esc3(st.fail || "Something went wrong.")}</div>
-        <form class="slab-manual" data-form="manual-cert" style="width:100%">
-          <label class="field"><span class="lbl">Cert number</span>
-            <input name="cert" type="text" inputmode="numeric" autocomplete="off" placeholder="12345678" aria-label="PSA cert number"></label>
-          <button class="btn btn-lg" type="submit">Use this number</button>
-          <p class="hint slab-manual-msg" role="alert" hidden></p>
-        </form>
         <div class="scan-actions">
           <button type="button" class="btn btn-primary btn-lg" data-act="retake">Try again</button>
           <button type="button" class="btn btn-lg" data-act="manual-empty">Fill in by hand</button>
         </div>
       </div>`;
     }
+    function confidenceNote(r) {
+      const read = st.read;
+      const top = st.certChoices[0];
+      if (!r.certNumber) return { level: "none", text: "" };
+      if (r.source === "manual") return { level: "ok", text: "Typed by you." };
+      if (r.source === "qr") {
+        const agree = top && top.agree;
+        return { level: "ok", text: agree ? "The QR code and the printed number agree." : "Read from the QR code. Compare it with the printed number." };
+      }
+      if (r.source === "ocr" && top) {
+        const n = top.votes || 0;
+        if (n >= 3 && top.share >= 0.7) return { level: "ok", text: `${n} separate reads of the printed number agree. Still compare each digit with the label.` };
+        return { level: "warn", text: "Not sure about this number: the reads disagreed. Compare each digit with the label and fix it below." };
+      }
+      return { level: "warn", text: read ? "Compare each digit with the label." : "" };
+    }
     function viewFound() {
       const r = st.result;
-      const rows = [
-        ["Grade", r.grade ? gradeBadge({ grader: "PSA", grade: r.grade, qualifier: r.qualifier }) + (r.gradeLabel ? " \xB7 " + r.gradeLabel : "") : ""],
-        ["Card", r.cardName],
-        ["Number", r.cardNumber ? "#" + r.cardNumber : ""],
-        ["Year", r.year],
-        ["Set / brand", r.set],
-        ["Variety", r.slabVariety]
-      ].filter((x) => x[1]);
+      const none = !r.certNumber;
+      const note = confidenceNote(r);
       const alt = st.certChoices.filter((c) => c.cert !== r.certNumber);
-      return `${header("Is this your slab?")}
+      const warnings = st.read && st.read.warnings || [];
+      const tips = none || note.level === "warn";
+      const srcLabel = r.source === "qr" ? "from the QR code" : r.source === "manual" ? "typed" : r.source === "ocr" ? "read from the label" : "";
+      const fld = (name, label, val, attrs = "") => `<label class="field"><span class="lbl">${esc3(label)}</span><input name="${name}" type="text" autocomplete="off" value="${esc3(val)}" ${attrs}></label>`;
+      return `${header(none ? "Couldn\u2019t read the cert number" : "Is this your slab?")}
       <div class="scan-body">
+        ${st.fail ? `<div class="scan-msg" role="alert">${esc3(st.fail)}</div>` : ""}
         <div class="scan-read">
           ${st.thumb ? `<img class="scan-preview sm" alt="Your photo" src="${esc3(st.thumb)}">` : ""}
           <div>
-            <p class="lbl" style="margin:0">PSA cert number ${r.source === "qr" ? "(from the QR code)" : r.source === "manual" ? "(typed)" : "(read from the label)"}</p>
-            <p class="slab-cert" style="margin:2px 0">${esc3(r.certNumber)}</p>
+            <p class="lbl" style="margin:0">PSA cert number ${srcLabel ? "(" + srcLabel + ")" : ""}</p>
+            <p class="slab-cert" style="margin:2px 0">${esc3(r.certNumber || "\u2014")}</p>
+            ${note.text ? `<p class="hint slab-conf slab-conf-${note.level}" style="margin:0">${esc3(note.text)}</p>` : ""}
           </div>
         </div>
         <form class="scan-fix" data-form="fix-cert">
-          <label class="field" style="grid-column:1/-1"><span class="lbl">Cert number (fix it if a digit is off)</span>
-            <input name="cert" type="text" inputmode="numeric" autocomplete="off" value="${esc3(r.certNumber)}"></label>
-          ${alt.length ? `<div class="chip-row" style="grid-column:1/-1" role="group" aria-label="Other numbers that were read">${alt.map((c) => `<button type="button" class="chip" data-alt-cert="${esc3(c.cert)}">${esc3(c.cert)}</button>`).join("")}</div>` : ""}
-          <button class="btn btn-primary btn-lg" type="submit">Use this slab</button>
+          <label class="field slab-cert-field" style="grid-column:1/-1"><span class="lbl">Cert number: check it against the label and fix any digit</span>
+            <input name="cert" class="slab-cert-input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 164134147" value="${esc3(r.certNumber)}"></label>
+          ${alt.length ? `<div class="chip-row" style="grid-column:1/-1" role="group" aria-label="Other numbers that were read">${alt.map((c) => `<button type="button" class="chip" data-alt-cert="${esc3(c.cert)}">${esc3(c.cert)} <small>${c.source === "qr" ? "QR" : "label"}</small></button>`).join("")}</div>` : ""}
+          <div class="slab-confirm-fields" style="grid-column:1/-1">
+            ${fld("grade", "PSA grade", r.grade, 'inputmode="decimal" size="4"')}
+            ${fld("year", "Year", r.year, 'inputmode="numeric" size="5"')}
+            ${fld("cardName", "Card name", r.cardName)}
+            ${fld("cardNumber", "Card #", r.cardNumber, 'size="6"')}
+            ${fld("set", "Set / brand", r.set)}
+            ${fld("slabVariety", "Variety", r.slabVariety)}
+          </div>
+          <button class="btn btn-primary btn-lg" type="submit">${none ? "Continue with this number" : "Use this slab"}</button>
         </form>
-        ${rows.length ? `<div class="help"><strong>Read from the label</strong> (check these, the next screen lets you edit them):
-          <ul class="slab-read-list">${rows.map((x) => `<li><span>${esc3(x[0])}</span> <strong>${esc3(x[1])}</strong></li>`).join("")}</ul></div>` : `<div class="help">No label text was read. On the next screen, tap <strong>Look up</strong> to fill the details from PSA, or type them in.</div>`}
-        <p class="hint">${r.source === "ocr" ? "Tip: the QR code on the back of the label is the most reliable way to read the number. Double-check against the printed digits." : ""}</p>
-        <div class="scan-actions"><button type="button" class="btn btn-lg" data-act="retake">Retake</button></div>
+        ${warnings.map((w) => `<p class="hint slab-conf-warn" role="status">${esc3(w)}</p>`).join("")}
+        ${tips ? `<div class="help slab-tips"><strong>${none ? "Nothing readable was found." : "To get a surer read:"}</strong>
+          <ul><li>Fill the frame with the <strong>label</strong> at the top of the slab.</li><li>Avoid glare: tilt the slab slightly, no flash.</li><li>Or scan the <strong>QR code on the back</strong> of the label: it is exact.</li><li>Or type the number printed at the bottom right of the front label.</li></ul></div>` : ""}
+        ${st.crops.cert || st.crops.label ? `<details class="slab-crops"${tips ? " open" : ""}><summary>What the scanner saw</summary>
+          ${st.crops.cert ? `<p class="hint" style="margin:6px 0 2px">Cert number area</p><img class="slab-crop" alt="Cert number area the scanner read" src="${esc3(st.crops.cert)}">` : ""}
+          ${st.crops.label ? `<p class="hint" style="margin:6px 0 2px">Label area</p><img class="slab-crop" alt="Label area the scanner read" src="${esc3(st.crops.label)}">` : ""}</details>` : ""}
+        <div class="scan-actions"><button type="button" class="btn btn-lg" data-act="retake">Retake</button>${none ? `<button type="button" class="btn btn-lg" data-act="manual-empty">Fill in by hand</button>` : ""}</div>
       </div>`;
     }
     function render2() {
@@ -4972,7 +5931,10 @@ textarea { min-height: 88px; resize: vertical; }
       if (t.dataset.altCert) {
         const c = st.certChoices.find((x) => x.cert === t.dataset.altCert);
         if (c) {
-          st.result = { ...st.result, certNumber: c.cert, source: c.source };
+          const form = $3('[data-form="fix-cert"]', root);
+          const keep = {};
+          if (form) for (const f of ["grade", "year", "cardName", "cardNumber", "set", "slabVariety"]) keep[f] = form[f] ? form[f].value : "";
+          st.result = { ...st.result, ...keep, certNumber: c.cert, source: c.source };
           render2();
         }
         return;
@@ -4981,8 +5943,18 @@ textarea { min-height: 88px; resize: vertical; }
         case "close":
           return close();
         case "capture": {
-          const f = frame(2400);
-          if (f) processImage(f);
+          if (st.capturing) return;
+          st.capturing = true;
+          t.disabled = true;
+          t.textContent = "Hold still\u2026";
+          takeStill(st.stream).then(async (still) => {
+            const fs = await grabFrames(still ? 2 : 3);
+            st.capturing = false;
+            if (st.cancelled) return;
+            if (still) processImage(still.canvas, fs);
+            else if (fs.length) processImage(fs[0], fs.slice(1));
+            else render2();
+          });
           return;
         }
         case "retry-cam":
@@ -5000,7 +5972,7 @@ textarea { min-height: 88px; resize: vertical; }
     });
     root.addEventListener("change", (e) => {
       const f = e.target;
-      if (f && f.id === "slab-file" && f.files && f.files[0]) {
+      if (f && (f.id === "slab-file" || f.id === "slab-cam-app") && f.files && f.files[0]) {
         const file = f.files[0];
         f.value = "";
         processImage(file);
@@ -5021,6 +5993,9 @@ textarea { min-height: 88px; resize: vertical; }
         }
         stopCamera();
         st.certChoices = [];
+        st.read = null;
+        st.crops = { cert: "", label: "" };
+        st.fail = "";
         return foundResult({ certNumber: cert, source: "manual" }, {});
       }
       if (form.dataset.form === "fix-cert") {
@@ -5030,7 +6005,20 @@ textarea { min-height: 88px; resize: vertical; }
           form.cert.setCustomValidity("");
           return;
         }
-        finish({ ...st.result, certNumber: normalizeCert(cert) });
+        const v = (n) => form[n] ? form[n].value.trim() : "";
+        const grade = normalizeGrade(v("grade").replace(/^psa\s*/i, "")) || "";
+        finish({
+          ...st.result,
+          certNumber: normalizeCert(cert),
+          source: cert === st.result.certNumber ? st.result.source : "manual",
+          grade,
+          gradeLabel: grade === st.result.grade ? st.result.gradeLabel : "",
+          year: v("year"),
+          cardName: v("cardName"),
+          cardNumber: v("cardNumber").replace(/^#/, ""),
+          set: v("set"),
+          slabVariety: v("slabVariety")
+        });
       }
     });
     render2();
@@ -5610,6 +6598,8 @@ textarea { min-height: 88px; resize: vertical; }
     <input type="hidden" name="${prefix}tcgUrl" value="${esc4(values.tcgplayerUrl || "")}">
     <input type="hidden" name="${prefix}tcgCents" value="${esc4(values.tcgplayerMarketCents || "")}">
     <input type="hidden" name="${prefix}tcgKey" value="${esc4(values.tcgplayerPriceKey || "")}">
+    <input type="hidden" name="${prefix}tcgAt" value="${esc4(values.tcgplayerUpdatedAt || "")}">
+    <p class="hint tcg-price"${values.tcgplayerMarketCents ? "" : " hidden"}>${values.tcgplayerMarketCents ? "TCGplayer market (Near Mint): <strong>" + esc4(formatMoney(values.tcgplayerMarketCents)) + "</strong>" + (values.tcgplayerUpdatedAt ? " \xB7 updated " + esc4(values.tcgplayerUpdatedAt) : "") : ""}</p>
     ${img ? `<img class="thumb" alt="" src="${esc4(img)}">` : ""}
     <p class="hint tcg-link-wrap"${values.cardName ? "" : " hidden"}>
       <a class="tcg-link" target="_blank" rel="noopener noreferrer" href="${esc4(tcgplayerSearchUrl(values))}">Open on TCGplayer</a>
@@ -5617,15 +6607,21 @@ textarea { min-height: 88px; resize: vertical; }
     </p>
   </div>`;
   }
-  function setHidden(box, prefix, vals) {
+  function setHidden(box2, prefix, vals) {
     for (const [k, v] of Object.entries(vals)) {
-      const el = $4(`[name="${prefix}${k}"]`, box);
+      const el = $4(`[name="${prefix}${k}"]`, box2);
       if (el) el.value = v == null ? "" : v;
     }
   }
-  function fillCardBox(box, prefix, d) {
+  function showTcgPrice(box2, cents, at) {
+    const el = $4(".tcg-price", box2);
+    if (!el) return;
+    el.hidden = !cents;
+    el.innerHTML = cents ? "TCGplayer market (Near Mint): <strong>" + esc4(formatMoney(cents)) + "</strong>" + (at ? " \xB7 updated " + esc4(String(at).slice(0, 10)) : "") : "";
+  }
+  function fillCardBox(box2, prefix, d) {
     const set = (name, v) => {
-      const el = $4(`[name="${prefix}${name}"]`, box);
+      const el = $4(`[name="${prefix}${name}"]`, box2);
       if (el && v != null) el.value = v;
     };
     set("cardName", d.cardName ?? "");
@@ -5634,32 +6630,33 @@ textarea { min-height: 88px; resize: vertical; }
     if (d.rarity !== void 0) set("rarity", d.rarity);
     if (d.condition) set("condition", d.condition);
     if (d.variant !== void 0) {
-      const sel = $4(`[name="${prefix}variant"]`, box);
+      const sel = $4(`[name="${prefix}variant"]`, box2);
       if (sel) {
         if (d.variant && ![...sel.options].some((o) => o.value === d.variant)) sel.add(new Option(d.variant, d.variant));
         sel.value = d.variant;
       }
     }
     if (d.language) {
-      const sel = $4(`[name="${prefix}language"]`, box);
+      const sel = $4(`[name="${prefix}language"]`, box2);
       if (sel) {
         if (![...sel.options].some((o) => o.value === d.language)) sel.add(new Option(d.language, d.language));
         sel.value = d.language;
       }
     }
     set("imageUrl", d.imageUrl || "");
-    setHidden(box, prefix, { apiId: d.apiId || "", tcgUrl: d.tcgplayerUrl || "", tcgCents: d.tcgplayerMarketCents || "", tcgKey: d.tcgplayerPriceKey || "" });
-    const wrap = $4(".tcg-link-wrap", box);
-    const a = $4(".tcg-link", box);
+    setHidden(box2, prefix, { apiId: d.apiId || "", tcgUrl: d.tcgplayerUrl || "", tcgCents: d.tcgplayerMarketCents || "", tcgKey: d.tcgplayerPriceKey || "", tcgAt: d.tcgplayerUpdatedAt || "" });
+    showTcgPrice(box2, d.tcgplayerMarketCents, d.tcgplayerUpdatedAt);
+    const wrap = $4(".tcg-link-wrap", box2);
+    const a = $4(".tcg-link", box2);
     if (a) a.href = d.tcgplayerUrl || tcgplayerSearchUrl({ cardName: d.cardName, set: d.set, cardNumber: d.cardNumber });
     if (wrap) wrap.hidden = !d.cardName;
-    let img = $4("img.thumb", box);
+    let img = $4("img.thumb", box2);
     if (d.imageUrl && safeImg2(d.imageUrl)) {
       if (!img) {
         img = document.createElement("img");
         img.className = "thumb";
         img.alt = "";
-        $4(`[name="${prefix}tcgKey"]`, box).after(img);
+        $4(`[name="${prefix}tcgKey"]`, box2).after(img);
       }
       img.src = safeImg2(d.imageUrl);
     } else if (img) img.remove();
@@ -5673,37 +6670,45 @@ textarea { min-height: 88px; resize: vertical; }
     }
     return el;
   }
-  function startScanFor(box, prefix) {
+  function startScanFor(box2, prefix) {
     openScanner({
       root: scannerHost(),
       mode: "fill",
       onFill: (d) => {
-        fillCardBox(box, prefix, d);
-        toast("Card filled in. Check it, then save.");
+        fillCardBox(box2, prefix, d);
+        const list = box2.closest("form")?.querySelector(`[name="${prefix}list"]`);
+        if (list && !list.value.trim() && d.listPriceCents) list.value = centsToInput(d.listPriceCents);
+        toast(d.tcgplayerMarketCents ? "Card filled in with the TCGplayer market price. Check it, then save." : "Card filled in. Check it, then save.");
       },
       onManual: (p) => {
-        fillCardBox(box, prefix, { cardName: p.cardName || "", cardNumber: p.cardNumber || "", language: p.language });
-        const input = $4('input[type="search"]', box);
+        fillCardBox(box2, prefix, { cardName: p.cardName || "", cardNumber: p.cardNumber || "", language: p.language });
+        const input = $4('input[type="search"]', box2);
         input && input.focus();
       }
     });
   }
   function bindLookups(root = document) {
-    $$(".card-lookup", root).forEach((box) => {
-      $4("[data-scan]", box)?.addEventListener("click", () => startScanFor(box, box.dataset.prefix || ""));
-      const input = $4('input[type="search"]', box);
-      const results = $4(".lookup-results", box);
-      const msg = $4(".lookup-msg", box);
-      const prefix = box.dataset.prefix || "";
+    $$(".card-lookup", root).forEach((box2) => {
+      $4("[data-scan]", box2)?.addEventListener("click", () => startScanFor(box2, box2.dataset.prefix || ""));
+      const input = $4('input[type="search"]', box2);
+      const results = $4(".lookup-results", box2);
+      const msg = $4(".lookup-msg", box2);
+      const prefix = box2.dataset.prefix || "";
       const apply = (card) => {
-        $4(`[name="${prefix}cardName"]`, box).value = card.name || "";
-        $4(`[name="${prefix}set"]`, box).value = card.set || "";
-        $4(`[name="${prefix}cardNumber"]`, box).value = card.number || "";
-        $4(`[name="${prefix}rarity"]`, box).value = card.rarity || "";
-        $4(`[name="${prefix}imageUrl"]`, box).value = card.imageUrl || "";
-        setHidden(box, prefix, { apiId: card.apiId || "", tcgUrl: card.tcgUrl || "", tcgCents: "", tcgKey: "" });
-        const wrap = $4(".tcg-link-wrap", box);
-        const a = $4(".tcg-link", box);
+        $4(`[name="${prefix}cardName"]`, box2).value = card.name || "";
+        $4(`[name="${prefix}set"]`, box2).value = card.set || "";
+        $4(`[name="${prefix}cardNumber"]`, box2).value = card.number || "";
+        $4(`[name="${prefix}rarity"]`, box2).value = card.rarity || "";
+        $4(`[name="${prefix}imageUrl"]`, box2).value = card.imageUrl || "";
+        const vsel = $4(`[name="${prefix}variant"]`, box2);
+        const sv = vsel && vsel.value ? splitVariant(vsel.value) : null;
+        const ref = sv && (sv.finish || sv.print) ? tcgReference(card, sv.finish, sv.print) : defaultReference(card);
+        setHidden(box2, prefix, { apiId: card.apiId || "", tcgUrl: card.tcgUrl || "", tcgCents: ref.marketCents || "", tcgKey: ref.priceKey || "", tcgAt: String(ref.updatedAt || "").slice(0, 10) });
+        showTcgPrice(box2, ref.marketCents, ref.updatedAt);
+        const listEl = box2.closest("form")?.querySelector(`[name="${prefix}list"]`);
+        if (listEl && !listEl.value.trim() && ref.marketCents) listEl.value = centsToInput(conditionAdjustedCents(ref.marketCents, ($4(`[name="${prefix}condition"]`, box2) || {}).value || "NM"));
+        const wrap = $4(".tcg-link-wrap", box2);
+        const a = $4(".tcg-link", box2);
         if (a) a.href = tcgplayerSearchUrl({ cardName: card.name, set: card.set, cardNumber: card.number });
         if (wrap) wrap.hidden = !card.name;
         results.hidden = true;
@@ -5743,12 +6748,12 @@ textarea { min-height: 88px; resize: vertical; }
         results._cards = out.cards;
       }, 280);
       input.addEventListener("input", () => {
-        const a = $4(".tcg-link", box);
-        const wrap = $4(".tcg-link-wrap", box);
+        const a = $4(".tcg-link", box2);
+        const wrap = $4(".tcg-link-wrap", box2);
         if (a) a.href = tcgplayerSearchUrl({
           cardName: input.value,
-          set: ($4(`[name="${prefix}set"]`, box) || {}).value,
-          cardNumber: ($4(`[name="${prefix}cardNumber"]`, box) || {}).value
+          set: ($4(`[name="${prefix}set"]`, box2) || {}).value,
+          cardNumber: ($4(`[name="${prefix}cardNumber"]`, box2) || {}).value
         });
         if (wrap) wrap.hidden = !input.value;
         run(input.value);
@@ -5777,6 +6782,7 @@ textarea { min-height: 88px; resize: vertical; }
       tcgplayerUrl: form[prefix + "tcgUrl"]?.value || "",
       tcgplayerMarketCents: Number(form[prefix + "tcgCents"]?.value) || 0,
       tcgplayerPriceKey: form[prefix + "tcgKey"]?.value || "",
+      tcgplayerUpdatedAt: form[prefix + "tcgAt"]?.value || "",
       qty: Math.max(1, Number(form[prefix + "qty"]?.value) || 1),
       costCents: parseMoneyToCents(form[prefix + "cost"]?.value),
       priceCents: parseMoneyToCents(form[prefix + "price"]?.value),
@@ -6003,11 +7009,11 @@ textarea { min-height: 88px; resize: vertical; }
       toast("Added to cart");
     }));
     const search = $4("#sell-search");
-    const box = $4("#quick-lookup");
+    const box2 = $4("#quick-lookup");
     const msg = $4("#quick-msg");
     const runLookup = debounce(async (q, { signal } = {}) => {
       if (!q || q.trim().length < 2) {
-        box.hidden = true;
+        box2.hidden = true;
         msg.hidden = true;
         return;
       }
@@ -6018,11 +7024,11 @@ textarea { min-height: 88px; resize: vertical; }
       if (out.error) {
         msg.hidden = false;
         msg.textContent = out.error;
-        box.hidden = true;
+        box2.hidden = true;
         return;
       }
       if (!out.cards.length) {
-        box.hidden = true;
+        box2.hidden = true;
         if (!inStock) {
           msg.hidden = false;
           msg.textContent = "No catalog match. Use quick-sell to enter it yourself.";
@@ -6030,15 +7036,15 @@ textarea { min-height: 88px; resize: vertical; }
         return;
       }
       msg.hidden = true;
-      box.hidden = false;
-      box.innerHTML = `<div class="hint" style="padding:8px 10px">Not in stock? Tap a catalog result to quick-sell.</div>` + out.cards.map((c, i) => {
+      box2.hidden = false;
+      box2.innerHTML = `<div class="hint" style="padding:8px 10px">Not in stock? Tap a catalog result to quick-sell.</div>` + out.cards.map((c, i) => {
         const img = safeImg2(c.imageUrl);
         return `<button type="button" data-qi="${i}">
         ${img ? `<img class="thumb" alt="" src="${esc4(img)}">` : `<div class="thumb ph">Card</div>`}
         <span><strong>${esc4(c.name)}</strong><br><span class="hint">${esc4([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" \xB7 "))}</span></span>
       </button>`;
       }).join("");
-      box._cards = out.cards;
+      box2._cards = out.cards;
     }, 280);
     search?.addEventListener("input", () => {
       state.sellQuery = search.value;
@@ -6050,10 +7056,10 @@ textarea { min-height: 88px; resize: vertical; }
       });
       runLookup(search.value);
     });
-    box?.addEventListener("click", (e) => {
+    box2?.addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-qi]");
       if (!btn) return;
-      const card = (box._cards || [])[Number(btn.dataset.qi)];
+      const card = (box2._cards || [])[Number(btn.dataset.qi)];
       if (card) openQuickSell({
         cardName: card.name,
         cardNumber: card.number,
@@ -6444,6 +7450,7 @@ textarea { min-height: 88px; resize: vertical; }
     const rows = state.inventory.slice().sort((a, b) => (a.cardName || "").localeCompare(b.cardName || ""));
     return `<div class="spread"><h1 style="margin:0">Stock</h1>
       <span class="row" style="gap:8px"><a class="btn btn-primary" href="#/stock/new">Add card</a></span></div>
+    ${state.inventory.some((i) => i.apiId) ? `<div class="row" style="gap:8px;margin-top:10px;align-items:center"><button type="button" class="btn" id="refresh-market">Refresh TCGplayer prices</button><span class="hint" id="refresh-market-msg" role="status"></span></div>` : ""}
     <div class="row stock-scan-row" style="gap:8px;margin-top:10px">
       <button type="button" class="btn btn-accent" id="scan-stock" style="flex:1">Scan card</button>
       <button type="button" class="btn btn-accent" id="scan-slab" style="flex:1">Scan slab</button>
@@ -6454,8 +7461,44 @@ textarea { min-height: 88px; resize: vertical; }
         <div class="meta"><h3>${esc4(i.cardName || "Untitled")}</h3>
           <p>${esc4([i.set, i.cardNumber ? "#" + i.cardNumber : "", i.grader ? "" : i.condition].filter(Boolean).join(" \xB7 "))} \xB7 ${i.qty} on hand</p>
           <p class="tags">${i.grader && i.grade ? `<span class="tag tag-grade">${esc4(gradeBadge(i))}</span>` : ""}${i.variant ? `<span class="tag">${esc4(i.variant)}</span>` : ""}<span class="tag${normalizeLanguage(i.language) === "English" ? "" : " tag-alt"}">${esc4(normalizeLanguage(i.language))}</span></p></div>
-        <span class="money">${formatMoney(i.listPriceCents)}</span>
+        <span class="money">${formatMoney(i.listPriceCents)}${i.tcgplayerMarketCents ? `<br><small class="hint">mkt ${esc4(formatMoney(i.tcgplayerMarketCents))}</small>` : ""}</span>
       </a>`).join("") : `<div class="empty"><p>No inventory yet. Scan a card, add one by hand, or check \u201CAdd to inventory\u201D when you log a buy.</p></div>`}</div>`;
+  }
+  async function refreshMarketPrices() {
+    const btn = $4("#refresh-market");
+    const msg = $4("#refresh-market-msg");
+    const items = state.inventory.filter((i) => i.apiId && !i.grader);
+    if (!items.length) {
+      if (msg) msg.textContent = "No catalog-matched raw cards to price.";
+      return;
+    }
+    btn.disabled = true;
+    if (msg) msg.textContent = "Getting prices\u2026";
+    const { byId, error } = await fetchMarketPrices(items.map((i) => i.apiId));
+    let changed = 0;
+    let missing = 0;
+    for (const it of items) {
+      const card = byId[it.apiId];
+      if (!card) {
+        missing++;
+        continue;
+      }
+      const sv = splitVariant(it.variant);
+      const ref = sv.finish || sv.print ? tcgReference(card, sv.finish, sv.print) : defaultReference(card);
+      if (!ref.marketCents) {
+        missing++;
+        continue;
+      }
+      const at = String(ref.updatedAt || "").slice(0, 10);
+      if (ref.marketCents !== it.tcgplayerMarketCents || at !== it.tcgplayerUpdatedAt) {
+        await putInventoryItem({ ...it, tcgplayerMarketCents: ref.marketCents, tcgplayerPriceKey: ref.priceKey, tcgplayerUpdatedAt: at, tcgplayerUrl: ref.url || it.tcgplayerUrl });
+        changed++;
+      }
+    }
+    await refresh();
+    render();
+    const m = $4("#refresh-market-msg");
+    if (m) m.textContent = error && !changed ? error : `Updated ${changed} card${changed === 1 ? "" : "s"}.${missing ? " " + missing + " had no TCGplayer price." : ""}${error ? " " + error : ""}`;
   }
   function startSlabScanFromStock() {
     openSlabScanner({
@@ -6485,13 +7528,14 @@ textarea { min-height: 88px; resize: vertical; }
     });
   }
   function bindStock() {
+    $4("#refresh-market")?.addEventListener("click", refreshMarketPrices);
     $4("#scan-slab")?.addEventListener("click", startSlabScanFromStock);
     $4("#scan-stock")?.addEventListener("click", () => {
       openScanner({
         root: scannerHost(),
         mode: "save",
         onSave: async (d) => {
-          await addInventoryLines([{ ...d, listPriceCents: 0 }]);
+          await addInventoryLines([{ ...d, listPriceCents: d.listPriceCents || 0 }]);
           await refresh();
           toast(d.cardName + " added to stock.");
           render();
@@ -6526,7 +7570,7 @@ textarea { min-height: 88px; resize: vertical; }
       ${id ? `<button type="button" class="btn btn-danger btn-lg" id="delete-stock" style="margin-top:8px">Delete from stock</button>` : ""}
     </form>`;
   }
-  async function matchRawCard(form, box, c) {
+  async function matchRawCard(form, box2, c) {
     const msg = $4(".slab-msg", form);
     try {
       const out = await scanLookup({ number: c.cardNumber, total: "", alts: [], name: c.cardName, runs: [] });
@@ -6536,7 +7580,7 @@ textarea { min-height: 88px; resize: vertical; }
       if (pool.length !== 1) return;
       const m = pool[0];
       const cur = lineFromForm(form, "s_");
-      fillCardBox(box, "s_", {
+      fillCardBox(box2, "s_", {
         cardName: cur.cardName,
         set: cur.set,
         cardNumber: cur.cardNumber,
@@ -6555,7 +7599,7 @@ textarea { min-height: 88px; resize: vertical; }
     const form = $4("#stock-form");
     if (!form) return;
     bindLookups(form);
-    const box = $4(".card-lookup", form);
+    const box2 = $4(".card-lookup", form);
     const setField = (name, v) => {
       const el = form["s_" + name];
       if (!el || v == null || v === "") return;
@@ -6573,7 +7617,7 @@ textarea { min-height: 88px; resize: vertical; }
         setField("variant", p.variant);
         form.s_cardName.dispatchEvent(new Event("input", { bubbles: true }));
       },
-      matchRaw: (c) => matchRawCard(form, box, c),
+      matchRaw: (c) => matchRawCard(form, box2, c),
       toast,
       setList: (cents) => {
         form.s_list.value = centsToInput(cents);
