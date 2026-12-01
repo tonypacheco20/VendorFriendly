@@ -544,6 +544,14 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
 .scan-price-line strong { color: var(--ok); }
 .tcg-price { margin: 4px 0; }
 .scan-list-note { margin: -6px 0 10px; }
+.scan-asof { margin: 2px 0; }
+.scan-asof.stale strong { color: var(--warn); }
+.scan-price.stale, .scan-price:has(.scan-asof.stale) { border-left-color: var(--warn); }
+.scan-check-tcg { margin-top: 4px; min-height: 44px; display: inline-flex; align-items: center; }
+.slab-verify { margin: 8px 0; }
+.slab-verify .help { margin: 0; }
+.slab-verify-ok { border-left: 4px solid var(--ok); }
+.slab-verify-bad { border-left: 4px solid var(--red); }
 
   </style>
   <script>
@@ -1207,6 +1215,27 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       exact: exact && !!market
     };
   }
+  var PRICE_SOURCE = "pokemontcg.io (TCGplayer data)";
+  var STALE_DAYS = 3;
+  function priceAgeDays(asOf, now = /* @__PURE__ */ new Date()) {
+    const m = String(asOf || "").match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+    if (!m) return null;
+    const t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const n = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(0, Math.round((n - t) / 864e5));
+  }
+  function isStalePrice(asOf, now = /* @__PURE__ */ new Date()) {
+    const d = priceAgeDays(asOf, now);
+    return d == null || d > STALE_DAYS;
+  }
+  function asOfLabel(asOf, now = /* @__PURE__ */ new Date()) {
+    const d = priceAgeDays(asOf, now);
+    const m = String(asOf || "").match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+    if (d == null || !m) return "date unknown";
+    const date = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    const txt = date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+    return `as of ${txt} (${d === 0 ? "today" : d === 1 ? "1 day ago" : d + " days ago"})`;
+  }
   function defaultReference(card, ocr = {}) {
     const o = variantOptions(card, ocr);
     return tcgReference(card, o.defaultFinish, o.defaultPrint);
@@ -1334,6 +1363,26 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const kept = ranked.filter((c, i) => !ranked.slice(0, i).some((o) => o.cert.length > c.cert.length && o.weight >= c.weight && lev(o.cert, c.cert) <= o.cert.length - c.cert.length + 1));
     return kept.map((c) => ({ ...c, total, share: Math.min(1, c.weight / total) }));
   }
+  var NUMBER_PREFIXES = /* @__PURE__ */ new Set(["XY", "SV", "BW", "SM", "SWSH", "DP", "HGSS", "SVP", "BWP", "XYP", "SMP", "SWP", "DPP", "NP", "WB", "SJ", "PR", "GG", "TG", "RC", "H", "SH", "SL", "PROMO", "LV", "A", "B", "C", "D", "E", "F", "G", "J", "K", "L", "M", "N", "P", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]);
+  function cleanLabelNumber(raw) {
+    const t = String(raw ?? "").toUpperCase().replace(/^#\s*/, "").replace(/[^A-Z0-9]/g, "");
+    const m = t.match(/^([A-Z]{0,4})(\d{1,4})([A-Z]?)$/);
+    if (!m) return "";
+    if (m[1] && !NUMBER_PREFIXES.has(m[1])) return "";
+    return m[1] + m[2].replace(/^0+(?=\d)/, "") + m[3];
+  }
+  function numberFromStrip(text) {
+    const t = String(text ?? "").toUpperCase();
+    const m = t.match(/#\s*([A-Z]{0,4}\s?\d{1,4}\s?[A-Z]?)(?![A-Z0-9])/);
+    if (m) return cleanLabelNumber(m[1].replace(/\s/g, ""));
+    const lines = t.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const gi = lines.findIndex((l) => /\b(GEM|MINT|NM|EX|VG|GOOD|PR|MT)\b|NM-?MT|AUTH/.test(l.replace(/\d/g, "")) && /[A-Z]{2}/.test(l));
+    if (gi > 0) {
+      const prev = lines[gi - 1].replace(/\s/g, "");
+      if (prev.length <= 7) return cleanLabelNumber(prev);
+    }
+    return "";
+  }
   function gradeFromStrip(text) {
     const lines = String(text ?? "").split(/\r?\n/).map((l) => l.replace(/#\s?\d+/g, " ").replace(/(^|\s)1\s+0(?=\s|$)/g, "$110").trim()).filter(Boolean);
     let word = "";
@@ -1403,17 +1452,23 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     return String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim().replace(/(^|[\s(\-/])([a-z])/g, (m, p, c) => p + c.toUpperCase()).replace(/\b(Ex|Gx|Vmax|Vstar|Vunion|Tcg)\b/g, (w) => w.toUpperCase());
   }
   function splitSubject(subject) {
-    const s = String(subject ?? "").replace(/\s+/g, " ").trim();
+    let s = String(subject ?? "").replace(/\s+/g, " ").trim();
     if (!s) return { name: "", variety: "" };
     const parts = [];
+    if (/^FA\s*[\/|]\s*\S/i.test(s) || /^FA\s+[A-Z]{3,}/.test(s)) {
+      s = s.replace(/^FA\s*[\/|]?\s*/i, "");
+      parts.push("Full Art");
+    }
+    s = s.replace(/\b([A-Z]{4,})(EX|GX)\b/g, (m, a, b) => /(?:^|[^A-Z])$/.test(a) ? m : a + " " + b);
     let rest = s;
+    const tail = [];
     for (let i = 0; i < 4; i++) {
-      const m = rest.match(/^(.*?)[\s-]+(REVERSE\s+HOLO|REV\s+HOLO|REVERSE\s+FOIL|NON[- ]?HOLO|HOLO|FOIL|1ST\s+EDITION|FIRST\s+EDITION|SHADOWLESS|UNLIMITED)$/i);
+      const m = rest.match(/^(.*?)[\s-]+(REVERSE\s+HOLO|REV\.?\s*HOLO|REVERSE\s+FOIL|REV\.?\s*FOIL|NON[- ]?HOLO|HOLO|FOIL|1ST\s+EDITION|FIRST\s+EDITION|SHADOWLESS|UNLIMITED)$/i);
       if (!m || !m[1]) break;
-      parts.unshift(m[2]);
+      tail.unshift(m[2].replace(/\s+/g, " ").replace(/^REV\.?\s*FOIL$/i, "REV.FOIL"));
       rest = m[1];
     }
-    return { name: titleCase(rest), variety: parts.join(" ") };
+    return { name: titleCase(rest), variety: [...parts, ...tail].join(" ") };
   }
   function variantFromText(text) {
     const t = String(text ?? "").toUpperCase();
@@ -1431,10 +1486,10 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const W = size.width || Math.max(...words.map((w) => w.x1), 1);
     const out = { year: "", set: "", name: "", number: "", variety: "", grade: "", qualifier: "", gradeLabel: "", certs: [], warnings: [] };
     const KEEP_SHORT = /^(EX|GX|EV|DP|HP|XY|SM|BW|V|OF|NO|DE|LA|EL|MR|TM|\d+)$/i;
-    const ws = words.filter((w) => String(w.text || "").trim() && (w.conf == null || w.conf >= 25)).filter((w) => {
-      const t = String(w.text).replace(/[^A-Za-z0-9#]/g, "");
-      return t.length > 2 || KEEP_SHORT.test(t) || t.startsWith("#");
-    }).map((w) => ({ ...w, text: String(w.text).trim(), cy: (w.y0 + w.y1) / 2, cx: (w.x0 + w.x1) / 2, h: w.y1 - w.y0 }));
+    const ws = words.filter((w) => String(w.text || "").trim() && (w.conf == null || w.conf >= 25)).map((w) => {
+      const t = String(w.text).replace(/[^A-Za-z0-9#&]/g, "");
+      return { ...w, _short: !(t.length > 2 || KEEP_SHORT.test(t) || t.startsWith("#")), _t: t };
+    }).filter((w) => w._t).map((w) => ({ ...w, text: String(w.text).trim(), cy: (w.y0 + w.y1) / 2, cx: (w.x0 + w.x1) / 2, h: w.y1 - w.y0 }));
     if (!ws.length) return out;
     const hs = ws.map((w) => w.h).sort((a, b) => a - b);
     const medH = hs[hs.length >> 1] || 10;
@@ -1449,7 +1504,15 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     }
     const colSplit = size.split || W * 0.64;
     const rows = lines.map((l) => {
-      const sorted = l.words.slice().sort((a, b) => a.x0 - b.x0);
+      let sorted = l.words.slice().sort((a, b) => a.x0 - b.x0);
+      const hasAmp = sorted.some((w) => w._t === "&");
+      const hasYear = sorted.some((w) => /^(19[89]\d|20[0-3]\d)$/.test(w._t));
+      if (sorted.length >= 3) {
+        const weak = (w) => w.conf != null && w.conf < 60 && w._t.replace(/[^A-Za-z]/g, "").length <= 4 && !/^(EX|GX|CD|VMAX|V|\d+)$/i.test(w._t);
+        if (weak(sorted[0])) sorted = sorted.slice(1);
+        if (sorted.length >= 3 && weak(sorted[sorted.length - 1])) sorted = sorted.slice(0, -1);
+      }
+      sorted = sorted.filter((w, i) => !w._short || w._t === "M" && sorted[i + 1] && !sorted[i + 1]._short && sorted.slice(0, i).every((x) => x._short) || hasYear && hasAmp && (w._t === "&" || /^[A-Za-z]$/.test(w._t)));
       const left2 = sorted.filter((w) => w.cx < colSplit);
       const right2 = sorted.filter((w) => w.cx >= colSplit);
       return { cy: l.cy, left: left2.map((w) => w.text).join(" "), right: right2.map((w) => w.text).join(" ").replace(/(^|\s)1\s+0(?=\s|$)/g, "$110"), all: sorted.map((w) => w.text).join(" ") };
@@ -1458,7 +1521,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     out.certs = extractCertCandidates(rows.map((r) => r.all).join("\n"));
     const right = rows.map((r) => r.right).filter(Boolean);
     const numRow = right.find((t) => /#\s?[A-Z]{0,4}\d{1,4}[A-Z]?/i.test(t));
-    if (numRow) out.number = numRow.match(/#\s?([A-Z]{0,4}\d{1,4}[A-Z]?)/i)[1].replace(/^0+(?=\d)/, "");
+    if (numRow) out.number = cleanLabelNumber(numRow.match(/#\s?([A-Z]{0,4}\d{1,4}[A-Z]?)/i)[1]);
     const wordIdx = right.findIndex((t) => gradeFromWord(t) || /\bAUTH/i.test(t));
     let word = "";
     let wordGrade = "";
@@ -1486,12 +1549,12 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const noise = (t) => t.replace(/[^A-Za-z]/g, "").length < 3 || /\b(PSA|GEM|MINT)\b/i.test(t) || /^[\d\s#.]+$/.test(t);
     if (yIdx >= 0) {
       out.year = left[yIdx].match(/\b(19[89]\d|20[0-3]\d)\b/)[1];
-      out.set = titleCase(left[yIdx].replace(out.year, "").replace(/#\s?\d+/g, "").replace(/[^A-Za-z0-9&' .-]/g, " ").replace(/\s+/g, " ").replace(/^\s*\d{1,2}\s+|\s+\d\s*$/g, "").trim());
+      out.set = titleCase(left[yIdx].replace(out.year, "").replace(/\b(GEM|MT|MINT|NM-?MT|NM)\b/gi, " ").replace(/#\s?\d+/g, "").replace(/[^A-Za-z0-9&' .-]/g, " ").replace(/\s+/g, " ").replace(/^\s*\d{1,2}\s+|\s+\d\s*$/g, "").trim());
     }
     const after = left.slice(yIdx >= 0 ? yIdx + 1 : 0).map((t) => t.replace(/#\s?[A-Z]{0,4}\d{1,4}[A-Z]?/gi, "").replace(/[^A-Za-z0-9'.\- é]/g, " ").replace(/^(\d{1,4}\s+)+|(\s+\d{1,4})+$/g, "").replace(/\s+/g, " ").trim()).filter((t) => !noise(t));
     if (!numRow) {
       const inLeft = left.map((t) => t.match(/#\s?([A-Z]{0,4}\d{1,4}[A-Z]?)/i)).find(Boolean);
-      if (inLeft) out.number = inLeft[1].replace(/^0+(?=\d)/, "");
+      if (inLeft) out.number = cleanLabelNumber(inLeft[1]);
     }
     const upperish = (t) => {
       const L = t.replace(/[^A-Za-z]/g, "");
@@ -1522,8 +1585,79 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     }
     return t;
   }
+  var INVISIBLE = /[\u200B-\u200D\u2060\uFEFF\u00A0\u202F\u2007\u00AD]/g;
+  var QUOTES = /["'`\u2018\u2019\u201A\u201B\u201C\u201D\u201E\u201F\u00AB\u00BB]/g;
+  var LEADING_QUOTES = /^[\s"'`\u2018\u2019\u201A\u201B\u201C\u201D\u201E\u201F\u00AB\u00BB]+/;
   function cleanToken(raw) {
-    return String(raw ?? "").replace(/^\s*bearer\s+/i, "").replace(/["'\s]/g, "");
+    let t = String(raw ?? "").replace(INVISIBLE, " ");
+    for (let i = 0; i < 6; i++) {
+      const before = t;
+      t = t.replace(LEADING_QUOTES, "");
+      t = t.replace(/^authorization\s*[:=]\s*/i, "");
+      t = t.replace(/^bearer\s*[:=]\s*/i, "").replace(/^bearer\s+/i, "");
+      t = t.replace(/^(?:(?:access|api|auth|bearer|psa)[\s_-]*)?token(?:\s*[:=]\s*|\s+)/i, "");
+      if (t === before) break;
+    }
+    return t.replace(QUOTES, "").replace(/\s/g, "");
+  }
+  function tokenDiagnostics(raw) {
+    const original = String(raw ?? "");
+    const t = cleanToken(original);
+    const hints = [];
+    if (!t) return { length: 0, first: "", last: "", hints: [], looksOk: false };
+    const first = t.slice(0, 4);
+    const last = t.length > 8 ? t.slice(-4) : "";
+    if (t.length < 100) hints.push("Only " + t.length + " characters. PSA tokens are normally several hundred, so this may be cut off or may not be the token (a short value is often an app name or ID).");
+    if (/[^A-Za-z0-9_\-.=+/]/.test(t)) hints.push("Contains characters a token should not have (" + [...new Set(t.match(/[^A-Za-z0-9_\-.=+/]/g))].slice(0, 6).join(" ") + "). Copy it again.");
+    if (/^(access|token|bearer|authorization)/i.test(t)) hints.push("Starts with \u201C" + first + "\u201D. That looks like a label that was copied along with the token.");
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(t)) hints.push("Looks like a GUID/ID, not an access token.");
+    if (t.length >= 100 && t.length < 200 && !hints.length) hints.push("Shorter than most PSA tokens, but it may still work. Use Test token.");
+    const removed = original.replace(INVISIBLE, "").length - t.length;
+    if (removed > 0 && removed !== original.replace(INVISIBLE, "").replace(/\s/g, "").length - t.length) hints.push("Removed " + removed + " extra characters when saving (label, quotes or spaces).");
+    return { length: t.length, first, last, hints, looksOk: hints.length === 0 };
+  }
+  function redact(text, tk) {
+    let out = String(text || "");
+    if (tk && tk.length >= 8) out = out.split(tk).join("[token]");
+    return out.replace(/\s+/g, " ").trim().slice(0, 200);
+  }
+  async function bodySnippet(res, tk) {
+    try {
+      const src = typeof res.clone === "function" ? res.clone() : res;
+      if (typeof src.text !== "function") return "";
+      return redact(await src.text(), tk);
+    } catch {
+      return "";
+    }
+  }
+  async function psaTestToken(token, cert = "164134147", { fetchImpl = globalThis.fetch } = {}) {
+    const tk = cleanToken(token);
+    if (!tk) return { network: false, status: 0, summary: "No token saved." };
+    let res;
+    try {
+      res = await fetchImpl(PSA_API_BASE + "/cert/GetByCertNumber/" + cert, { headers: { authorization: "Bearer " + tk } });
+    } catch (err) {
+      return { network: true, status: 0, summary: "Network/CORS error before PSA answered (" + String(err && err.message || err).slice(0, 80) + "). Check your signal; if it persists, PSA may be blocking this browser request." };
+    }
+    const headers = {};
+    const hidden = [];
+    for (const n of ["www-authenticate", "retry-after", "content-type", "x-ratelimit-remaining", "x-ratelimit-limit", "server"]) {
+      let v = null;
+      try {
+        v = res.headers && res.headers.get ? res.headers.get(n) : null;
+      } catch {
+      }
+      if (v) headers[n] = redact(v, tk);
+      else hidden.push(n);
+    }
+    const body = await bodySnippet(res, tk);
+    let summary;
+    if (res.status === 200) summary = "PSA accepted the token.";
+    else if (res.status === 429) summary = "PSA rate limit (" + PSA_DAILY_LIMIT + " a day). The token was not judged; try tomorrow.";
+    else if (res.status === 401 || res.status === 403) summary = "PSA rejected the token (HTTP " + res.status + ").";
+    else if (res.status >= 500) summary = "PSA server error (HTTP " + res.status + "). PSA sometimes sends this for a bad token.";
+    else summary = "PSA answered HTTP " + res.status + ".";
+    return { network: false, status: res.status, statusText: res.statusText || "", headers, hiddenHeaders: hidden, body, summary };
   }
   function psaCertUrl(cert) {
     const c = normalizeCert(cert);
@@ -1565,25 +1699,29 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     if (!tk) return { ok: false, code: "no-token", message: "No PSA lookup token saved yet. Add one in Settings, or tap \u201CLook up on PSA\u201D to read it on psacard.com." };
     let res;
     try {
-      res = await fetchImpl(PSA_API_BASE + "/cert/GetByCertNumber/" + cert, { headers: { authorization: "bearer " + tk }, signal });
+      res = await fetchImpl(PSA_API_BASE + "/cert/GetByCertNumber/" + cert, { headers: { authorization: "Bearer " + tk }, signal });
     } catch (err) {
       if (err && err.name === "AbortError") return { ok: false, code: "aborted", message: "Lookup cancelled." };
-      return { ok: false, code: "network", message: "Could not reach PSA. Check your signal and try again, or use \u201CLook up on PSA\u201D." };
+      return { ok: false, code: "network", message: "Could not reach PSA. Check your signal and try again, or use \u201CLook up on PSA\u201D. [" + String(err && err.message || err).slice(0, 60) + "]" };
     }
-    return interpretPsaResponse(res, "cert");
+    return interpretPsaResponse(res, "cert", tk);
   }
-  async function interpretPsaResponse(res, kind) {
+  async function interpretPsaResponse(res, kind, tk = "") {
+    const detail = async () => {
+      const b = await bodySnippet(res, tk);
+      return " [HTTP " + res.status + (b ? ": " + b : "") + "]";
+    };
     if (res.status === 429) {
-      return { ok: false, code: "limit", message: "PSA says today\u2019s lookup limit is used up (their free limit is " + PSA_DAILY_LIMIT + " a day). Try again tomorrow, or use \u201CLook up on PSA\u201D." };
+      return { ok: false, code: "limit", status: 429, message: "PSA says today\u2019s lookup limit is used up (their free limit is " + PSA_DAILY_LIMIT + " a day). Try again tomorrow, or use \u201CLook up on PSA\u201D." + await detail() };
     }
     if (res.status === 401 || res.status === 403) {
-      return { ok: false, code: "unauthorized", message: "PSA did not accept the token. Get a fresh one at psacard.com/publicapi and paste it in Settings." };
+      return { ok: false, code: "unauthorized", status: res.status, message: "PSA did not accept the token. Settings \u2192 PSA token \u2192 Test token shows exactly what PSA says; or get a fresh token at psacard.com/publicapi." + await detail() };
     }
     if (res.status === 204) return { ok: false, code: "bad-cert", message: "PSA did not receive a cert number." };
     if (res.status >= 500) {
-      return { ok: false, code: "unauthorized", message: "PSA returned a server error. That is also what it sends for a wrong or expired token. Check the token in Settings, or try again later." };
+      return { ok: false, code: "unauthorized", status: res.status, message: "PSA returned a server error. That is also what it sends for a wrong or expired token. Check the token in Settings, or try again later." + await detail() };
     }
-    if (!res.ok) return { ok: false, code: "server", message: "PSA answered with an error (" + res.status + "). Try again later." };
+    if (!res.ok) return { ok: false, code: "server", status: res.status, message: "PSA answered with an error. Try again later." + await detail() };
     let json;
     try {
       json = await res.json();
@@ -1691,6 +1829,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     tcgplayerMarketCents: 0,
     tcgplayerPriceKey: "",
     tcgplayerUpdatedAt: "",
+    tcgplayerSource: "",
     // Graded slabs (PSA). Raw cards leave these blank.
     grader: "",
     grade: "",
@@ -1796,6 +1935,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           tcgplayerMarketCents: Number(line.tcgplayerMarketCents) || 0,
           tcgplayerPriceKey: line.tcgplayerPriceKey || "",
           tcgplayerUpdatedAt: line.tcgplayerUpdatedAt || "",
+          tcgplayerSource: line.tcgplayerSource || "",
           ...normalizeSlab(line),
           condition: line.condition || "NM",
           qty,
@@ -4485,7 +4625,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
               ${tag ? `<p class="scan-tag">${esc(tag)}</p>` : ""}
               ${(() => {
             const r2 = defaultReference(c);
-            return r2.marketCents ? `<p class="scan-price-line">TCGplayer market <strong>${esc(formatMoney(r2.marketCents))}</strong>${priceKeyLabel(r2.priceKey) ? ` <span class="hint">(${esc(priceKeyLabel(r2.priceKey))})</span>` : ""}</p>` : "";
+            return r2.marketCents ? `<p class="scan-price-line">TCGplayer market <strong>${esc(formatMoney(r2.marketCents))}</strong>${priceKeyLabel(r2.priceKey) ? ` <span class="hint">(${esc(priceKeyLabel(r2.priceKey))})</span>` : ""} <span class="${isStalePrice(r2.updatedAt) ? "scan-price-warn" : "hint"}">${esc(asOfLabel(r2.updatedAt))}${isStalePrice(r2.updatedAt) ? ", may be out of date" : ""}</span></p>` : "";
           })()}
             </div></button>`;
         }).join("")}</div>`;
@@ -4507,17 +4647,21 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     }
     function priceHtml(ref) {
       if (!ref.marketCents) {
-        return `<p class="lbl">TCGplayer price</p><p class="scan-price-none">No TCGplayer market price is listed for this card and finish yet.${ref.url ? ` <a href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer">Open listing</a>` : ""}</p>`;
+        return `<p class="lbl">TCGplayer price</p><p class="scan-price-none">No TCGplayer market price is listed for this card and finish yet.${ref.url ? ` <a href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer">Check on TCGplayer</a>` : ""}</p>`;
       }
       const nm = ref.marketCents;
       const adj = conditionAdjustedCents(nm, st.condition);
+      const stale = isStalePrice(ref.updatedAt);
       const parts = [ref.lowCents ? "Low " + formatMoney(ref.lowCents) : "", ref.midCents ? "Mid " + formatMoney(ref.midCents) : "", ref.highCents ? "High " + formatMoney(ref.highCents) : ""].filter(Boolean).join(" \xB7 ");
+      const link = ref.url || tcgplayerSearchUrl({ cardName: st.picked && st.picked.name, set: st.picked && st.picked.set, cardNumber: st.picked && st.picked.number });
       return `<p class="lbl">TCGplayer market price (Near Mint)</p>
       <p class="scan-price-big"><span class="money">${esc(formatMoney(nm))}</span> <span class="hint">${esc(priceKeyLabel(ref.priceKey))}</span></p>
-      <p class="hint">${esc(parts)}${ref.updatedAt ? (parts ? " \xB7 " : "") + "updated " + esc(String(ref.updatedAt).slice(0, 10)) : ""}</p>
+      <p class="scan-asof${stale ? " stale" : ""}"><strong>${esc(asOfLabel(ref.updatedAt))}</strong> \xB7 source: ${esc(PRICE_SOURCE)}</p>
+      ${stale ? `<p class="scan-price-warn" role="alert"><strong>May be out of date.</strong> This price is more than ${STALE_DAYS} days old (or undated). Check TCGplayer before you price the card.</p>` : ""}
+      <p class="hint">${esc(parts)}</p>
       ${ref.exact ? "" : `<p class="hint scan-price-warn">TCGplayer lists one price for this card; check it is your finish.</p>`}
       ${st.condition !== "NM" && adj !== nm ? `<p class="hint">For ${esc(st.condition)}, about ${esc(formatMoney(adj))} is typical (${Math.round((CONDITION_FACTORS[st.condition] ?? 1) * 100)}% of Near Mint).</p>` : ""}
-      ${ref.url ? `<p class="hint"><a href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer">Open on TCGplayer</a> \xB7 price data from TCGplayer via pokemontcg.io</p>` : ""}`;
+      <p><a class="btn scan-check-tcg" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Check on TCGplayer</a></p>`;
     }
     function viewConfirm() {
       const c = st.picked;
@@ -4526,7 +4670,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       const prints = PRINTS.filter((p) => opt.prints.includes(p.id));
       const variant = composeVariant(st.finish, st.print);
       const ref = tcgReference(c, st.finish, st.print);
-      if (!st.listTouched) st.list = ref.marketCents ? centsToInput(conditionAdjustedCents(ref.marketCents, st.condition)) : "";
+      if (!st.listTouched) st.list = ref.marketCents && !isStalePrice(ref.updatedAt) ? centsToInput(conditionAdjustedCents(ref.marketCents, st.condition)) : "";
       const img = safeImg(c.imageLarge || c.imageUrl);
       const chips = (items, current, attr, label) => `<div class="chip-row" role="group" aria-label="${label}">${items.map((i) => `<button type="button" class="chip${current === i.id ? " on" : ""}" data-${attr}="${i.id}" aria-pressed="${current === i.id}">${esc(i.label)}</button>`).join("")}</div>`;
       const printsHtml = prints.length ? `<p class="lbl">Print</p>
@@ -4559,8 +4703,8 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           </label>
           ${costRow}
           <div class="scan-price" data-market="${ref.marketCents || 0}">${priceHtml(ref)}</div>
-          <label class="field"><span class="lbl">Listed price (each)</span><input name="list" type="text" inputmode="decimal" placeholder="0.00" value="${esc(st.list)}"></label>
-          <p class="hint scan-list-note">${ref.marketCents ? "Starts at the TCGplayer market price for this condition. Change it to what you want to charge." : "No TCGplayer price found: enter your own."}</p>
+          <label class="field"><span class="lbl">Your listed price (each): you set this, it is not the market price</span><input name="list" type="text" inputmode="decimal" placeholder="0.00" value="${esc(st.list)}"></label>
+          <p class="hint scan-list-note">${!ref.marketCents ? "No TCGplayer price found: enter your own." : isStalePrice(ref.updatedAt) ? `The TCGplayer price is old, so it was not filled in. <button type="button" class="chip" data-act="use-market">Use ${esc(formatMoney(conditionAdjustedCents(ref.marketCents, st.condition)))} anyway</button>` : `Started at the TCGplayer market price (${esc(asOfLabel(ref.updatedAt))}). Change it to what you want to charge.`}</p>
           <button class="btn btn-primary btn-lg" type="submit">${mode === "save" ? "Add to stock" : "Use this card"}</button>
         </form>
         <div class="scan-actions"><button type="button" class="btn" data-act="back-results">Back to matches</button></div>
@@ -4639,6 +4783,13 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           });
           return;
         }
+        case "use-market": {
+          formState();
+          const rf = tcgReference(st.picked, st.finish, st.print);
+          st.list = centsToInput(conditionAdjustedCents(rf.marketCents, st.condition));
+          st.listTouched = true;
+          return render2();
+        }
         case "more":
           st.cards = st.allCards.slice(0, 12);
           return render2();
@@ -4689,7 +4840,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         const box2 = $(".scan-price", root);
         if (box2) box2.innerHTML = priceHtml(ref);
         if (!st.listTouched) {
-          st.list = ref.marketCents ? centsToInput(conditionAdjustedCents(ref.marketCents, st.condition)) : "";
+          st.list = ref.marketCents && !isStalePrice(ref.updatedAt) ? centsToInput(conditionAdjustedCents(ref.marketCents, st.condition)) : "";
           const inp = $('#scan-confirm [name="list"]', root);
           if (inp) inp.value = st.list;
         }
@@ -4740,6 +4891,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           tcgplayerMarketCents: ref.marketCents,
           tcgplayerPriceKey: ref.priceKey,
           tcgplayerUpdatedAt: String(ref.updatedAt || "").slice(0, 10),
+          tcgplayerSource: ref.marketCents ? "pokemontcg.io" : "",
           listPriceCents: parseMoneyToCents(st.list)
         };
         if (mode === "save") {
@@ -5042,8 +5194,31 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         ${has ? `<button class="btn" type="button" id="psa-token-clear">Remove token</button>` : ""}
       </div>
       <p class="hint" id="psa-token-msg" role="status" aria-live="polite"></p>
+      <div id="psa-token-diag">${tokenDiagHtml(getToken())}</div>
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn" type="button" id="psa-token-test" ${has ? "" : "disabled"}>Test token</button></div>
+      <pre class="hint" id="psa-token-test-out" role="status" aria-live="polite" style="white-space:pre-wrap;word-break:break-word;margin:8px 0 0"></pre>
     </form>
   </section>`;
+  }
+  function escHtml(x) {
+    return String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  }
+  function tokenDiagHtml(token) {
+    const d = tokenDiagnostics(token);
+    if (!d.length) return "";
+    const shape = d.last ? escHtml(d.first) + " \u2026 " + escHtml(d.last) : escHtml(d.first) + " \u2026";
+    return `<p class="hint psa-token-diag">Saved token: <strong>${d.length}</strong> characters, <code>${shape}</code>.</p>` + (d.hints.length ? `<ul class="hint psa-token-hints warn">${d.hints.map((h) => "<li>" + escHtml(h) + "</li>").join("")}</ul>` : `<p class="hint">Shape looks right. Tap Test token to ask PSA.</p>`);
+  }
+  function testReportText(r) {
+    const lines = [r.summary];
+    if (r.status) {
+      lines.push("HTTP " + r.status + (r.statusText ? " " + r.statusText : ""));
+      const h = Object.entries(r.headers || {}).map(([k, v]) => k + ": " + v);
+      lines.push(h.length ? h.join("\n") : "(no readable response headers)");
+      if (r.hiddenHeaders && r.hiddenHeaders.includes("www-authenticate")) lines.push("www-authenticate: not readable (browsers hide it unless PSA exposes it)");
+      lines.push("Body: " + (r.body || "(empty)"));
+    }
+    return lines.join("\n");
   }
   function bindTokenSettings(toast2, onChange) {
     const form = $2("#psa-token-form");
@@ -5051,11 +5226,30 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const msg = $2("#psa-token-msg");
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const t = setToken(form.psaToken.value);
+      const raw = form.psaToken.value;
+      const t = setToken(raw);
       form.psaToken.value = "";
       if (msg) msg.textContent = t ? "Token saved on this device." : "Nothing to save. Paste your token first.";
+      const diag = $2("#psa-token-diag");
+      if (diag) diag.innerHTML = tokenDiagHtml(t);
+      const tb = $2("#psa-token-test");
+      if (tb) tb.disabled = !t;
       if (t) toast2 && toast2("PSA token saved.");
       onChange && onChange();
+    });
+    $2("#psa-token-test")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      const out = $2("#psa-token-test-out");
+      const tk = getToken();
+      if (!tk) {
+        if (out) out.textContent = "No token saved.";
+        return;
+      }
+      btn.disabled = true;
+      if (out) out.textContent = "Asking PSA about cert 164134147\u2026";
+      const r = await psaTestToken(tk);
+      btn.disabled = false;
+      if (out) out.textContent = testReportText(r);
     });
     $2("#psa-token-clear")?.addEventListener("click", () => {
       setToken("");
@@ -5588,6 +5782,26 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         const WORD = { 10: "GEM MT", 9: "MINT", 8: "NM-MT", 7: "NM", 6: "EX-MT", 5: "EX", 4: "VG-EX", 3: "VG", 2: "GOOD", 1: "PR" };
         lab.gradeLabel = lab.grade === "A" ? "AUTHENTIC" : lab.grade ? (WORD[Math.floor(Number(lab.grade))] || "") + " " + lab.grade : "";
       }
+      if (!stop()) {
+        const reads2 = [];
+        for (const [mode, th] of [["gray", 220], ["gray", 420], ["dark", 220], ["adaptive", 300]]) {
+          const pn = prep(canvas, [rect[0] + lw * 0.66, rect[1] + lh * 0.12, rect[0] + lw * 0.99, rect[1] + lh * 0.62], { targetH: th, maxScale: 8, mode });
+          const rn = await recognize(worker, pn.canvas, { psm: "6", whitelist: "#0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ " });
+          if (globalThis.__slabDebugStrips) globalThis.__slabDebugStrips.push(mode + th + ":" + pn.canvas.toDataURL("image/png"));
+          texts.push("number strip " + mode + th + ": " + rn.text.replace(/\s+/g, " ").trim());
+          reads2.push(numberFromStrip(rn.text));
+        }
+        debug.numberReads = reads2;
+        const tally = {};
+        for (const r of [...reads2, ...labs.map((x) => cleanLabelNumber(x.number))]) if (r) tally[r] = (tally[r] || 0) + 1;
+        const score = (k2) => tally[k2] + (/[A-Z]/.test(k2) ? 1 : 0);
+        const ranked2 = Object.entries(tally).sort((a, b) => score(b[0]) - score(a[0]));
+        if (ranked2.length && (score(ranked2[0][0]) >= 2 || !lab.number)) {
+          const ext = ranked2.find(([k2]) => k2 !== ranked2[0][0] && k2.startsWith(ranked2[0][0]) && tally[k2] >= 1);
+          lab.number = ext ? ext[0] : ranked2[0][0];
+        }
+        lab.number = cleanLabelNumber(lab.number);
+      }
       debug.labelText = texts;
       debug.labelRect = rect.map(Math.round);
       out.label = lab;
@@ -5608,6 +5822,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const host = opts.root || $3("#overlay");
     if (!host) return null;
     const st = {
+      psa: null,
       step: "capture",
       stream: null,
       camError: "",
@@ -5797,7 +6012,88 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         slabVariety: label.variety || ""
       };
       st.step = base.certNumber ? "found" : "fail";
+      st.readFields = { grade: st.result.grade, year: st.result.year, cardName: st.result.cardName, cardNumber: st.result.cardNumber };
+      st.psa = null;
+      st.touched = /* @__PURE__ */ new Set();
       render2();
+      if (base.certNumber && base.source !== "manual") verifyWithPsa([base.certNumber, ...st.certChoices.map((c) => c.cert).filter((c) => c !== base.certNumber).slice(0, 2)]);
+    }
+    const looseEq = (a, b) => {
+      const n = (x2) => String(x2 || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const x = n(a);
+      const y = n(b);
+      return !!x && !!y && (x === y || x.includes(y) || y.includes(x));
+    };
+    function comparePsa(read, d) {
+      const diffs = [];
+      if (read.grade && d.grade && String(read.grade) !== String(d.grade)) diffs.push({ field: "grade", read: read.grade, psa: d.grade });
+      if (read.year && d.year && read.year !== d.year) diffs.push({ field: "year", read: read.year, psa: d.year });
+      if (read.cardName && d.cardName && !looseEq(read.cardName, d.cardName)) diffs.push({ field: "name", read: read.cardName, psa: d.cardName });
+      if (read.cardNumber && d.cardNumber && !looseEq(read.cardNumber, d.cardNumber)) diffs.push({ field: "number", read: read.cardNumber, psa: d.cardNumber });
+      return diffs;
+    }
+    async function verifyWithPsa(certs) {
+      const token = getToken();
+      if (!token) {
+        st.psa = { state: "no-token" };
+        return paintVerify();
+      }
+      const mine = st.result && st.result.certNumber;
+      st.psa = { state: "checking", cert: mine };
+      paintVerify();
+      let last = null;
+      for (const cert of certs) {
+        const r = await psaLookup(cert, token);
+        if (st.cancelled || !st.result || st.step !== "found") return;
+        last = r;
+        if (r.ok) {
+          const read = { ...st.readFields };
+          const diffs = comparePsa(read, r.data);
+          const was = st.result.certNumber;
+          st.result = { ...st.result, certNumber: cert, source: cert === was ? st.result.source : "ocr" };
+          st.psa = { state: "ok", cert, data: r.data, diffs, switched: cert !== was, from: was };
+          applyPsa(r.data);
+          return paintVerify();
+        }
+        if (r.code !== "not-found" && r.code !== "bad-cert") break;
+      }
+      st.psa = { state: last && last.code === "not-found" ? "not-found" : "error", message: last ? last.message : "", cert: mine };
+      paintVerify();
+    }
+    function applyPsa(d) {
+      const map = { grade: d.grade, year: d.year, cardName: d.cardName, cardNumber: d.cardNumber, set: d.set, slabVariety: d.variety };
+      for (const [k, v] of Object.entries(map)) {
+        if (!v || st.touched.has(k)) continue;
+        st.result[k] = v;
+        const el = $3(`[data-form="fix-cert"] [name="${k}"]`, root);
+        if (el) el.value = v;
+      }
+      if (d.gradeLabel) st.result.gradeLabel = d.gradeLabel;
+      if (d.qualifier) st.result.qualifier = d.qualifier;
+      const ci = $3('[data-form="fix-cert"] [name="cert"]', root);
+      if (ci && !st.touched.has("cert")) ci.value = st.result.certNumber;
+    }
+    function verifyHtml() {
+      const p = st.psa;
+      if (!p) return "";
+      if (p.state === "no-token") return `<p class="hint slab-verify-none">Not checked against PSA. Save a PSA lookup token in Settings and every scan is verified automatically.</p>`;
+      if (p.state === "checking") return `<p class="hint">Checking this cert with PSA\u2026</p>`;
+      if (p.state === "not-found") return `<div class="help slab-verify-bad" role="alert"><strong>PSA has no record of cert ${esc3(p.cert)}.</strong> A digit is probably wrong. Compare it with the label and fix it.</div>`;
+      if (p.state === "error") return `<p class="hint">${esc3(p.message || "Could not check with PSA.")}</p>`;
+      const d = p.data;
+      const head = `<strong>Verified by PSA:</strong> ${esc3([d.year, d.set, d.cardName, d.cardNumber ? "#" + d.cardNumber : "", d.gradeLabel || (d.grade ? "PSA " + d.grade : "")].filter(Boolean).join(" \xB7 "))}`;
+      const sw = p.switched ? `<p>The first number read was not a PSA cert. <strong>${esc3(p.cert)}</strong> is, so it was used.</p>` : "";
+      const df = p.diffs.length ? `<p class="scan-price-warn"><strong>The camera read some fields differently; PSA\u2019s values were filled in:</strong> ${p.diffs.map((x) => `${esc3(x.field)} ${esc3(x.read)} \u2192 ${esc3(x.psa)}`).join(", ")}.</p>${p.diffs.length >= 2 ? `<p class="scan-price-warn">Several fields differ, so the cert may belong to a different slab than the one in your photo. Compare with the label.</p>` : ""}` : "";
+      return `<div class="help slab-verify-ok" role="status">${head}${sw}${df}</div>`;
+    }
+    function paintVerify() {
+      const box2 = $3(".slab-verify", root);
+      if (box2) box2.innerHTML = verifyHtml();
+      const note = $3(".slab-conf", root);
+      if (note && st.psa && st.psa.state === "ok") {
+        note.className = "hint slab-conf slab-conf-ok";
+        note.textContent = "Confirmed by PSA's own record.";
+      }
     }
     function header(title) {
       return `<header class="scan-head"><h2>${esc3(title)}</h2><button type="button" class="btn scan-x" data-act="close" aria-label="Close scanner">Close</button></header>`;
@@ -5845,6 +6141,8 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       const read = st.read;
       const top = st.certChoices[0];
       if (!r.certNumber) return { level: "none", text: "" };
+      if (/^(\d)\1+$/.test(r.certNumber)) return { level: "warn", text: "A cert number of all the same digit is almost certainly a misread." };
+      if (r.certNumber.length < 8 && r.source !== "manual") return { level: "warn", text: "Only " + r.certNumber.length + " digits were read; most PSA certs have 8 or 9. A digit may be missing." };
       if (r.source === "manual") return { level: "ok", text: "Typed by you." };
       if (r.source === "qr") {
         const agree = top && top.agree;
@@ -5877,6 +6175,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
             ${note.text ? `<p class="hint slab-conf slab-conf-${note.level}" style="margin:0">${esc3(note.text)}</p>` : ""}
           </div>
         </div>
+        <div class="slab-verify" aria-live="polite">${verifyHtml()}</div>
         <form class="scan-fix" data-form="fix-cert">
           <label class="field slab-cert-field" style="grid-column:1/-1"><span class="lbl">Cert number: check it against the label and fix any digit</span>
             <input name="cert" class="slab-cert-input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 164134147" value="${esc3(r.certNumber)}"></label>
@@ -5970,8 +6269,21 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           return finish({ certNumber: "", source: "manual", manualOnly: true });
       }
     });
+    root.addEventListener("input", (e) => {
+      const f = e.target;
+      if (f && f.form && f.form.dataset.form === "fix-cert" && f.name && st.touched) st.touched.add(f.name);
+    });
     root.addEventListener("change", (e) => {
       const f = e.target;
+      if (f && f.name === "cert" && f.form && f.form.dataset.form === "fix-cert") {
+        const c = parseCertInput(f.value);
+        if (c && c !== (st.psa && st.psa.cert) && getToken()) {
+          st.result = { ...st.result, certNumber: c, source: "manual" };
+          st.touched.delete("cert");
+          verifyWithPsa([c]);
+        }
+        return;
+      }
       if (f && (f.id === "slab-file" || f.id === "slab-cam-app") && f.files && f.files[0]) {
         const file = f.files[0];
         f.value = "";
@@ -6599,7 +6911,8 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     <input type="hidden" name="${prefix}tcgCents" value="${esc4(values.tcgplayerMarketCents || "")}">
     <input type="hidden" name="${prefix}tcgKey" value="${esc4(values.tcgplayerPriceKey || "")}">
     <input type="hidden" name="${prefix}tcgAt" value="${esc4(values.tcgplayerUpdatedAt || "")}">
-    <p class="hint tcg-price"${values.tcgplayerMarketCents ? "" : " hidden"}>${values.tcgplayerMarketCents ? "TCGplayer market (Near Mint): <strong>" + esc4(formatMoney(values.tcgplayerMarketCents)) + "</strong>" + (values.tcgplayerUpdatedAt ? " \xB7 updated " + esc4(values.tcgplayerUpdatedAt) : "") : ""}</p>
+    <input type="hidden" name="${prefix}tcgSrc" value="${esc4(values.tcgplayerSource || "")}">
+    <p class="hint tcg-price"${values.tcgplayerMarketCents ? "" : " hidden"}>${tcgPriceHtml(values.tcgplayerMarketCents, values.tcgplayerUpdatedAt, values.tcgplayerSource)}</p>
     ${img ? `<img class="thumb" alt="" src="${esc4(img)}">` : ""}
     <p class="hint tcg-link-wrap"${values.cardName ? "" : " hidden"}>
       <a class="tcg-link" target="_blank" rel="noopener noreferrer" href="${esc4(tcgplayerSearchUrl(values))}">Open on TCGplayer</a>
@@ -6613,11 +6926,16 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       if (el) el.value = v == null ? "" : v;
     }
   }
+  function tcgPriceHtml(cents, at, source) {
+    if (!cents) return "";
+    const stale = isStalePrice(at);
+    return `TCGplayer market (Near Mint): <strong>${esc4(formatMoney(cents))}</strong> \xB7 ${esc4(asOfLabel(at))}${source ? " \xB7 " + esc4(source) : ""}${stale ? ` <span class="scan-price-warn"><strong>May be out of date: check TCGplayer.</strong></span>` : ""}`;
+  }
   function showTcgPrice(box2, cents, at) {
     const el = $4(".tcg-price", box2);
     if (!el) return;
     el.hidden = !cents;
-    el.innerHTML = cents ? "TCGplayer market (Near Mint): <strong>" + esc4(formatMoney(cents)) + "</strong>" + (at ? " \xB7 updated " + esc4(String(at).slice(0, 10)) : "") : "";
+    el.innerHTML = tcgPriceHtml(cents, at, "pokemontcg.io");
   }
   function fillCardBox(box2, prefix, d) {
     const set = (name, v) => {
@@ -6644,7 +6962,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       }
     }
     set("imageUrl", d.imageUrl || "");
-    setHidden(box2, prefix, { apiId: d.apiId || "", tcgUrl: d.tcgplayerUrl || "", tcgCents: d.tcgplayerMarketCents || "", tcgKey: d.tcgplayerPriceKey || "", tcgAt: d.tcgplayerUpdatedAt || "" });
+    setHidden(box2, prefix, { apiId: d.apiId || "", tcgUrl: d.tcgplayerUrl || "", tcgCents: d.tcgplayerMarketCents || "", tcgKey: d.tcgplayerPriceKey || "", tcgAt: d.tcgplayerUpdatedAt || "", tcgSrc: d.tcgplayerSource || "" });
     showTcgPrice(box2, d.tcgplayerMarketCents, d.tcgplayerUpdatedAt);
     const wrap = $4(".tcg-link-wrap", box2);
     const a = $4(".tcg-link", box2);
@@ -6703,10 +7021,10 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         const vsel = $4(`[name="${prefix}variant"]`, box2);
         const sv = vsel && vsel.value ? splitVariant(vsel.value) : null;
         const ref = sv && (sv.finish || sv.print) ? tcgReference(card, sv.finish, sv.print) : defaultReference(card);
-        setHidden(box2, prefix, { apiId: card.apiId || "", tcgUrl: card.tcgUrl || "", tcgCents: ref.marketCents || "", tcgKey: ref.priceKey || "", tcgAt: String(ref.updatedAt || "").slice(0, 10) });
+        setHidden(box2, prefix, { apiId: card.apiId || "", tcgUrl: card.tcgUrl || "", tcgCents: ref.marketCents || "", tcgKey: ref.priceKey || "", tcgAt: String(ref.updatedAt || "").slice(0, 10), tcgSrc: ref.marketCents ? "pokemontcg.io" : "" });
         showTcgPrice(box2, ref.marketCents, ref.updatedAt);
         const listEl = box2.closest("form")?.querySelector(`[name="${prefix}list"]`);
-        if (listEl && !listEl.value.trim() && ref.marketCents) listEl.value = centsToInput(conditionAdjustedCents(ref.marketCents, ($4(`[name="${prefix}condition"]`, box2) || {}).value || "NM"));
+        if (listEl && !listEl.value.trim() && ref.marketCents && !isStalePrice(ref.updatedAt)) listEl.value = centsToInput(conditionAdjustedCents(ref.marketCents, ($4(`[name="${prefix}condition"]`, box2) || {}).value || "NM"));
         const wrap = $4(".tcg-link-wrap", box2);
         const a = $4(".tcg-link", box2);
         if (a) a.href = tcgplayerSearchUrl({ cardName: card.name, set: card.set, cardNumber: card.number });
@@ -6783,6 +7101,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       tcgplayerMarketCents: Number(form[prefix + "tcgCents"]?.value) || 0,
       tcgplayerPriceKey: form[prefix + "tcgKey"]?.value || "",
       tcgplayerUpdatedAt: form[prefix + "tcgAt"]?.value || "",
+      tcgplayerSource: form[prefix + "tcgSrc"]?.value || "",
       qty: Math.max(1, Number(form[prefix + "qty"]?.value) || 1),
       costCents: parseMoneyToCents(form[prefix + "cost"]?.value),
       priceCents: parseMoneyToCents(form[prefix + "price"]?.value),
@@ -7461,7 +7780,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         <div class="meta"><h3>${esc4(i.cardName || "Untitled")}</h3>
           <p>${esc4([i.set, i.cardNumber ? "#" + i.cardNumber : "", i.grader ? "" : i.condition].filter(Boolean).join(" \xB7 "))} \xB7 ${i.qty} on hand</p>
           <p class="tags">${i.grader && i.grade ? `<span class="tag tag-grade">${esc4(gradeBadge(i))}</span>` : ""}${i.variant ? `<span class="tag">${esc4(i.variant)}</span>` : ""}<span class="tag${normalizeLanguage(i.language) === "English" ? "" : " tag-alt"}">${esc4(normalizeLanguage(i.language))}</span></p></div>
-        <span class="money">${formatMoney(i.listPriceCents)}${i.tcgplayerMarketCents ? `<br><small class="hint">mkt ${esc4(formatMoney(i.tcgplayerMarketCents))}</small>` : ""}</span>
+        <span class="money">${formatMoney(i.listPriceCents)}${i.tcgplayerMarketCents ? `<br><small class="${isStalePrice(i.tcgplayerUpdatedAt) ? "scan-price-warn" : "hint"}">mkt ${esc4(formatMoney(i.tcgplayerMarketCents))}${i.tcgplayerUpdatedAt ? " \xB7 " + esc4(String(i.tcgplayerUpdatedAt).slice(5).replace("/", "-")) : ""}${isStalePrice(i.tcgplayerUpdatedAt) ? " old" : ""}</small>` : ""}</span>
       </a>`).join("") : `<div class="empty"><p>No inventory yet. Scan a card, add one by hand, or check \u201CAdd to inventory\u201D when you log a buy.</p></div>`}</div>`;
   }
   async function refreshMarketPrices() {
@@ -7491,14 +7810,15 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       }
       const at = String(ref.updatedAt || "").slice(0, 10);
       if (ref.marketCents !== it.tcgplayerMarketCents || at !== it.tcgplayerUpdatedAt) {
-        await putInventoryItem({ ...it, tcgplayerMarketCents: ref.marketCents, tcgplayerPriceKey: ref.priceKey, tcgplayerUpdatedAt: at, tcgplayerUrl: ref.url || it.tcgplayerUrl });
+        await putInventoryItem({ ...it, tcgplayerMarketCents: ref.marketCents, tcgplayerPriceKey: ref.priceKey, tcgplayerUpdatedAt: at, tcgplayerSource: "pokemontcg.io", tcgplayerUrl: ref.url || it.tcgplayerUrl });
         changed++;
       }
     }
     await refresh();
     render();
+    const newest = items.map((it) => byId[it.apiId] ? tcgReference(byId[it.apiId], splitVariant(it.variant).finish, splitVariant(it.variant).print).updatedAt : "").filter(Boolean).sort().pop();
     const m = $4("#refresh-market-msg");
-    if (m) m.textContent = error && !changed ? error : `Updated ${changed} card${changed === 1 ? "" : "s"}.${missing ? " " + missing + " had no TCGplayer price." : ""}${error ? " " + error : ""}`;
+    if (m) m.textContent = (newest && isStalePrice(newest) ? `The price source's newest data is ${asOfLabel(newest)}: it has not updated recently. ` : "") + error && !changed ? error : `Updated ${changed} card${changed === 1 ? "" : "s"}.${missing ? " " + missing + " had no TCGplayer price." : ""}${error ? " " + error : ""}`;
   }
   function startSlabScanFromStock() {
     openSlabScanner({
