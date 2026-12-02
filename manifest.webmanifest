@@ -2,9 +2,17 @@
   "name": "VendorFriendly",
   "short_name": "VendorFriendly",
   "description": "Show-table books and a simple point of sale for card vendors and resellers.",
+  "id": "./",
+  "lang": "en-US",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
+  "categories": [
+    "business",
+    "finance",
+    "productivity"
+  ],
   "background_color": "#121014",
   "theme_color": "#9b1b1b",
   "icons": [
