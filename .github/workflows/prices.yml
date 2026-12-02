@@ -1,0 +1,55 @@
+name: Update TCGplayer prices
+
+# Once a day, copy tcgcsv.com's free mirror of TCGplayer's Pokémon market prices into prices/*.json
+# (same-origin files the VendorFriendly app reads). tcgcsv refreshes about 20:00 UTC; we run 21:30 UTC.
+on:
+  schedule:
+    - cron: "30 21 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Re-download everything even if tcgcsv has not changed"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: prices
+  cancel-in-progress: false
+
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fetch prices (one request at a time, identifying User-Agent)
+        run: node scripts/fetch-prices.mjs ${{ inputs.force && '--force' || '' }}
+      - name: Commit changes
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prices
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No price changes."
+          else
+            git commit -m "Update TCGplayer prices ($(date -u +%F))"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Pushes made with GITHUB_TOKEN do not start other workflows, so ask Pages for a rebuild directly.
+      # Harmless if the site is deployed another way.
+      - name: Rebuild GitHub Pages
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
