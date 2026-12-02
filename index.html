@@ -153,7 +153,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 2px;
   padding: 6px 6px max(8px, env(safe-area-inset-bottom));
   background: var(--dock);
@@ -171,7 +171,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-size: 0.68rem;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
+@media (max-width: 360px) { .dock { padding-left: 3px; padding-right: 3px; gap: 1px; } .dock a, .dock button { font-size: 0.64rem; padding-left: 0; padding-right: 0; } }
 .dock a.active, .dock button.active { color: var(--red); background: var(--red-soft); }
 .dock .sell-tab { color: var(--orange); }
 .dock .sell-tab.active { color: #fffefb; background: var(--orange); }
@@ -679,6 +681,90 @@ body.auth-open { overflow: hidden; }
 .auth-links:has(#auth-install) { justify-content: center; }
 @media print { .install-banner, .install-dialog { display: none !important; } }
 
+/* ---------- Stats tab ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+#main .card + .card, #main .card + .card.chart-card { margin-top: 14px; }
+.bc-card { --gold: #d99a1a; --bronze: #b4622a; background: linear-gradient(180deg, color-mix(in srgb, var(--orange) 10%, var(--surface)), var(--surface) 70%); }
+.bc-title { margin: 0; font-size: 1.5rem; }
+.bc-sub { margin: 2px 0 12px; font-size: 0.78rem; color: var(--muted); }
+.bc-empty { text-align: center; padding: 14px 8px; border: 1px dashed var(--silver); border-radius: 12px; color: var(--muted); }
+.bc-empty strong { color: var(--ink); }
+.bc-empty p { margin: 4px 0 0; font-size: 0.9rem; }
+.bc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.bc-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-width: 0; }
+.bc-rank { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.95rem; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+.bc-row.medal-1 { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+.bc-row.medal-2 { border-color: var(--silver-deep); }
+.bc-row.medal-3 { border-color: var(--bronze); }
+.medal-1 .bc-rank { background: radial-gradient(circle at 35% 30%, #ffe08a, var(--gold)); color: #2a1a00; border-color: #b97e00; width: 38px; height: 38px; font-size: 1.1rem; }
+.medal-2 .bc-rank { background: radial-gradient(circle at 35% 30%, #f1f2f4, var(--silver)); color: #1e1f22; border-color: var(--silver-deep); width: 36px; height: 36px; }
+.medal-3 .bc-rank { background: radial-gradient(circle at 35% 30%, #e2a273, var(--bronze)); color: #fff7f0; border-color: #8a4519; width: 34px; height: 34px; }
+.bc-meta { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.bc-name { font-weight: 700; overflow-wrap: anywhere; line-height: 1.25; }
+.bc-qty { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+.bc-line { font-size: 0.78rem; color: var(--muted); overflow-wrap: anywhere; }
+.bc-price { flex: 0 0 auto; text-align: right; display: flex; flex-direction: column; align-items: flex-end; max-width: 42%; }
+.bc-price strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.bc-profit { font-size: 0.72rem; font-weight: 650; }
+.bc-profit.pos, .stats-table td.pos, .coach-nums .pos { color: var(--ok); }
+.bc-profit.neg, .stats-table td.neg, .coach-nums .neg { color: var(--red); }
+
+.chart-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); margin: 4px 0 6px; }
+.chart-legend .lg { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.lg.spend, .ch-spend { background: var(--orange); fill: var(--orange); }
+.lg.net, .ch-net { background: var(--ok); fill: var(--ok); }
+.lg.sofar { background: repeating-linear-gradient(45deg, var(--silver-deep) 0 3px, transparent 3px 6px); border: 1px solid var(--silver-deep); }
+.stats-chart { display: block; width: 100%; height: auto; max-height: 300px; }
+.ch-grid { stroke: var(--line); stroke-width: 1; }
+.ch-grid.zero { stroke: var(--silver-deep); }
+.ch-tick, .ch-x { fill: var(--muted); font-size: 10px; font-family: inherit; }
+.ch-x.cur { fill: var(--ink); font-weight: 700; }
+rect.ch-net.neg { fill: var(--red); }
+rect.sofar { opacity: 0.55; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 2; }
+.chart-def { margin: 8px 0 10px; font-size: 0.78rem; }
+.stats-tablewrap { overflow-x: auto; }
+.stats-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.stats-table caption { text-align: left; }
+.stats-table th, .stats-table td { padding: 7px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+.stats-table thead th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.stats-table th:first-child { text-align: left; font-weight: 650; }
+.stats-table tr.cur th, .stats-table tr.cur td { font-weight: 700; }
+.stats-table tr.mmsg td { text-align: left; border-bottom: 1px solid var(--line); padding: 2px 4px 9px; font-size: 0.8rem; color: var(--muted); }
+.stats-table tr.mrow:has(+ .mmsg) th, .stats-table tr.mrow:has(+ .mmsg) td { border-bottom: 0; }
+.sofar-chip { display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--orange-soft); color: var(--ink); vertical-align: 1px; }
+.mm-ico { display: inline-block; width: 1.1em; text-align: center; font-weight: 800; }
+.tone-grow .mm-ico { color: var(--ok); } .tone-watch .mm-ico { color: var(--red); } .tone-mixed .mm-ico { color: var(--orange); }
+
+.coach-card { border-left: 5px solid var(--silver); }
+.coach-card.tone-grow { border-left-color: var(--ok); }
+.coach-card.tone-watch { border-left-color: var(--red); }
+.coach-card.tone-mixed { border-left-color: var(--orange); }
+.coach-top { display: flex; gap: 10px; align-items: center; }
+.coach-ico { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--surface-2); }
+.tone-grow .coach-ico { background: var(--ok-soft); color: var(--ok); }
+.tone-watch .coach-ico { background: var(--red-soft); color: var(--red); }
+.tone-mixed .coach-ico { background: var(--orange-soft); color: var(--warn); }
+.coach-kicker { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+.coach-head { margin: 0; font-size: 1.25rem; }
+.coach-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 8px; }
+.coach-nums > div { background: var(--surface-2); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.coach-nums span { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; }
+.coach-nums strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.coach-text { margin: 6px 0 0; }
+.coach-tip { margin: 6px 0 0; font-weight: 650; }
+.coach-goalhint { margin: 8px 0 0; }
+
+.gp { margin: 10px 0 14px; }
+.gp-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.85rem; }
+.gp-top span { color: var(--muted); font-weight: 650; }
+.gp-bar { height: 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; margin-top: 4px; }
+.gp-bar i { display: block; height: 100%; border-radius: 999px; }
+.gp-bar i.net { background: var(--ok); }
+.gp-bar i.spend { background: var(--orange); }
+.gp-bar.over i.spend { background: var(--red); }
+.goals-form { margin-top: 10px; }
+.goals-form .field { margin-bottom: 10px; }
+
   </style>
   <script>
   (function () {
@@ -760,16 +846,16 @@ body.auth-open { overflow: hidden; }
     return id ? "other" : "cash";
   }
   function paymentMethodsOrdered(entries, lastId) {
-    const counts = Object.fromEntries(PAYMENT_METHODS.map((p) => [p.id, 0]));
+    const counts2 = Object.fromEntries(PAYMENT_METHODS.map((p) => [p.id, 0]));
     for (const e of entries || []) {
       if (e.type === "sale" && !e.voided) {
         const id = normalizePayment(e.paymentMethod);
-        if (counts[id] != null) counts[id] += 1;
+        if (counts2[id] != null) counts2[id] += 1;
       }
     }
     const last = normalizePayment(lastId);
     return PAYMENT_METHODS.slice().sort((a, b) => {
-      const d = (counts[b.id] || 0) - (counts[a.id] || 0);
+      const d = (counts2[b.id] || 0) - (counts2[a.id] || 0);
       if (d) return d;
       return 0;
     });
@@ -1095,7 +1181,10 @@ body.auth-open { overflow: hidden; }
       paypalMe: "",
       zelleContact: "",
       cardFeePct: 2.6,
-      cardFeeFlatCents: 10
+      cardFeeFlatCents: 10,
+      // Stats tab goals (cents, 0 = no goal). Plain settings, so they sync with the account like every other setting.
+      goalNetCents: 0,
+      goalSpendCents: 0
     };
   }
   function clampDealPct(n) {
@@ -4001,7 +4090,7 @@ body.auth-open { overflow: hidden; }
       "show",
       "payment"
     ];
-    const esc8 = (v) => {
+    const esc9 = (v) => {
       const s = v == null ? "" : String(v);
       if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
       return s;
@@ -4028,21 +4117,21 @@ body.auth-open { overflow: hidden; }
           row.channelLabel,
           row.showName !== "No show" ? row.showName : "",
           row.paymentLabel
-        ].map(esc8).join(",")
+        ].map(esc9).join(",")
       );
     }
     rows.push("");
     rows.push(["totals", ...Array(cols.length - 1).fill("")].join(","));
-    rows.push(["total_made", money2(stmt.totals.madeCents)].map(esc8).join(","));
-    rows.push(["total_spent", money2(stmt.totals.spentCents)].map(esc8).join(","));
-    rows.push(["total_profit", money2(stmt.totals.profitCents)].map(esc8).join(","));
-    rows.push(["fees_and_expenses", money2(stmt.totals.expenseCents)].map(esc8).join(","));
-    rows.push(["inventory_buys", money2(stmt.totals.buysCents)].map(esc8).join(","));
-    rows.push(["cost_of_goods", money2(stmt.totals.cogsCents)].map(esc8).join(","));
-    rows.push(["tax_collected_to_remit", money2(stmt.totals.taxCollectedCents)].map(esc8).join(","));
+    rows.push(["total_made", money2(stmt.totals.madeCents)].map(esc9).join(","));
+    rows.push(["total_spent", money2(stmt.totals.spentCents)].map(esc9).join(","));
+    rows.push(["total_profit", money2(stmt.totals.profitCents)].map(esc9).join(","));
+    rows.push(["fees_and_expenses", money2(stmt.totals.expenseCents)].map(esc9).join(","));
+    rows.push(["inventory_buys", money2(stmt.totals.buysCents)].map(esc9).join(","));
+    rows.push(["cost_of_goods", money2(stmt.totals.cogsCents)].map(esc9).join(","));
+    rows.push(["tax_collected_to_remit", money2(stmt.totals.taxCollectedCents)].map(esc9).join(","));
     for (const p of PAYMENT_METHODS) {
       const amt = (stmt.totals.byPayment || {})[p.id] || 0;
-      if (amt) rows.push(["payment_" + p.id, money2(amt)].map(esc8).join(","));
+      if (amt) rows.push(["payment_" + p.id, money2(amt)].map(esc9).join(","));
     }
     return rows.join("\n") + "\n";
   }
@@ -8640,11 +8729,325 @@ ${xref}
     });
   }
 
+  // js/stats.js
+  var GOAL_NET_KEY = "goalNetCents";
+  var GOAL_SPEND_KEY = "goalSpendCents";
+  var MAX_MONTHS = 12;
+  var BIGGEST_LIMIT = 10;
+  var esc7 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  var int = (n) => Number.isFinite(Number(n)) ? Math.round(Number(n)) : 0;
+  var counts = (e) => !!e && typeof e === "object" && isActive(e) && !e.deleted;
+  function monthAdd(ym, n) {
+    const [y, m] = String(ym).split("-").map(Number);
+    const idx = y * 12 + (m - 1) + n;
+    const ny = Math.floor(idx / 12);
+    return ny + "-" + String(idx % 12 + 1).padStart(2, "0");
+  }
+  function monthShort(ym) {
+    const [y, m] = String(ym).split("-").map(Number);
+    if (!y || !m) return ym || "";
+    return new Date(Date.UTC(y, m - 1, 15, 12)).toLocaleDateString("en-US", { timeZone: "UTC", month: "short" });
+  }
+  function goalsFrom(settings) {
+    const pos = (v) => Math.max(0, int(v));
+    return { netCents: pos(settings && settings[GOAL_NET_KEY]), spendCents: pos(settings && settings[GOAL_SPEND_KEY]) };
+  }
+  var hasGoals = (g) => !!(g && (g.netCents > 0 || g.spendCents > 0));
+  function monthlyStats(entries, shows, settings, { today = todayISO(), count = MAX_MONTHS } = {}) {
+    const nowYm = monthKey(today);
+    const first = monthAdd(nowYm, -(count - 1));
+    const lo = monthAdd(first, -1);
+    const buckets = /* @__PURE__ */ new Map();
+    for (const e of entries || []) {
+      if (!counts(e) || !e.date) continue;
+      const ym = monthKey(e.date);
+      if (ym < lo || ym > nowYm) continue;
+      let b = buckets.get(ym);
+      if (!b) buckets.set(ym, b = []);
+      b.push(e);
+    }
+    const showsMap = Object.fromEntries((shows || []).map((s) => [s.id, s]));
+    const row = (ym) => {
+      const list = buckets.get(ym) || [];
+      const t = computeTotals(list, showsMap, settings || {});
+      const spending = t.buysCents + t.tradeCashOutCents + t.expenseCents;
+      return {
+        month: ym,
+        label: formatMonth(ym),
+        short: monthShort(ym),
+        isCurrent: ym === nowYm,
+        isComplete: ym < nowYm,
+        hasActivity: list.length > 0,
+        entryCount: list.length,
+        revenueCents: t.revenueCents,
+        cogsCents: t.cogsCents,
+        buysCents: t.buysCents,
+        tradeCashOutCents: t.tradeCashOutCents,
+        expenseCents: t.expenseCents,
+        spendingCents: spending,
+        netCents: t.realizedProfitCents
+      };
+    };
+    const out = [];
+    let prev = row(lo);
+    for (let i = 0; i < count; i++) {
+      const r = row(monthAdd(first, i));
+      r.prev = prev.hasActivity ? prev : null;
+      out.push(r);
+      prev = r;
+    }
+    return out;
+  }
+  function visibleMonths(stats) {
+    const i = stats.findIndex((m) => m.hasActivity);
+    if (i < 0) return stats.slice(-1);
+    return stats.slice(i);
+  }
+  var fmt = (c) => formatMoney(c);
+  var prevOf = (m) => m && m.prev && m.prev.hasActivity ? m.prev : null;
+  function coachMonth(m, goals = { netCents: 0, spendCents: 0 }) {
+    if (!m || !m.hasActivity) return { tone: "quiet", headline: "A quiet month", text: "Nothing was logged in " + (m ? m.label : "this month") + ".", tip: "", good: [], warn: [] };
+    const g = goals || { netCents: 0, spendCents: 0 };
+    const prev = prevOf(m);
+    const N = m.netCents, S = m.spendingCents, R = m.revenueCents;
+    const good = [], warn = [];
+    if (g.netCents > 0) {
+      if (N >= g.netCents) good.push("You hit your " + fmt(g.netCents) + " net sales goal.");
+      else warn.push("Net sales were " + fmt(g.netCents - N) + " short of your " + fmt(g.netCents) + " goal.");
+    }
+    if (g.spendCents > 0) {
+      if (S <= g.spendCents) good.push("You stayed within your " + fmt(g.spendCents) + " spending limit.");
+      else warn.push("Spending was " + fmt(S - g.spendCents) + " over your " + fmt(g.spendCents) + " limit.");
+    }
+    if (prev) {
+      if (N > prev.netCents) {
+        good.push(N > 0 ? "Net sales grew " + fmt(N - prev.netCents) + " from " + prev.label.split(" ")[0] + "." : "Net sales improved " + fmt(N - prev.netCents) + " from " + prev.label.split(" ")[0] + ", though they are still below zero.");
+      } else if (N < prev.netCents) {
+        warn.push("Net sales dipped " + fmt(prev.netCents - N) + " from " + prev.label.split(" ")[0] + ".");
+      }
+    } else if (N > 0) {
+      good.push("You finished in the black with " + fmt(N) + " in net sales.");
+    }
+    if (S > 0 && R === 0) warn.push("You spent " + fmt(S) + " and no sales were logged.");
+    else if (S > R) warn.push("Spending (" + fmt(S) + ") was more than sales (" + fmt(R) + ").");
+    if (N < 0 && !warn.length) warn.push("Net sales are still below zero.");
+    let tone, headline, tip;
+    if (good.length && !warn.length) {
+      tone = "grow";
+      headline = "Nice month, keep it growing!";
+      tip = "Keep doing what worked.";
+    } else if (good.length) {
+      tone = "mixed";
+      headline = "A mixed month";
+      tip = "Keep what worked and trim what didn't.";
+    } else if (warn.length) {
+      tone = "watch";
+      headline = "Worth a closer look";
+      tip = "A couple of small tweaks can turn it around next month.";
+    } else {
+      tone = "steady";
+      headline = "A steady month";
+      tip = "";
+    }
+    return { tone, headline, text: [...good, ...warn].slice(0, 4).join(" "), tip, good, warn };
+  }
+  function goalProgress(m, goals) {
+    const g = goals || { netCents: 0, spendCents: 0 };
+    const mk3 = (value, goal) => ({ goalCents: goal, valueCents: value, pct: Math.round(Math.max(0, value) / goal * 100), fill: Math.max(0, Math.min(100, Math.max(0, value) / goal * 100)) });
+    return {
+      net: m && g.netCents > 0 ? mk3(m.netCents, g.netCents) : null,
+      spend: m && g.spendCents > 0 ? mk3(m.spendingCents, g.spendCents) : null
+    };
+  }
+  function coachSoFar(m, goals) {
+    if (!m || !m.hasActivity) return { tone: "quiet", headline: "Fresh month", text: "Nothing logged yet this month. Your first sale will show up here.", good: [], warn: [] };
+    const g = goals || { netCents: 0, spendCents: 0 };
+    const N = m.netCents, S = m.spendingCents, R = m.revenueCents;
+    const p = goalProgress(m, g);
+    const good = [], warn = [];
+    if (p.net) {
+      if (N >= g.netCents) good.push("Goal reached: " + fmt(N) + " net sales so far. Nice!");
+      else good.push(p.net.pct + "% of your goal so far (" + fmt(Math.max(0, g.netCents - N)) + " to go).");
+    } else if (N > 0) good.push(fmt(N) + " in net sales so far.");
+    else if (N < 0) warn.push("Net sales are " + fmt(-N) + " below zero so far.");
+    if (p.spend) {
+      if (S > g.spendCents) warn.push("Spending is " + fmt(S - g.spendCents) + " over your " + fmt(g.spendCents) + " limit so far.");
+      else good.push("Spending is at " + p.spend.pct + "% of your limit.");
+    } else if (S > R && S > 0) warn.push("Spending (" + fmt(S) + ") is ahead of sales (" + fmt(R) + ") so far. That is normal after a restock.");
+    const tone = good.length && !warn.length ? "grow" : good.length ? "mixed" : warn.length ? "watch" : "steady";
+    return { tone, headline: "So far this month", text: [...good, ...warn].join(" "), good, warn };
+  }
+  function messagesFor(months, goals) {
+    const out = {};
+    for (const m of months) out[m.month] = m.isCurrent ? coachSoFar(m, goals) : coachMonth(m, goals);
+    return out;
+  }
+  function biggestSales(entries, shows, settings, { limit = BIGGEST_LIMIT } = {}) {
+    const showsMap = Object.fromEntries((shows || []).map((s) => [s.id, s]));
+    const all = [];
+    for (const e of entries || []) {
+      if (!counts(e) || e.type !== "sale" || !Array.isArray(e.lines)) continue;
+      const show = e.showId ? showsMap[e.showId] : null;
+      const tax = resolveSaleTax(e, show, settings || {});
+      const ratio = tax.subtotalCents > 0 ? tax.revenueCents / tax.subtotalCents : 1;
+      e.lines.forEach((l, idx) => {
+        const qty = Math.max(0, Number(l && l.qty) || 0);
+        const list = int(l && l.priceCents);
+        if (!l || qty <= 0 || list <= 0) return;
+        const unit = Math.round(list * ratio);
+        if (unit <= 0) return;
+        const cost = int(l.costCents);
+        const bits = [l.grader ? (l.grader + " " + (l.grade || "")).trim() : "", l.set, l.cardNumber ? "#" + l.cardNumber : "", l.variant].filter(Boolean);
+        all.push({
+          entryId: e.id,
+          lineIndex: idx,
+          name: l.cardName || "Untitled item",
+          detail: bits.join(" \xB7 "),
+          qty,
+          priceCents: unit,
+          costCents: cost > 0 ? cost : null,
+          profitCents: cost > 0 ? unit - cost : null,
+          date: e.date || "",
+          showName: show ? show.name || "Untitled show" : "",
+          slab: !!l.grader
+        });
+      });
+    }
+    all.sort((a, b) => b.priceCents - a.priceCents || (b.date || "").localeCompare(a.date || "") || String(a.entryId).localeCompare(String(b.entryId)) || a.lineIndex - b.lineIndex);
+    return all.slice(0, Math.max(0, limit)).map((x, i) => ({ rank: i + 1, ...x }));
+  }
+  var compactMoney = (cents) => {
+    const d = Math.abs(cents) / 100;
+    const s = d >= 1e3 ? (d >= 1e4 ? Math.round(d / 1e3) : Math.round(d / 100) / 10) + "k" : String(Math.round(d));
+    return (cents < 0 ? "-$" : "$") + s;
+  };
+  function renderBiggest(list) {
+    const head = `<section class="card bc-card" aria-labelledby="bc-h">
+    <h2 id="bc-h" class="bc-title">Biggest catch</h2>
+    <p class="bc-sub">these are your big ticket sales, congrats!</p>`;
+    if (!list.length) {
+      return head + `<div class="bc-empty"><strong>No big catches yet.</strong><p>Ring up a sale and your biggest single-item sales will line up here.</p></div></section>`;
+    }
+    return head + `<ol class="bc-list">${list.map((b) => {
+      const medal = b.rank <= 3 ? " medal-" + b.rank : "";
+      const meta = [b.date ? formatDate(b.date) : "", b.showName].filter(Boolean).map(esc7).join(" \xB7 ");
+      return `<li class="bc-row${medal}" data-rank="${b.rank}">
+      <span class="bc-rank" aria-label="Rank ${b.rank}${b.rank <= 3 ? ", " + ["gold", "silver", "bronze"][b.rank - 1] + " medal" : ""}">${b.rank}</span>
+      <span class="bc-meta"><strong class="bc-name">${esc7(b.name)}</strong>${b.qty > 1 ? ` <span class="bc-qty">\xD7${b.qty} sold at this price</span>` : ""}
+        ${b.detail ? `<span class="bc-line">${esc7(b.detail)}</span>` : ""}
+        ${meta ? `<span class="bc-line">${meta}</span>` : ""}</span>
+      <span class="bc-price"><strong>${esc7(formatMoney(b.priceCents))}</strong>
+        ${b.profitCents != null ? `<span class="bc-profit ${b.profitCents < 0 ? "neg" : "pos"}">${b.profitCents < 0 ? "\u2212" : "+"}${esc7(formatMoney(Math.abs(b.profitCents)))} profit</span>` : ""}</span>
+    </li>`;
+    }).join("")}</ol></section>`;
+  }
+  function renderChart(months) {
+    const n = months.length;
+    const W = 380, H = 240, L = 40, R = 6, T = 14, B = 26;
+    const vals = months.flatMap((m) => [m.spendingCents, m.netCents]);
+    const maxV = Math.max(0, ...vals), minV = Math.min(0, ...vals);
+    const span = Math.max(maxV - minV, 100);
+    const top = maxV + (maxV > 0 ? span * 0.06 : 0);
+    const bottom = minV - (minV < 0 ? span * 0.06 : 0);
+    const y = (v) => T + (top - v) / (top - bottom || 1) * (H - T - B);
+    const slot = (W - L - R) / n;
+    const bw = Math.min(16, slot * 0.38);
+    const y0 = y(0);
+    let g = "";
+    const grid = [[maxV > 0 ? maxV : 0], minV < 0 ? [minV] : []].flat();
+    const uniq = [.../* @__PURE__ */ new Set([0, ...grid])];
+    for (const v of uniq) if (v === 0 || Math.abs(y(v) - y0) >= 14) g += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="ch-grid${v === 0 ? " zero" : ""}"/><text x="${L - 4}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end" class="ch-tick">${v === 0 ? "$0" : compactMoney(v)}</text>`;
+    months.forEach((m, i) => {
+      const cx = L + slot * i + slot / 2;
+      const bar2 = (v, cls, dx) => {
+        const yy = y(v), h = Math.max(Math.abs(yy - y0), v === 0 ? 0 : 1);
+        return `<rect x="${(cx + dx).toFixed(1)}" y="${Math.min(yy, y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" class="${cls}${m.isCurrent ? " sofar" : ""}${v < 0 ? " neg" : ""}"/>`;
+      };
+      g += `<g><title>${esc7(m.label)}${m.isCurrent ? " (so far)" : ""}: spending ${esc7(formatMoney(m.spendingCents))}, net sales ${esc7(formatMoney(m.netCents))}</title>
+      ${bar2(m.spendingCents, "ch-spend", -bw - 1)}${bar2(m.netCents, "ch-net", 1)}
+      <text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" class="ch-x${m.isCurrent ? " cur" : ""}">${esc7(m.short)}</text></g>`;
+    });
+    const alt = "Bar chart of spending and net sales for " + months.map((m) => m.label + ": spending " + formatMoney(m.spendingCents) + ", net sales " + formatMoney(m.netCents)).join("; ") + ".";
+    return `<svg class="stats-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc7(alt)}" preserveAspectRatio="xMidYMid meet">${g}</svg>`;
+  }
+  var TONE_ICON = { grow: "\u25B2", mixed: "\u25C6", watch: "!", steady: "\u25CF", quiet: "\u2013" };
+  function renderCoachCard(m, msg, hasGoal) {
+    if (!m) return "";
+    const done = m.isComplete;
+    return `<section class="card coach-card tone-${msg.tone}" id="coach-card" aria-labelledby="coach-h">
+    <div class="coach-top"><span class="coach-ico" aria-hidden="true">${TONE_ICON[msg.tone] || "\u25CF"}</span>
+      <div><div class="coach-kicker">${esc7(done ? "Month-end check-in \xB7 " + m.label : "So far in " + m.label)}</div>
+      <h2 id="coach-h" class="coach-head">${esc7(msg.headline)}</h2></div></div>
+    <div class="coach-nums"><div><span>Spending</span><strong>${esc7(formatMoney(m.spendingCents))}</strong></div><div><span>Net sales</span><strong class="${m.netCents < 0 ? "neg" : m.netCents > 0 ? "pos" : ""}">${esc7(formatMoney(m.netCents))}</strong></div></div>
+    <p class="coach-text">${esc7(msg.text)}</p>
+    ${msg.tip ? `<p class="coach-tip">${esc7(msg.tip)}</p>` : ""}
+    ${hasGoal ? "" : `<p class="hint coach-goalhint">Tip: set a monthly goal below and this check-in will measure it too.</p>`}
+  </section>`;
+  }
+  function bar(label, p, kind) {
+    const over = kind === "spend" && p.pct > 100;
+    return `<div class="gp"><div class="gp-top"><span>${esc7(label)}</span><strong>${esc7(formatMoney(p.valueCents))} of ${esc7(formatMoney(p.goalCents))} \xB7 ${p.pct}%</strong></div>
+    <div class="gp-bar${over ? " over" : ""}" role="progressbar" aria-label="${esc7(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, p.pct)}" aria-valuetext="${esc7(formatMoney(p.valueCents) + " of " + formatMoney(p.goalCents) + ", " + p.pct + " percent")}"><i class="${kind}" style="width:${p.fill.toFixed(1)}%"></i></div></div>`;
+  }
+  function renderGoals(cur, goals, centsToInput2) {
+    const p = goalProgress(cur, goals);
+    const bars = [p.net ? bar("Net sales goal, this month", p.net, "net") : "", p.spend ? bar("Spending limit, this month", p.spend, "spend") : ""].join("");
+    return `<section class="card goals-card" aria-labelledby="goals-h">
+    <h2 id="goals-h" style="margin-top:0">Monthly goals</h2>
+    ${hasGoals(goals) ? bars : `<p class="hint">Optional. Set a goal and each month-end check-in will measure it, and this month's progress shows here. Without goals, the check-ins compare each month with the one before.</p>`}
+    <form id="goals-form" class="goals-form" autocomplete="off">
+      <label class="field"><span class="lbl">Monthly net sales goal</span>
+        <input type="text" name="net" inputmode="decimal" placeholder="e.g. 1500" value="${goals.netCents ? esc7(centsToInput2(goals.netCents)) : ""}" aria-describedby="goals-note"></label>
+      <label class="field"><span class="lbl">Monthly spending limit</span>
+        <input type="text" name="spend" inputmode="decimal" placeholder="e.g. 800" value="${goals.spendCents ? esc7(centsToInput2(goals.spendCents)) : ""}" aria-describedby="goals-note"></label>
+      <p class="hint" id="goals-note">Leave a box empty for no goal. Goals apply to every month and sync with your account.</p>
+      <button type="submit" class="btn btn-accent" id="goals-save">Save goals</button>
+    </form>
+  </section>`;
+  }
+  function renderMonthTable(months, messages, skipMessageFor) {
+    const rows = months.slice().reverse().map((m) => {
+      const msg = messages[m.month];
+      const showMsg = msg && m.hasActivity && m.month !== skipMessageFor;
+      return `<tr class="mrow${m.isCurrent ? " cur" : ""}">
+      <th scope="row">${esc7(m.label)}${m.isCurrent ? ` <span class="sofar-chip">so far</span>` : ""}</th>
+      <td>${esc7(formatMoney(m.spendingCents))}</td>
+      <td class="${m.netCents < 0 ? "neg" : m.netCents > 0 ? "pos" : ""}">${esc7(formatMoney(m.netCents))}</td></tr>
+      ${showMsg ? `<tr class="mmsg tone-${msg.tone}"><td colspan="3"><span class="mm-ico" aria-hidden="true">${TONE_ICON[msg.tone] || "\u25CF"}</span> ${esc7(msg.text)}</td></tr>` : ""}`;
+    }).join("");
+    return `<div class="stats-tablewrap"><table class="stats-table"><caption class="sr-only">Spending and net sales by month, newest first. Same numbers as the chart.</caption>
+    <thead><tr><th scope="col">Month</th><th scope="col">Spending</th><th scope="col">Net sales</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  function renderStats({ entries, shows, settings, today = todayISO(), centsToInput: centsToInput2 }) {
+    const goals = goalsFrom(settings);
+    const all = monthlyStats(entries, shows, settings, { today });
+    const months = visibleMonths(all);
+    const cur = all[all.length - 1];
+    const messages = messagesFor(months, goals);
+    const anyData = months.some((m) => m.hasActivity);
+    const latestDone = months.filter((m) => m.isComplete && m.hasActivity).pop() || null;
+    const cardMonth = latestDone || (cur.hasActivity ? cur : null);
+    const big = biggestSales(entries, shows, settings);
+    let html = `<h1>Stats</h1>` + renderBiggest(big);
+    html += `<section class="card chart-card" aria-labelledby="chart-h"><h2 id="chart-h" style="margin-top:0">Spending and net sales by month</h2>`;
+    if (!anyData) {
+      html += `<div class="bc-empty"><strong>Nothing to chart yet.</strong><p>Log a sale, a buy or an expense and your months will show up here.</p></div></section>`;
+    } else {
+      html += `<div class="chart-legend" aria-hidden="true"><span><i class="lg spend"></i>Spending</span><span><i class="lg net"></i>Net sales</span><span><i class="lg sofar"></i>Month so far</span></div>
+      ${renderChart(months)}
+      <p class="hint chart-def"><strong>Spending</strong> = inventory you bought (buys and cash paid out in trades) + expenses. <strong>Net sales</strong> = sales \u2212 cost of what you sold \u2212 expenses, the same net profit as your show summaries. Sales tax you collect is not counted.</p>
+      ${renderMonthTable(months, messages, cardMonth && cardMonth.month)}</section>`;
+      html += renderCoachCard(cardMonth, messages[cardMonth.month], hasGoals(goals));
+    }
+    html += renderGoals(cur, goals, centsToInput2);
+    return html;
+  }
+
   // js/app.js
   attach();
   var $5 = (sel, root = document) => root.querySelector(sel);
   var $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-  function esc7(s) {
+  function esc8(s) {
     return String(s ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;",
       "<": "&lt;",
@@ -8682,6 +9085,7 @@ ${xref}
       shows: '<path d="M3 9l9-6 9 6v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21V12h6v9"/>',
       sell: '<circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8"/>',
       ledger: '<path d="M6 3h12v18H6z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+      stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
       more: '<circle cx="6" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.5" fill="currentColor" stroke="none"/>'
     };
     return `<svg viewBox="0 0 24 24" ${common} aria-hidden="true">${paths[name] || ""}</svg>`;
@@ -8758,13 +9162,13 @@ ${xref}
     const fee = cardFeeCents(0, state.settings);
     const pct = state.settings.cardFeePct ?? 2.6;
     const flat = formatMoney(state.settings.cardFeeFlatCents ?? 10);
-    const cardNote = `<p class="hint" id="card-pay-note"${pay === "card" ? "" : " hidden"}>Card is taken on your reader (Square, PayPal Zettle, or similar). VendorFriendly only records the sale \u2014 it does not charge cards. A processing fee of ${esc7(String(pct))}% + ${flat} will be logged as an expense on this sale.</p>`;
+    const cardNote = `<p class="hint" id="card-pay-note"${pay === "card" ? "" : " hidden"}>Card is taken on your reader (Square, PayPal Zettle, or similar). VendorFriendly only records the sale \u2014 it does not charge cards. A processing fee of ${esc8(String(pct))}% + ${flat} will be logged as an expense on this sale.</p>`;
     if (!lines.length) {
       return cardNote + `<p class="hint">Add your Cash App, Zelle, or PayPal details in Settings to show them here for the customer.</p>`;
     }
     const rows = lines.map(
       (l) => `<div class="pay-info-row"${l.id === pay || pay === "cash" || pay === "card" || pay === "other" ? "" : ""} data-info="${l.id}">
-      <span class="k">${esc7(l.label)}</span> <strong>${esc7(l.value)}</strong>
+      <span class="k">${esc8(l.label)}</span> <strong>${esc8(l.value)}</strong>
     </div>`
     ).join("");
     return `${cardNote}
@@ -8778,7 +9182,7 @@ ${xref}
   }
   function paymentBreakdownHTML(totals, title) {
     const rows = PAYMENT_METHODS.filter((p) => (totals.byPayment || {})[p.id]).map(
-      (p) => `<div class="line"><span>${esc7(p.label)}</span><span>${formatMoney(totals.byPayment[p.id])}</span></div>`
+      (p) => `<div class="line"><span>${esc8(p.label)}</span><span>${formatMoney(totals.byPayment[p.id])}</span></div>`
     ).join("");
     if (!rows) return "";
     return `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">${title || "By payment method"}</h3>${rows}</div>`;
@@ -9009,16 +9413,16 @@ ${xref}
       const item = l.inventoryId ? state.inventory.find((x) => x.id === l.inventoryId) : null;
       const max = item ? Number(item.qty) || 1 : 99;
       return `<div class="cart-line item" data-i="${i}">
-      ${img ? `<img class="thumb" alt="" src="${esc7(img)}">` : `<div class="thumb ph">Card</div>`}
+      ${img ? `<img class="thumb" alt="" src="${esc8(img)}">` : `<div class="thumb ph">Card</div>`}
       <div class="meta">
-        <h3>${esc7(l.cardName || "Item")}</h3>
-        <p>${esc7(lineBits(l, { withLanguage: false }).join(" \xB7 "))}</p>
+        <h3>${esc8(l.cardName || "Item")}</h3>
+        <p>${esc8(lineBits(l, { withLanguage: false }).join(" \xB7 "))}</p>
         <div class="grid-2" style="margin-top:8px">
           <label class="field"><span class="lbl">Qty</span>
             <input name="qty" type="number" min="1" max="${max}" value="${l.qty}" inputmode="numeric">
           </label>
           <label class="field"><span class="lbl">Sale price (each)</span>
-            <input name="price" type="text" inputmode="decimal" value="${esc7(centsToInput(l.priceCents))}">
+            <input name="price" type="text" inputmode="decimal" value="${esc8(centsToInput(l.priceCents))}">
           </label>
         </div>
         <p class="hint">Cost basis ${formatMoney(l.costCents)} each \xB7 listed ${formatMoney(l.listPriceCents)}</p>
@@ -9030,11 +9434,11 @@ ${xref}
     const showOpts = ['<option value="">No show</option>'].concat(
       state.shows.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((s) => {
         const sel = selectedShow === s.id ? " selected" : "";
-        return `<option value="${esc7(s.id)}"${sel}>${esc7(s.name || "Untitled")} (${esc7(s.date || "")})</option>`;
+        return `<option value="${esc8(s.id)}"${sel}>${esc8(s.name || "Untitled")} (${esc8(s.date || "")})</option>`;
       })
     );
     const pays = paymentMethodsOrdered(state.entries, payment).map(
-      (p) => `<button type="button" class="pay-chip${p.id === payment ? " on" : ""}" data-pay="${p.id}">${esc7(p.label)}</button>`
+      (p) => `<button type="button" class="pay-chip${p.id === payment ? " on" : ""}" data-pay="${p.id}">${esc8(p.label)}</button>`
     ).join("");
     const moreOpen = ov.discountCents || ov.discountPercent || taxStatus !== "inherit" ? " open" : "";
     const discVal = ov.discountType === "percent" ? String(ov.discountPercent || "") : ov.discountCents ? centsToInput(ov.discountCents) : "";
@@ -9064,7 +9468,7 @@ ${xref}
           </select>
         </label>
         <label class="field"><span class="lbl">Discount</span>
-          <input name="discount" type="text" inputmode="decimal" value="${esc7(discVal)}">
+          <input name="discount" type="text" inputmode="decimal" value="${esc8(discVal)}">
         </label>
       </div>
       <label class="field"><span class="lbl">Sales tax</span>
@@ -9072,7 +9476,7 @@ ${xref}
       </label>
       ${liveOn || taxStatus === "taxable" ? `
         <label class="field"><span class="lbl">Rate (%)</span>
-          <input name="taxRate" type="text" inputmode="decimal" value="${esc7(bpsToInput(ov.taxRateBps ?? state.settings.salesTaxRateBps))}">
+          <input name="taxRate" type="text" inputmode="decimal" value="${esc8(bpsToInput(ov.taxRateBps ?? state.settings.salesTaxRateBps))}">
         </label>
         <label class="field" style="display:flex;gap:8px;align-items:center">
           <input name="taxInclusive" type="checkbox"${ov.taxInclusive ? " checked" : ""}>
@@ -9080,23 +9484,23 @@ ${xref}
         </label>` : ""}
       <div class="grid-2">
         <label class="field"><span class="lbl">Date</span>
-          <input name="date" type="date" value="${esc7(date)}">
+          <input name="date" type="date" value="${esc8(date)}">
         </label>
         <label class="field"><span class="lbl">Time</span>
-          <input name="time" type="time" value="${esc7(timeHM)}">
+          <input name="time" type="time" value="${esc8(timeHM)}">
         </label>
       </div>
       <label class="field"><span class="lbl">Show</span>
         <select name="showId">${showOpts.join("")}</select>
       </label>
-      ${show ? `<p class="hint">Show mode is on \u2014 this sale is attached to ${esc7(show.name)}.</p>` : ""}
+      ${show ? `<p class="hint">Show mode is on \u2014 this sale is attached to ${esc8(show.name)}.</p>` : ""}
       <label class="field"><span class="lbl">Channel</span>
         <select name="channel">
-          ${CHANNELS.map((c) => `<option value="${c.id}"${(ov.channel || "table") === c.id ? " selected" : ""}>${esc7(c.label)}</option>`).join("")}
+          ${CHANNELS.map((c) => `<option value="${c.id}"${(ov.channel || "table") === c.id ? " selected" : ""}>${esc8(c.label)}</option>`).join("")}
         </select>
       </label>
       <label class="field"><span class="lbl">Notes</span>
-        <input name="notes" type="text" value="${esc7(ov.notes || "")}">
+        <input name="notes" type="text" value="${esc8(ov.notes || "")}">
       </label>
     </details>
     <div class="hero-total" style="margin-top:12px">
@@ -9175,32 +9579,32 @@ ${xref}
     const cur = String(current || "");
     const opts = VARIANT_CHOICES.slice();
     if (cur && !opts.includes(cur)) opts.unshift(cur);
-    return `<select name="${name}"><option value="">Not set</option>${opts.map((v) => `<option value="${esc7(v)}"${v === cur ? " selected" : ""}>${esc7(v)}</option>`).join("")}</select>`;
+    return `<select name="${name}"><option value="">Not set</option>${opts.map((v) => `<option value="${esc8(v)}"${v === cur ? " selected" : ""}>${esc8(v)}</option>`).join("")}</select>`;
   }
   function languageSelect(name, current) {
     const cur = normalizeLanguage(current);
     const opts = LANGUAGES.includes(cur) ? LANGUAGES : [cur, ...LANGUAGES];
-    return `<select name="${name}">${opts.map((v) => `<option value="${esc7(v)}"${v === cur ? " selected" : ""}>${esc7(v)}</option>`).join("")}</select>`;
+    return `<select name="${name}">${opts.map((v) => `<option value="${esc8(v)}"${v === cur ? " selected" : ""}>${esc8(v)}</option>`).join("")}</select>`;
   }
   function cardLookupField(prefix, values = {}) {
     const img = safeImg2(values.imageUrl);
-    return `<div class="card-lookup" data-prefix="${esc7(prefix)}">
+    return `<div class="card-lookup" data-prefix="${esc8(prefix)}">
     <button type="button" class="btn btn-accent scan-open" data-scan style="width:100%;margin-bottom:12px">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg>Scan card</button>
     <label class="field search"><span class="lbl">Card name or number</span>
-      <input type="search" name="${prefix}cardName" autocomplete="off" placeholder="Name or number" value="${esc7(values.cardName || "")}">
+      <input type="search" name="${prefix}cardName" autocomplete="off" placeholder="Name or number" value="${esc8(values.cardName || "")}">
       <div class="lookup-results" hidden></div>
     </label>
     <p class="hint lookup-msg" hidden></p>
     <div class="grid-2">
-      <label class="field"><span class="lbl">Set</span><input name="${prefix}set" value="${esc7(values.set || "")}"></label>
-      <label class="field"><span class="lbl">Number</span><input name="${prefix}cardNumber" value="${esc7(values.cardNumber || "")}"></label>
+      <label class="field"><span class="lbl">Set</span><input name="${prefix}set" value="${esc8(values.set || "")}"></label>
+      <label class="field"><span class="lbl">Number</span><input name="${prefix}cardNumber" value="${esc8(values.cardNumber || "")}"></label>
     </div>
     <div class="grid-2">
-      <label class="field"><span class="lbl">Rarity</span><input name="${prefix}rarity" value="${esc7(values.rarity || "")}"></label>
+      <label class="field"><span class="lbl">Rarity</span><input name="${prefix}rarity" value="${esc8(values.rarity || "")}"></label>
       <label class="field"><span class="lbl">Condition</span>
         <select name="${prefix}condition">
-          ${CONDITIONS.map((c) => `<option value="${c.id}"${(values.condition || "NM") === c.id ? " selected" : ""}>${esc7(c.label)}</option>`).join("")}
+          ${CONDITIONS.map((c) => `<option value="${c.id}"${(values.condition || "NM") === c.id ? " selected" : ""}>${esc8(c.label)}</option>`).join("")}
         </select>
       </label>
     </div>
@@ -9208,17 +9612,17 @@ ${xref}
       <label class="field"><span class="lbl">Variant</span>${variantSelect(prefix + "variant", values.variant)}</label>
       <label class="field"><span class="lbl">Language</span>${languageSelect(prefix + "language", values.language)}</label>
     </div>
-    <input type="hidden" name="${prefix}imageUrl" value="${esc7(values.imageUrl || "")}">
-    <input type="hidden" name="${prefix}apiId" value="${esc7(values.apiId || "")}">
-    <input type="hidden" name="${prefix}tcgUrl" value="${esc7(values.tcgplayerUrl || "")}">
-    <input type="hidden" name="${prefix}tcgCents" value="${esc7(values.tcgplayerMarketCents || "")}">
-    <input type="hidden" name="${prefix}tcgKey" value="${esc7(values.tcgplayerPriceKey || "")}">
-    <input type="hidden" name="${prefix}tcgAt" value="${esc7(values.tcgplayerUpdatedAt || "")}">
-    <input type="hidden" name="${prefix}tcgSrc" value="${esc7(values.tcgplayerSource || "")}">
+    <input type="hidden" name="${prefix}imageUrl" value="${esc8(values.imageUrl || "")}">
+    <input type="hidden" name="${prefix}apiId" value="${esc8(values.apiId || "")}">
+    <input type="hidden" name="${prefix}tcgUrl" value="${esc8(values.tcgplayerUrl || "")}">
+    <input type="hidden" name="${prefix}tcgCents" value="${esc8(values.tcgplayerMarketCents || "")}">
+    <input type="hidden" name="${prefix}tcgKey" value="${esc8(values.tcgplayerPriceKey || "")}">
+    <input type="hidden" name="${prefix}tcgAt" value="${esc8(values.tcgplayerUpdatedAt || "")}">
+    <input type="hidden" name="${prefix}tcgSrc" value="${esc8(values.tcgplayerSource || "")}">
     <p class="hint tcg-price"${values.tcgplayerMarketCents ? "" : " hidden"}>${tcgPriceHtml(values.tcgplayerMarketCents, values.tcgplayerUpdatedAt, values.tcgplayerSource)}</p>
-    ${img ? `<img class="thumb" alt="" src="${esc7(img)}">` : ""}
+    ${img ? `<img class="thumb" alt="" src="${esc8(img)}">` : ""}
     <p class="hint tcg-link-wrap"${values.cardName ? "" : " hidden"}>
-      <a class="tcg-link" target="_blank" rel="noopener noreferrer" href="${esc7(tcgplayerSearchUrl(values))}">Open on TCGplayer</a>
+      <a class="tcg-link" target="_blank" rel="noopener noreferrer" href="${esc8(tcgplayerSearchUrl(values))}">Open on TCGplayer</a>
       (search link only)
     </p>
   </div>`;
@@ -9232,7 +9636,7 @@ ${xref}
   function tcgPriceHtml(cents, at, source) {
     if (!cents) return "";
     const stale = isStalePrice(at);
-    return `TCGplayer market (Near Mint): <strong>${esc7(formatMoney(cents))}</strong> \xB7 ${esc7(asOfLabel(at))}${source ? " \xB7 " + esc7(sourceLabel(source) || source) : ""}${stale ? ` <span class="scan-price-warn"><strong>May be out of date: check TCGplayer.</strong></span>` : ""}`;
+    return `TCGplayer market (Near Mint): <strong>${esc8(formatMoney(cents))}</strong> \xB7 ${esc8(asOfLabel(at))}${source ? " \xB7 " + esc8(sourceLabel(source) || source) : ""}${stale ? ` <span class="scan-price-warn"><strong>May be out of date: check TCGplayer.</strong></span>` : ""}`;
   }
   function showTcgPrice(box2, cents, at, src = "pokemontcg.io") {
     const el = $5(".tcg-price", box2);
@@ -9362,8 +9766,8 @@ ${xref}
         results.innerHTML = out.cards.map((c, i) => {
           const img = safeImg2(c.imageUrl);
           return `<button type="button" data-i="${i}">
-          ${img ? `<img class="thumb" alt="" src="${esc7(img)}">` : `<div class="thumb ph">Card</div>`}
-          <span><strong>${esc7(c.name)}</strong><br><span class="hint">${esc7([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" \xB7 "))}</span></span>
+          ${img ? `<img class="thumb" alt="" src="${esc8(img)}">` : `<div class="thumb ph">Card</div>`}
+          <span><strong>${esc8(c.name)}</strong><br><span class="hint">${esc8([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" \xB7 "))}</span></span>
         </button>`;
         }).join("");
         results._cards = out.cards;
@@ -9417,7 +9821,7 @@ ${xref}
     return `<select name="${name}">
     <option value="">No show</option>
     ${state.shows.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(
-      (s) => `<option value="${esc7(s.id)}"${s.id === sel ? " selected" : ""}>${esc7(s.name || "Untitled")} (${esc7(s.date || "")})</option>`
+      (s) => `<option value="${esc8(s.id)}"${s.id === sel ? " selected" : ""}>${esc8(s.name || "Untitled")} (${esc8(s.date || "")})</option>`
     ).join("")}
   </select>`;
   }
@@ -9431,11 +9835,11 @@ ${xref}
       const v = vals[i];
       const bw = Math.round(Math.abs(v) / max * barW);
       const y = 8 + i * 28;
-      const label = esc7(r.label);
+      const label = esc8(r.label);
       const cls = v < 0 ? "bar neg" : "bar";
       return `<text x="0" y="${y + 12}" class="axis">${label}</text>
       <rect class="${cls}" x="${labelW}" y="${y}" width="${bw}" height="16" rx="3"></rect>
-      <text x="${labelW + bw + 6}" y="${y + 12}" class="axis">${esc7(formatMoney(v))}</text>`;
+      <text x="${labelW + bw + 6}" y="${y + 12}" class="axis">${esc8(formatMoney(v))}</text>`;
     }).join("");
     return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img">${bars}</svg>`;
   }
@@ -9445,10 +9849,10 @@ ${xref}
     const amt = entryAmountCents(e, show, state.settings);
     const label = e.type === "sale" ? tax.customerPaidCents : amt;
     const prefix = e.type === "buy" || e.type === "expense" ? "\u2212" : e.type === "trade" && amt < 0 ? "\u2212" : "";
-    return `<a class="item${e.voided ? " voided" : ""}" href="#/entry/${esc7(e.id)}">
+    return `<a class="item${e.voided ? " voided" : ""}" href="#/entry/${esc8(e.id)}">
     <div class="meta">
-      <h3>${esc7(entryTitle(e))}</h3>
-      <p>${esc7(e.type)} \xB7 ${esc7(formatSoldAt(e))}${show ? " \xB7 " + esc7(show.name) : ""}${e.paymentMethod ? " \xB7 " + esc7(paymentLabel(e.paymentMethod)) : ""}</p>
+      <h3>${esc8(entryTitle(e))}</h3>
+      <p>${esc8(e.type)} \xB7 ${esc8(formatSoldAt(e))}${show ? " \xB7 " + esc8(show.name) : ""}${e.paymentMethod ? " \xB7 " + esc8(paymentLabel(e.paymentMethod)) : ""}</p>
     </div>
     <strong class="money">${prefix}${formatMoney(Math.abs(label))}</strong>
   </a>`;
@@ -9458,9 +9862,9 @@ ${xref}
     const show = activeShow();
     if (show) {
       el.className = "show-mode-banner";
-      el.innerHTML = `<span>Show mode \xB7 ${esc7(show.name)}</span>
+      el.innerHTML = `<span>Show mode \xB7 ${esc8(show.name)}</span>
       <span style="flex:1"></span>
-      <a class="btn" href="#/shows/${esc7(show.id)}" style="background:#fffefb;color:#b31b1b">Show books</a>
+      <a class="btn" href="#/shows/${esc8(show.id)}" style="background:#fffefb;color:#b31b1b">Show books</a>
       <button type="button" class="btn" id="end-show-mode" style="background:transparent;color:#fffefb;border-color:#fffefb">End</button>`;
       $5("#end-show-mode")?.addEventListener("click", async () => {
         await endShowMode();
@@ -9483,7 +9887,7 @@ ${xref}
           render();
           return;
         }
-        const options = (todayShows.length ? todayShows : state.shows).map((s) => `<option value="${esc7(s.id)}">${esc7(s.name)} (${esc7(formatShowDates(s))})</option>`).join("");
+        const options = (todayShows.length ? todayShows : state.shows).map((s) => `<option value="${esc8(s.id)}">${esc8(s.name)} (${esc8(formatShowDates(s))})</option>`).join("");
         $5("#overlay").innerHTML = `<div class="sheet-backdrop" data-close></div>
         <form class="sheet" id="start-show-sheet">
           <div class="sheet-handle"></div>
@@ -9510,10 +9914,11 @@ ${xref}
       { href: "#/shows", id: "shows", label: "Shows", icon: "shows" },
       { href: "#/sell", id: "sell", label: "Sell", icon: "sell", cls: "sell-tab" },
       { href: "#/ledger", id: "ledger", label: "Ledger", icon: "ledger" },
+      { href: "#/stats", id: "stats", label: "Stats", icon: "stats" },
       { href: "#/more", id: "more", label: "More", icon: "more" }
     ];
     $5("#dock").innerHTML = items.map(
-      (it) => `<a class="${it.cls || ""}${it.id === active ? " active" : ""}" href="${it.href}">${icon(it.icon)}<span>${it.label}</span></a>`
+      (it) => `<a class="${it.cls || ""}${it.id === active ? " active" : ""}" href="${it.href}"${it.id === active ? ' aria-current="page"' : ""}>${icon(it.icon)}<span>${it.label}</span></a>`
     ).join("");
   }
   function viewDashboard() {
@@ -9546,9 +9951,9 @@ ${xref}
       <div class="stat"><span class="k">All-time profit</span><span class="stat-value ${moneyClass(overall.realizedProfitCents)}">${formatMoney(overall.realizedProfitCents)}</span></div>
       <div class="stat"><span class="k">Margin</span><span class="stat-value">${overall.margin == null ? "\u2014" : Math.round(overall.margin * 1e3) / 10 + "%"}</span></div>
     </div>
-    ${showTot ? `<div class="card"><h2 style="margin-top:0">Open show \xB7 ${esc7(show.name)}</h2>
+    ${showTot ? `<div class="card"><h2 style="margin-top:0">Open show \xB7 ${esc8(show.name)}</h2>
       <p>Revenue ${formatMoney(showTot.revenueCents)} \xB7 Profit <span class="${moneyClass(showTot.realizedProfitCents)}">${formatMoney(showTot.realizedProfitCents)}</span> \xB7 Expenses ${formatMoney(showTot.expenseCents)}</p>
-      <a href="#/shows/${esc7(show.id)}">Full P&amp;L</a></div>` : ""}
+      <a href="#/shows/${esc8(show.id)}">Full P&amp;L</a></div>` : ""}
     ${overall.taxCollectedCents ? `<p class="help">Sales tax collected to remit: <strong>${formatMoney(overall.taxCollectedCents)}</strong>. This is not profit.</p>` : ""}
     <h2>Shows</h2>
     ${byShow.length ? barChart(byShow.map((x) => ({ label: (x.show.name || "Show").slice(0, 14), value: x.totals.realizedProfitCents })), (r) => r.value) : `<p class="hint">No shows yet.</p>`}
@@ -9570,17 +9975,17 @@ ${xref}
     const items = stock.map((item) => {
       const img = safeImg2(item.imageUrl);
       const qty = Number(item.qty) || 0;
-      return `<div class="item pos-item" data-id="${esc7(item.id)}">
-      ${img ? `<img class="thumb" alt="" src="${esc7(img)}">` : `<div class="thumb ph">Card</div>`}
+      return `<div class="item pos-item" data-id="${esc8(item.id)}">
+      ${img ? `<img class="thumb" alt="" src="${esc8(img)}">` : `<div class="thumb ph">Card</div>`}
       <div class="meta">
-        <h3>${esc7(item.cardName || "Untitled")}</h3>
-        <p>${esc7(lineBits(item, { withLanguage: false }).join(" \xB7 "))}
+        <h3>${esc8(item.cardName || "Untitled")}</h3>
+        <p>${esc8(lineBits(item, { withLanguage: false }).join(" \xB7 "))}
           \xB7 <span class="qty-badge">${qty} in stock</span>
           \xB7 listed ${formatMoney(item.listPriceCents)}</p>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">
-        <button type="button" class="sold-btn" data-sold="${esc7(item.id)}" ${qty <= 0 ? "disabled" : ""}>Sold</button>
-        <button type="button" class="btn" style="min-height:36px;padding:4px 8px;font-size:0.75rem" data-add="${esc7(item.id)}" ${qty <= 0 ? "disabled" : ""}>Add</button>
+        <button type="button" class="sold-btn" data-sold="${esc8(item.id)}" ${qty <= 0 ? "disabled" : ""}>Sold</button>
+        <button type="button" class="btn" style="min-height:36px;padding:4px 8px;font-size:0.75rem" data-add="${esc8(item.id)}" ${qty <= 0 ? "disabled" : ""}>Add</button>
       </div>
     </div>`;
     }).join("");
@@ -9598,7 +10003,7 @@ ${xref}
       <div class="sub" style="margin-top:6px">Cash on hand ${formatMoney(cashOnHandCents(state.entries, showsById(), state.settings))}</div>
     </div>
     <label class="field search" style="margin-top:14px"><span class="lbl">Search stock or a card to sell</span>
-      <input id="sell-search" type="search" placeholder="Name, set, or number" value="${esc7(state.sellQuery || "")}" autocomplete="off">
+      <input id="sell-search" type="search" placeholder="Name, set, or number" value="${esc8(state.sellQuery || "")}" autocomplete="off">
       <div class="lookup-results" id="quick-lookup" hidden></div>
     </label>
     <p class="hint" id="quick-msg" hidden></p>
@@ -9662,8 +10067,8 @@ ${xref}
       box2.innerHTML = `<div class="hint" style="padding:8px 10px">Not in stock? Tap a catalog result to quick-sell.</div>` + out.cards.map((c, i) => {
         const img = safeImg2(c.imageUrl);
         return `<button type="button" data-qi="${i}">
-        ${img ? `<img class="thumb" alt="" src="${esc7(img)}">` : `<div class="thumb ph">Card</div>`}
-        <span><strong>${esc7(c.name)}</strong><br><span class="hint">${esc7([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" \xB7 "))}</span></span>
+        ${img ? `<img class="thumb" alt="" src="${esc8(img)}">` : `<div class="thumb ph">Card</div>`}
+        <span><strong>${esc8(c.name)}</strong><br><span class="hint">${esc8([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" \xB7 "))}</span></span>
       </button>`;
       }).join("");
       box2._cards = out.cards;
@@ -9701,10 +10106,10 @@ ${xref}
       ${cardLookupField("q_", prefill)}
       <div class="grid-2">
         <label class="field"><span class="lbl">Qty</span><input name="q_qty" type="number" min="1" value="1" inputmode="numeric"></label>
-        <label class="field"><span class="lbl">Cost each</span><input name="q_cost" type="text" inputmode="decimal" value="${esc7(prefill.costCents ? centsToInput(prefill.costCents) : "")}"></label>
+        <label class="field"><span class="lbl">Cost each</span><input name="q_cost" type="text" inputmode="decimal" value="${esc8(prefill.costCents ? centsToInput(prefill.costCents) : "")}"></label>
       </div>
       <label class="field"><span class="lbl">Sale price each</span>
-        <input name="q_price" type="text" inputmode="decimal" required value="${esc7(prefill.priceCents ? centsToInput(prefill.priceCents) : "")}">
+        <input name="q_price" type="text" inputmode="decimal" required value="${esc8(prefill.priceCents ? centsToInput(prefill.priceCents) : "")}">
       </label>
       <button class="btn btn-accent btn-lg" type="submit">Add and checkout</button>
     </form>`;
@@ -9724,13 +10129,13 @@ ${xref}
     const hours = formatHours(showStart(show), showEnd(show), show.startTime, show.endTime);
     const maps = show.location ? mapsUrl(show.location) : "";
     const money2 = totals ? `<span class="show-money">${totals.expenseCents ? `Costs <strong class="money">${formatMoney(totals.expenseCents)}</strong>` : "No costs yet"}${totals.saleCount ? ` \xB7 ${totals.saleCount} sale${totals.saleCount === 1 ? "" : "s"} \xB7 net <strong class="money ${moneyClass(totals.realizedProfitCents)}">${formatMoney(totals.realizedProfitCents)}</strong>` : ""}</span>` : `<span class="show-money"></span>`;
-    return `<div class="show-card" data-show-id="${esc7(show.id)}">
-    <a class="show-main" href="#/shows/${esc7(show.id)}">
-      <h3>${esc7(show.name || "Untitled show")}</h3>
-      <p class="show-when">${esc7(formatShowDates(show))}${hours ? " \xB7 " + esc7(hours) : ""}</p>
+    return `<div class="show-card" data-show-id="${esc8(show.id)}">
+    <a class="show-main" href="#/shows/${esc8(show.id)}">
+      <h3>${esc8(show.name || "Untitled show")}</h3>
+      <p class="show-when">${esc8(formatShowDates(show))}${hours ? " \xB7 " + esc8(hours) : ""}</p>
     </a>
-    ${show.location ? `<p class="show-where">${esc7(show.location)} <a class="show-map" href="${esc7(maps)}" target="_blank" rel="noopener noreferrer">Maps</a></p>` : ""}
-    <div class="show-foot">${money2}<button type="button" class="btn show-share" data-share-show="${esc7(show.id)}">Share</button></div>
+    ${show.location ? `<p class="show-where">${esc8(show.location)} <a class="show-map" href="${esc8(maps)}" target="_blank" rel="noopener noreferrer">Maps</a></p>` : ""}
+    <div class="show-foot">${money2}<button type="button" class="btn show-share" data-share-show="${esc8(show.id)}">Share</button></div>
   </div>`;
   }
   function viewShows() {
@@ -9754,33 +10159,33 @@ ${xref}
   }
   function costItemHtml(show, cat, it) {
     const editing = state.editCostId === it.id;
-    const when = it.date ? ` <span class="hint">${esc7(formatDate(it.date))}</span>` : "";
+    const when = it.date ? ` <span class="hint">${esc8(formatDate(it.date))}</span>` : "";
     if (it.origin === "auto-fee") {
-      return `<li class="cost-item"><span class="cost-amt">${formatMoney(it.amountCents)}</span><span class="cost-note">${esc7(it.notes || "Card reader fee")} <span class="hint">added automatically from card sales</span></span></li>`;
+      return `<li class="cost-item"><span class="cost-amt">${formatMoney(it.amountCents)}</span><span class="cost-note">${esc8(it.notes || "Card reader fee")} <span class="hint">added automatically from card sales</span></span></li>`;
     }
     if (editing) {
-      return `<li class="cost-item editing"><form class="cost-edit" data-cost-edit="${esc7(it.id)}" data-cat="${esc7(cat.id)}">
-      <label class="field"><span class="lbl">Amount</span><input name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${esc7(centsToInput(it.amountCents))}"></label>
-      <label class="field"><span class="lbl">Note (optional)</span><input name="notes" type="text" autocomplete="off" value="${esc7(it.origin === "table" ? "" : it.notes)}" ${it.origin === "table" ? "disabled" : ""}></label>
-      ${it.origin === "table" ? "" : `<label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc7(it.date || todayISO())}"></label>`}
+      return `<li class="cost-item editing"><form class="cost-edit" data-cost-edit="${esc8(it.id)}" data-cat="${esc8(cat.id)}">
+      <label class="field"><span class="lbl">Amount</span><input name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${esc8(centsToInput(it.amountCents))}"></label>
+      <label class="field"><span class="lbl">Note (optional)</span><input name="notes" type="text" autocomplete="off" value="${esc8(it.origin === "table" ? "" : it.notes)}" ${it.origin === "table" ? "disabled" : ""}></label>
+      ${it.origin === "table" ? "" : `<label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc8(it.date || todayISO())}"></label>`}
       <div class="row" style="gap:8px"><button class="btn btn-primary" type="submit">Save</button><button class="btn" type="button" data-cost-cancel>Cancel</button></div>
     </form></li>`;
     }
     return `<li class="cost-item"><span class="cost-amt">${formatMoney(it.amountCents)}</span>
-    <span class="cost-note">${esc7(it.notes || (it.origin === "table" ? "Table cost for this show" : ""))}${when}</span>
-    <span class="cost-actions"><button type="button" class="btn" data-cost-edit-btn="${esc7(it.id)}" aria-label="Edit ${esc7(cat.label)} ${esc7(formatMoney(it.amountCents))}">Edit</button><button type="button" class="btn btn-danger" data-cost-del="${esc7(it.id)}" aria-label="Delete ${esc7(cat.label)} ${esc7(formatMoney(it.amountCents))}">Delete</button></span></li>`;
+    <span class="cost-note">${esc8(it.notes || (it.origin === "table" ? "Table cost for this show" : ""))}${when}</span>
+    <span class="cost-actions"><button type="button" class="btn" data-cost-edit-btn="${esc8(it.id)}" aria-label="Edit ${esc8(cat.label)} ${esc8(formatMoney(it.amountCents))}">Edit</button><button type="button" class="btn btn-danger" data-cost-del="${esc8(it.id)}" aria-label="Delete ${esc8(cat.label)} ${esc8(formatMoney(it.amountCents))}">Delete</button></span></li>`;
   }
   function showCostsHtml(show, sum) {
     return `<section class="card show-costs" id="show-costs" aria-labelledby="costs-h">
     <div class="spread"><h2 id="costs-h" style="margin:0">Show costs</h2><strong class="money" id="costs-total">${formatMoney(sum.expenseCents)}</strong></div>
     <p class="hint">Type what you spent in each group and tap Add. Each one is saved to your Ledger as an expense for this show. You can add more than one per group.</p>
-    ${sum.groups.map((g) => `<div class="cost-group" data-cost-group="${esc7(g.id)}">
-      <div class="cost-head"><h3>${esc7(g.label)}</h3><span class="cost-sub money">${formatMoney(g.cents)}</span></div>
+    ${sum.groups.map((g) => `<div class="cost-group" data-cost-group="${esc8(g.id)}">
+      <div class="cost-head"><h3>${esc8(g.label)}</h3><span class="cost-sub money">${formatMoney(g.cents)}</span></div>
       ${g.items.length ? `<ul class="cost-items">${g.items.map((it) => costItemHtml(show, g, it)).join("")}</ul>` : ""}
       ${g.id === "fees" ? `<p class="hint">Card reader fees from card sales at this show are added here by themselves. Add other fees below.</p>` : ""}
-      <form class="cost-add" data-cost-add="${esc7(g.id)}" autocomplete="off">
-        <label class="field"><span class="lbl">${esc7(g.label)} amount</span><input name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="$0.00" aria-label="${esc7(g.label)} amount"></label>
-        <label class="field"><span class="lbl">Note (optional)</span><input name="notes" type="text" autocomplete="off" placeholder="${g.id === "gas" ? "e.g. Shell, round trip" : g.id === "equipment" ? "e.g. price stickers" : "optional"}" aria-label="${esc7(g.label)} note"></label>
+      <form class="cost-add" data-cost-add="${esc8(g.id)}" autocomplete="off">
+        <label class="field"><span class="lbl">${esc8(g.label)} amount</span><input name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="$0.00" aria-label="${esc8(g.label)} amount"></label>
+        <label class="field"><span class="lbl">Note (optional)</span><input name="notes" type="text" autocomplete="off" placeholder="${g.id === "gas" ? "e.g. Shell, round trip" : g.id === "equipment" ? "e.g. price stickers" : "optional"}" aria-label="${esc8(g.label)} note"></label>
         <button class="btn btn-primary" type="submit">Add</button>
       </form>
     </div>`).join("")}
@@ -9814,10 +10219,10 @@ ${xref}
     const on = state.settings.showModeId === show.id;
     const hours = formatHours(showStart(show), showEnd(show), show.startTime, show.endTime);
     return `<p><a href="#/shows">\u2190 Shows</a></p>
-    <div class="spread"><h1 style="margin:0">${esc7(show.name)}</h1>
+    <div class="spread"><h1 style="margin:0">${esc8(show.name)}</h1>
       ${on ? `<button type="button" class="btn" id="end-this-show">End show mode</button>` : `<button type="button" class="btn btn-primary" id="start-this-show">Start show mode</button>`}
     </div>
-    <p class="lede">${esc7(formatShowDates(show))}${hours ? " \xB7 " + esc7(hours) : ""}${show.location ? " \xB7 " + esc7(show.location) : ""}${show.location ? ` \xB7 <a href="${esc7(mapsUrl(show.location))}" target="_blank" rel="noopener noreferrer">Maps</a>` : ""}</p>
+    <p class="lede">${esc8(formatShowDates(show))}${hours ? " \xB7 " + esc8(hours) : ""}${show.location ? " \xB7 " + esc8(show.location) : ""}${show.location ? ` \xB7 <a href="${esc8(mapsUrl(show.location))}" target="_blank" rel="noopener noreferrer">Maps</a>` : ""}</p>
     ${on ? "" : `<p class="hint">Sales link to a show when show mode is on for it. Start show mode before you sell.</p>`}
     ${showSummaryHtml(sum)}
     ${showCostsHtml(show, sum)}
@@ -9827,8 +10232,8 @@ ${xref}
     </div>
     ${paymentBreakdownHTML(t, "End of show \u2014 by payment method")}<div style="height:8px"></div>
     <div class="row">
-      <a class="btn" href="#/shows/${esc7(show.id)}/edit">Edit show</a>
-      <button type="button" class="btn" data-share-show="${esc7(show.id)}">Share</button>
+      <a class="btn" href="#/shows/${esc8(show.id)}/edit">Edit show</a>
+      <button type="button" class="btn" data-share-show="${esc8(show.id)}">Share</button>
       <a class="btn btn-accent" href="#/sell">Sell at this table</a>
     </div>
     <h2>Entries</h2>
@@ -9892,22 +10297,22 @@ ${xref}
     const s = show || { name: "", dateStart: todayISO(), dateEnd: todayISO(), location: "McAllen, TX", tableCostCents: 0, notes: "", taxMode: "inherit", taxRateBps: null };
     const start = s.dateStart || s.date || todayISO();
     const end = s.dateEnd || start;
-    return `<p><a href="${id ? "#/shows/" + esc7(id) : "#/shows"}">\u2190 Back</a></p>
+    return `<p><a href="${id ? "#/shows/" + esc8(id) : "#/shows"}">\u2190 Back</a></p>
     <h1>${id ? "Edit show" : "New show"}</h1>
     <form id="show-form" class="card">
-      <label class="field"><span class="lbl">Name</span><input name="name" required value="${esc7(s.name)}" placeholder="e.g. McAllen Civic Center"></label>
+      <label class="field"><span class="lbl">Name</span><input name="name" required value="${esc8(s.name)}" placeholder="e.g. McAllen Civic Center"></label>
       <div class="grid-2">
-        <label class="field"><span class="lbl">Start date</span><input name="dateStart" type="date" required value="${esc7(start)}"></label>
-        <label class="field"><span class="lbl">End date</span><input name="dateEnd" type="date" required value="${esc7(end)}"></label>
+        <label class="field"><span class="lbl">Start date</span><input name="dateStart" type="date" required value="${esc8(start)}"></label>
+        <label class="field"><span class="lbl">End date</span><input name="dateEnd" type="date" required value="${esc8(end)}"></label>
       </div>
       <p class="hint">Use the same start and end for a one-day table. Multi-day shows stay one event in the books.</p>
       <div class="grid-2">
-        <label class="field"><span class="lbl">Start time (optional)</span><input name="startTime" type="time" value="${esc7(s.startTime || "")}"></label>
-        <label class="field"><span class="lbl">End time (optional)</span><input name="endTime" type="time" value="${esc7(s.endTime || "")}"></label>
+        <label class="field"><span class="lbl">Start time (optional)</span><input name="startTime" type="time" value="${esc8(s.startTime || "")}"></label>
+        <label class="field"><span class="lbl">End time (optional)</span><input name="endTime" type="time" value="${esc8(s.endTime || "")}"></label>
       </div>
       <p class="hint">Times are local to the show. On a multi-day show they are the daily hours.</p>
-      <label class="field"><span class="lbl">Table cost</span><input name="tableCost" type="text" inputmode="decimal" value="${esc7(s.tableCostCents ? centsToInput(s.tableCostCents) : "")}"></label>
-      <label class="field"><span class="lbl">Location</span><input name="location" value="${esc7(s.location || "")}" placeholder="McAllen, TX"></label>
+      <label class="field"><span class="lbl">Table cost</span><input name="tableCost" type="text" inputmode="decimal" value="${esc8(s.tableCostCents ? centsToInput(s.tableCostCents) : "")}"></label>
+      <label class="field"><span class="lbl">Location</span><input name="location" value="${esc8(s.location || "")}" placeholder="McAllen, TX"></label>
       <label class="field"><span class="lbl">Sales tax at this show</span>
         <select name="taxMode">
           <option value="inherit"${(s.taxMode || "inherit") === "inherit" ? " selected" : ""}>Use app default</option>
@@ -9916,9 +10321,9 @@ ${xref}
         </select>
       </label>
       <label class="field"><span class="lbl">Rate override (%)</span>
-        <input name="taxRate" type="text" inputmode="decimal" placeholder="${esc7(bpsToInput(state.settings.salesTaxRateBps))}" value="${s.taxRateBps != null ? esc7(bpsToInput(s.taxRateBps)) : ""}">
+        <input name="taxRate" type="text" inputmode="decimal" placeholder="${esc8(bpsToInput(state.settings.salesTaxRateBps))}" value="${s.taxRateBps != null ? esc8(bpsToInput(s.taxRateBps)) : ""}">
       </label>
-      <label class="field"><span class="lbl">Notes</span><textarea name="notes">${esc7(s.notes || "")}</textarea></label>
+      <label class="field"><span class="lbl">Notes</span><textarea name="notes">${esc8(s.notes || "")}</textarea></label>
       <button class="btn btn-primary btn-lg" type="submit">Save show</button>
       ${id ? `<button type="button" class="btn btn-danger btn-lg" id="delete-show" style="margin-top:8px">Delete show</button>` : ""}
     </form>`;
@@ -9981,13 +10386,13 @@ ${xref}
       <form id="entry-form" class="card" data-type="expense">
         <fieldset class="cat-grid" aria-describedby="cat-err">
           <legend class="lbl">What was it for? <span class="hint">(pick one)</span></legend>
-          ${EXPENSE_CATEGORIES.map((c) => `<label class="cat-opt"><input type="radio" name="category" value="${c.id}" ${existing && (e.category || "other") === c.id ? "checked" : ""}> <span>${esc7(c.label)}</span></label>`).join("")}
+          ${EXPENSE_CATEGORIES.map((c) => `<label class="cat-opt"><input type="radio" name="category" value="${c.id}" ${existing && (e.category || "other") === c.id ? "checked" : ""}> <span>${esc8(c.label)}</span></label>`).join("")}
         </fieldset>
         <p class="cat-err" id="cat-err" role="alert" hidden>Pick what the expense was for.</p>
-        <label class="field"><span class="lbl">Amount</span><input name="amount" required type="text" inputmode="decimal" autocomplete="off" placeholder="$0.00" value="${e.amountCents ? esc7(centsToInput(e.amountCents)) : ""}"></label>
-        <label class="field"><span class="lbl">Notes (optional)</span><input name="notes" type="text" autocomplete="off" autocapitalize="sentences" placeholder="e.g. Shell station, round trip" value="${esc7(e.notes || "")}"></label>
+        <label class="field"><span class="lbl">Amount</span><input name="amount" required type="text" inputmode="decimal" autocomplete="off" placeholder="$0.00" value="${e.amountCents ? esc8(centsToInput(e.amountCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Notes (optional)</span><input name="notes" type="text" autocomplete="off" autocapitalize="sentences" placeholder="e.g. Shell station, round trip" value="${esc8(e.notes || "")}"></label>
         <div class="grid-2">
-          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc7(e.date || todayISO())}"></label>
+          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc8(e.date || todayISO())}"></label>
           <label class="field"><span class="lbl">Show</span>${showSelect("showId", e.showId)}</label>
         </div>
         <button class="btn btn-primary btn-lg" type="submit">Save</button>
@@ -9998,7 +10403,7 @@ ${xref}
       ${cardLookupField(prefix, line2 || {})}
       <div class="grid-2">
         <label class="field"><span class="lbl">Qty</span><input name="${prefix}qty" type="number" min="1" value="${line2?.qty || 1}"></label>
-        <label class="field"><span class="lbl">Cost basis each</span><input name="${prefix}cost" type="text" inputmode="decimal" value="${line2?.costCents ? esc7(centsToInput(line2.costCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Cost basis each</span><input name="${prefix}cost" type="text" inputmode="decimal" value="${line2?.costCents ? esc8(centsToInput(line2.costCents)) : ""}"></label>
       </div></fieldset>`;
       const g = e.given && e.given[0] || {};
       const r = e.received && e.received[0] || {};
@@ -10023,16 +10428,16 @@ ${xref}
           </label>
           <p class="hint">Credit this card at <strong id="trade-offer">$0.00</strong>.</p>
         </div>
-        <label class="field"><span class="lbl">Cash amount</span><input name="cash" type="text" inputmode="decimal" value="${e.cashCents ? esc7(centsToInput(e.cashCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Cash amount</span><input name="cash" type="text" inputmode="decimal" value="${e.cashCents ? esc8(centsToInput(e.cashCents)) : ""}"></label>
         <label class="field" style="display:flex;gap:8px;align-items:center">
           <input type="checkbox" name="addToInventory" ${existing ? "" : "checked"}>
           <span>Add received cards to inventory</span>
         </label>
         <div class="grid-2">
-          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc7(e.date || todayISO())}"></label>
+          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc8(e.date || todayISO())}"></label>
           <label class="field"><span class="lbl">Show</span>${showSelect("showId", e.showId)}</label>
         </div>
-        <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc7(e.notes || "")}"></label>
+        <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc8(e.notes || "")}"></label>
         <button class="btn btn-primary btn-lg" type="submit">Save trade</button>
       </form>`;
     }
@@ -10044,12 +10449,12 @@ ${xref}
       ${cardLookupField("l_", line)}
       <div class="grid-3">
         <label class="field"><span class="lbl">Qty</span><input name="l_qty" type="number" min="1" value="${line.qty || 1}"></label>
-        <label class="field"><span class="lbl">Cost each</span><input name="l_cost" type="text" inputmode="decimal" value="${line.costCents ? esc7(centsToInput(line.costCents)) : ""}"></label>
-        <label class="field"><span class="lbl">${isSale ? "Sale price each" : "Paid each"}</span><input name="l_price" type="text" inputmode="decimal" value="${line.priceCents ? esc7(centsToInput(line.priceCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Cost each</span><input name="l_cost" type="text" inputmode="decimal" value="${line.costCents ? esc8(centsToInput(line.costCents)) : ""}"></label>
+        <label class="field"><span class="lbl">${isSale ? "Sale price each" : "Paid each"}</span><input name="l_price" type="text" inputmode="decimal" value="${line.priceCents ? esc8(centsToInput(line.priceCents)) : ""}"></label>
       </div>
       ${isSale ? `
         <label class="field"><span class="lbl">Payment</span>
-          <select name="paymentMethod">${PAYMENT_METHODS.map((p) => `<option value="${p.id}"${(e.paymentMethod || lastPayment()) === p.id ? " selected" : ""}>${esc7(p.label)}</option>`).join("")}</select>
+          <select name="paymentMethod">${PAYMENT_METHODS.map((p) => `<option value="${p.id}"${(e.paymentMethod || lastPayment()) === p.id ? " selected" : ""}>${esc8(p.label)}</option>`).join("")}</select>
         </label>
         <label class="field"><span class="lbl">Tax</span>
           <select name="taxStatus">
@@ -10060,7 +10465,7 @@ ${xref}
           </select>
         </label>` : `
         <label class="field"><span class="lbl">Listed / asking price each (optional)</span>
-          <input name="l_list" type="text" inputmode="decimal" value="${line.listPriceCents ? esc7(centsToInput(line.listPriceCents)) : ""}">
+          <input name="l_list" type="text" inputmode="decimal" value="${line.listPriceCents ? esc8(centsToInput(line.listPriceCents)) : ""}">
         </label>
         <div class="deal-box card" style="box-shadow:none;margin-bottom:12px">
           <p class="lbl" style="margin:0 0 6px">Buy offer calculator</p>
@@ -10075,11 +10480,11 @@ ${xref}
           <span>Add to inventory</span>
         </label>`}
       <div class="grid-2">
-        <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc7(e.date || todayISO())}"></label>
-        <label class="field"><span class="lbl">Time</span><input name="time" type="time" value="${esc7(e.timeHM || nowTimeHM())}"></label>
+        <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc8(e.date || todayISO())}"></label>
+        <label class="field"><span class="lbl">Time</span><input name="time" type="time" value="${esc8(e.timeHM || nowTimeHM())}"></label>
       </div>
       <label class="field"><span class="lbl">Show</span>${showSelect("showId", e.showId)}</label>
-      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc7(e.notes || "")}"></label>
+      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc8(e.notes || "")}"></label>
       <button class="btn btn-primary btn-lg" type="submit">Save</button>
     </form>`;
   }
@@ -10194,23 +10599,23 @@ ${xref}
     const show = e.showId ? state.shows.find((s) => s.id === e.showId) : null;
     const tax = e.type === "sale" ? resolveSaleTax(e, show, state.settings) : null;
     const lines = (e.type === "trade" ? [] : e.lines || []).map(
-      (l) => `<div class="item">${safeImg2(l.imageUrl) ? `<img class="thumb" alt="" src="${esc7(safeImg2(l.imageUrl))}">` : ""}
-      <div class="meta"><h3>${esc7(l.cardName || "Item")}</h3>
-      <p>${esc7(lineBits(l, { withLanguage: false, extra: ["\xD7" + (l.qty || 1)] }).join(" \xB7 "))}</p></div>
+      (l) => `<div class="item">${safeImg2(l.imageUrl) ? `<img class="thumb" alt="" src="${esc8(safeImg2(l.imageUrl))}">` : ""}
+      <div class="meta"><h3>${esc8(l.cardName || "Item")}</h3>
+      <p>${esc8(lineBits(l, { withLanguage: false, extra: ["\xD7" + (l.qty || 1)] }).join(" \xB7 "))}</p></div>
       <span class="money">${formatMoney((l.priceCents || 0) * (l.qty || 1))}</span></div>`
     ).join("");
     return `<p><a href="#/ledger">\u2190 Ledger</a></p>
-    <h1>${esc7(entryTitle(e))}${e.voided ? " (voided)" : ""}</h1>
-    <p class="lede">${esc7(e.type)} \xB7 ${esc7(formatSoldAt(e))}${show ? " \xB7 " + esc7(show.name) : ""}</p>
+    <h1>${esc8(entryTitle(e))}${e.voided ? " (voided)" : ""}</h1>
+    <p class="lede">${esc8(e.type)} \xB7 ${esc8(formatSoldAt(e))}${show ? " \xB7 " + esc8(show.name) : ""}</p>
     ${tax ? `<div class="hero-total"><div class="label">Sale</div>
       <div class="total">${formatMoney(tax.customerPaidCents)}</div>
       <div class="sub">Profit ${formatMoney(tax.profitCents)} \xB7 cost ${formatMoney(tax.cogsCents)}${e.paymentMethod ? " \xB7 " + paymentLabel(e.paymentMethod) : ""}${tax.remit ? " \xB7 tax " + formatMoney(tax.taxCents) : ""}</div>
     </div>` : ""}
     ${lines}
-    ${e.notes ? `<p>${esc7(e.notes)}</p>` : ""}
-    ${e.type === "sale" && (e.lines || []).some((l) => l.cardName) ? `<p><a target="_blank" rel="noopener noreferrer" href="${esc7(tcgplayerSearchUrl(e.lines[0]))}">Open on TCGplayer</a></p>` : ""}
+    ${e.notes ? `<p>${esc8(e.notes)}</p>` : ""}
+    ${e.type === "sale" && (e.lines || []).some((l) => l.cardName) ? `<p><a target="_blank" rel="noopener noreferrer" href="${esc8(tcgplayerSearchUrl(e.lines[0]))}">Open on TCGplayer</a></p>` : ""}
     <div class="row">
-      <a class="btn" href="#/entry/${esc7(e.id)}/edit">Edit</a>
+      <a class="btn" href="#/entry/${esc8(e.id)}/edit">Edit</a>
       <button type="button" class="btn" id="void-entry">${e.voided ? "Restore" : "Void"}</button>
       <button type="button" class="btn btn-danger" id="delete-entry">Delete</button>
     </div>`;
@@ -10225,12 +10630,12 @@ ${xref}
       <button type="button" class="btn btn-accent" id="scan-slab" style="flex:1">Scan slab</button>
     </div>
     <div class="list" style="margin-top:12px">${rows.length ? rows.map((i) => `
-      <a class="item" href="#/stock/${esc7(i.id)}">
-        ${safeImg2(i.imageUrl) ? `<img class="thumb" alt="" src="${esc7(safeImg2(i.imageUrl))}">` : `<div class="thumb ph">Card</div>`}
-        <div class="meta"><h3>${esc7(i.cardName || "Untitled")}</h3>
-          <p>${esc7([i.set, i.cardNumber ? "#" + i.cardNumber : "", i.grader ? "" : i.condition].filter(Boolean).join(" \xB7 "))} \xB7 ${i.qty} on hand</p>
-          <p class="tags">${i.grader && i.grade ? `<span class="tag tag-grade">${esc7(gradeBadge(i))}</span>` : ""}${i.variant ? `<span class="tag">${esc7(i.variant)}</span>` : ""}<span class="tag${normalizeLanguage(i.language) === "English" ? "" : " tag-alt"}">${esc7(normalizeLanguage(i.language))}</span></p></div>
-        <span class="money">${formatMoney(i.listPriceCents)}${i.tcgplayerMarketCents ? `<br><small class="${isStalePrice(i.tcgplayerUpdatedAt) ? "scan-price-warn" : "hint"}">mkt ${esc7(formatMoney(i.tcgplayerMarketCents))}${i.tcgplayerUpdatedAt ? " \xB7 " + esc7(String(i.tcgplayerUpdatedAt).slice(5).replace("/", "-")) : ""}${isStalePrice(i.tcgplayerUpdatedAt) ? " old" : ""}</small>` : ""}</span>
+      <a class="item" href="#/stock/${esc8(i.id)}">
+        ${safeImg2(i.imageUrl) ? `<img class="thumb" alt="" src="${esc8(safeImg2(i.imageUrl))}">` : `<div class="thumb ph">Card</div>`}
+        <div class="meta"><h3>${esc8(i.cardName || "Untitled")}</h3>
+          <p>${esc8([i.set, i.cardNumber ? "#" + i.cardNumber : "", i.grader ? "" : i.condition].filter(Boolean).join(" \xB7 "))} \xB7 ${i.qty} on hand</p>
+          <p class="tags">${i.grader && i.grade ? `<span class="tag tag-grade">${esc8(gradeBadge(i))}</span>` : ""}${i.variant ? `<span class="tag">${esc8(i.variant)}</span>` : ""}<span class="tag${normalizeLanguage(i.language) === "English" ? "" : " tag-alt"}">${esc8(normalizeLanguage(i.language))}</span></p></div>
+        <span class="money">${formatMoney(i.listPriceCents)}${i.tcgplayerMarketCents ? `<br><small class="${isStalePrice(i.tcgplayerUpdatedAt) ? "scan-price-warn" : "hint"}">mkt ${esc8(formatMoney(i.tcgplayerMarketCents))}${i.tcgplayerUpdatedAt ? " \xB7 " + esc8(String(i.tcgplayerUpdatedAt).slice(5).replace("/", "-")) : ""}${isStalePrice(i.tcgplayerUpdatedAt) ? " old" : ""}</small>` : ""}</span>
       </a>`).join("") : `<div class="empty"><p>No inventory yet. Scan a card, add one by hand, or check \u201CAdd to inventory\u201D when you log a buy.</p></div>`}</div>`;
   }
   async function refreshMarketPrices() {
@@ -10332,10 +10737,10 @@ ${xref}
       ${slabBlockHtml(item || {}, "s_")}
       <div class="grid-3">
         <label class="field"><span class="lbl">Qty</span><input name="s_qty" type="number" min="0" value="${item?.qty ?? 1}"></label>
-        <label class="field"><span class="lbl">Cost each</span><input name="s_cost" type="text" inputmode="decimal" value="${item?.costCents ? esc7(centsToInput(item.costCents)) : ""}"></label>
-        <label class="field"><span class="lbl">Listed price</span><input name="s_list" type="text" inputmode="decimal" value="${item?.listPriceCents ? esc7(centsToInput(item.listPriceCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Cost each</span><input name="s_cost" type="text" inputmode="decimal" value="${item?.costCents ? esc8(centsToInput(item.costCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Listed price</span><input name="s_list" type="text" inputmode="decimal" value="${item?.listPriceCents ? esc8(centsToInput(item.listPriceCents)) : ""}"></label>
       </div>
-      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc7(item?.notes || "")}"></label>
+      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc8(item?.notes || "")}"></label>
       <button class="btn btn-primary btn-lg" type="submit">Save</button>
       ${id ? `<button type="button" class="btn btn-danger btn-lg" id="delete-stock" style="margin-top:8px">Delete from stock</button>` : ""}
     </form>`;
@@ -10442,21 +10847,21 @@ ${xref}
     const ym = state.statementMonth || months[0]?.ym || monthKey(todayISO());
     const stmt = buildMonthlyStatement(state.entries, state.shows, state.settings, ym);
     const rows = stmt.sold.map((r) => `<tr>
-      <td>${esc7(formatDate(r.date))}${r.timeHM ? "<br><span class='hint'>" + esc7(formatTimeHM(r.timeHM)) + "</span>" : ""}</td>
-      <td>${esc7(r.cardName)}${r.qty > 1 ? " \xD7" + r.qty : ""}<br><span class="hint">${esc7(lineBits(r, { withLanguage: false }).join(" \xB7 "))}</span></td>
+      <td>${esc8(formatDate(r.date))}${r.timeHM ? "<br><span class='hint'>" + esc8(formatTimeHM(r.timeHM)) + "</span>" : ""}</td>
+      <td>${esc8(r.cardName)}${r.qty > 1 ? " \xD7" + r.qty : ""}<br><span class="hint">${esc8(lineBits(r, { withLanguage: false }).join(" \xB7 "))}</span></td>
       <td class="num">${formatMoney(r.costCents)}</td>
       <td class="num">${formatMoney(r.soldPriceCents)}</td>
       <td class="num ${moneyClass(r.profitCents)}">${formatMoney(r.profitCents)}</td>
-      <td>${esc7(r.channelLabel)}${r.showName && r.showName !== "No show" ? "<br><span class='hint'>" + esc7(r.showName) + "</span>" : ""}</td>
-      <td>${esc7(r.paymentLabel || "")}</td>
+      <td>${esc8(r.channelLabel)}${r.showName && r.showName !== "No show" ? "<br><span class='hint'>" + esc8(r.showName) + "</span>" : ""}</td>
+      <td>${esc8(r.paymentLabel || "")}</td>
     </tr>`).join("");
     const expLines = stmt.totals.expenseParts.map(
-      (p) => `<div class="line"><span>${esc7(p.label)}</span><span>${formatMoney(p.cents)}</span></div>`
+      (p) => `<div class="line"><span>${esc8(p.label)}</span><span>${formatMoney(p.cents)}</span></div>`
     ).join("");
     return `<h1>Statements</h1>
     <p class="lede">A month of sales from the books on this device. Print or save as PDF from your browser.</p>
     <label class="field"><span class="lbl">Month</span>
-      <select id="stmt-month">${months.map((m) => `<option value="${m.ym}"${m.ym === ym ? " selected" : ""}>${esc7(m.label)}</option>`).join("")}</select>
+      <select id="stmt-month">${months.map((m) => `<option value="${m.ym}"${m.ym === ym ? " selected" : ""}>${esc8(m.label)}</option>`).join("")}</select>
     </label>
     <div class="stmt-actions no-print">
       <button type="button" class="btn btn-primary" id="stmt-print">Print / Save as PDF</button>
@@ -10465,7 +10870,7 @@ ${xref}
     </div>
     <article class="statement" id="statement">
       <h2 class="stmt-title">VendorFriendly monthly statement</h2>
-      <p>${esc7(stmt.monthLabel)} \xB7 Times in America/Chicago \xB7 USD</p>
+      <p>${esc8(stmt.monthLabel)} \xB7 Times in America/Chicago \xB7 USD</p>
       <table>
         <thead><tr><th>Date</th><th>Item</th><th class="num">Cost</th><th class="num">Sold</th><th class="num">Profit</th><th>Channel / show</th><th>Payment</th></tr></thead>
         <tbody>${rows || `<tr><td colspan="7">No sales this month.</td></tr>`}</tbody>
@@ -10532,11 +10937,11 @@ ${xref}
     ${settingsHtml()}
     <form id="settings-form" class="card">
       <label class="field"><span class="lbl">Your email for statements</span>
-        <input name="userEmail" type="email" autocomplete="email" value="${esc7(s.userEmail || "")}" placeholder="you@example.com">
+        <input name="userEmail" type="email" autocomplete="email" value="${esc8(s.userEmail || "")}" placeholder="you@example.com">
       </label>
       <p class="hint">Used only to pre-fill \u201CEmail me this statement.\u201D VendorFriendly does not send mail itself in this version.</p>
       <label class="field"><span class="lbl">Opening cash in the drawer</span>
-        <input name="openingCash" type="text" inputmode="decimal" value="${esc7(centsToInput(s.openingCashCents || 0))}">
+        <input name="openingCash" type="text" inputmode="decimal" value="${esc8(centsToInput(s.openingCashCents || 0))}">
       </label>
       <p class="hint">Cash on hand starts here, then adds cash sales and trade cash in, and subtracts cash buys, trade cash you pay, and expenses.</p>
       <div class="grid-2">
@@ -10551,22 +10956,22 @@ ${xref}
       <h2>Your payment info</h2>
       <p class="hint">Shown as plain text on the sale screen so a customer can pay you. Saved with your settings. VendorFriendly does not process payments.</p>
       <label class="field"><span class="lbl">Cash App $cashtag</span>
-        <input name="cashAppTag" type="text" autocomplete="off" placeholder="$yourtag" value="${esc7(s.cashAppTag || "")}">
+        <input name="cashAppTag" type="text" autocomplete="off" placeholder="$yourtag" value="${esc8(s.cashAppTag || "")}">
       </label>
       <label class="field"><span class="lbl">Zelle email or phone</span>
-        <input name="zelleContact" type="text" autocomplete="off" value="${esc7(s.zelleContact || "")}">
+        <input name="zelleContact" type="text" autocomplete="off" value="${esc8(s.zelleContact || "")}">
       </label>
       <label class="field"><span class="lbl">PayPal.me link</span>
-        <input name="paypalMe" type="text" autocomplete="off" placeholder="https://paypal.me/yourname" value="${esc7(s.paypalMe || "")}">
+        <input name="paypalMe" type="text" autocomplete="off" placeholder="https://paypal.me/yourname" value="${esc8(s.paypalMe || "")}">
       </label>
       <h2>Card reader fees</h2>
       <p class="hint">Card sales are taken on a reader such as Square or PayPal Zettle. When you mark a sale as Card, VendorFriendly logs an estimated processing fee as an expense. These figures are an editable placeholder \u2014 match them to your reader.</p>
       <div class="grid-2">
         <label class="field"><span class="lbl">Fee percent (%)</span>
-          <input name="cardFeePct" type="text" inputmode="decimal" value="${esc7(String(s.cardFeePct ?? 2.6))}">
+          <input name="cardFeePct" type="text" inputmode="decimal" value="${esc8(String(s.cardFeePct ?? 2.6))}">
         </label>
         <label class="field"><span class="lbl">Flat fee ($)</span>
-          <input name="cardFeeFlat" type="text" inputmode="decimal" value="${esc7(centsToInput(s.cardFeeFlatCents ?? 10))}">
+          <input name="cardFeeFlat" type="text" inputmode="decimal" value="${esc8(centsToInput(s.cardFeeFlatCents ?? 10))}">
         </label>
       </div>
       <div class="toggle">
@@ -10577,9 +10982,9 @@ ${xref}
         <button type="button" class="switch" id="tax-switch" role="switch" aria-checked="${s.collectSalesTax ? "true" : "false"}"><i></i></button>
       </div>
       <label class="field"><span class="lbl">Default sales tax rate (%)</span>
-        <input name="salesTaxRate" type="text" inputmode="decimal" value="${esc7(bpsToInput(s.salesTaxRateBps))}">
+        <input name="salesTaxRate" type="text" inputmode="decimal" value="${esc8(bpsToInput(s.salesTaxRateBps))}">
       </label>
-      <p class="hint">${esc7(s.taxRegionLabel)} \u2014 6.25% Texas state + 2% City of McAllen (combined 8.25%), matching the Texas Comptroller\u2019s October 2026 local rate tables.</p>
+      <p class="hint">${esc8(s.taxRegionLabel)} \u2014 6.25% Texas state + 2% City of McAllen (combined 8.25%), matching the Texas Comptroller\u2019s October 2026 local rate tables.</p>
       <div class="help">
         <p><strong>Texas sales tax.</strong> If you regularly sell trading cards, you generally need a sales tax permit from the Texas Comptroller of Public Accounts and should collect and remit tax. Sales you make on eBay or TCGplayer should be marked <em>platform-collected</em> \u2014 those marketplaces collect and remit the tax, so it is not owed by you. Confirm current rules with the Comptroller or an accountant.</p>
         <p><strong>Income tax.</strong> Texas has no state personal income tax. Business profit may still be subject to federal income tax and self-employment tax.</p>
@@ -10756,6 +11161,22 @@ ${xref}
     form.addEventListener("input", tick);
     tick();
   }
+  function viewStats() {
+    return renderStats({ entries: state.entries, shows: state.shows, settings: state.settings, centsToInput });
+  }
+  function bindStats() {
+    $5("#goals-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      await saveSettings({
+        [GOAL_NET_KEY]: Math.max(0, parseMoneyToCents(f.net.value)),
+        [GOAL_SPEND_KEY]: Math.max(0, parseMoneyToCents(f.spend.value))
+      });
+      await refresh();
+      toast("Goals saved.");
+      render();
+    });
+  }
   function viewMore() {
     return `<h1>More</h1>
     <div class="list">
@@ -10825,6 +11246,10 @@ ${xref}
           render();
         }));
       };
+    } else if (p[0] === "stats") {
+      tab = "stats";
+      view = viewStats();
+      after = bindStats;
     } else if (p[0] === "entry" && p[1] === "new") {
       tab = "ledger";
       view = viewEntryForm(r.params.get("type") || "expense", null);
