@@ -553,6 +553,80 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
 .slab-verify-ok { border-left: 4px solid var(--ok); }
 .slab-verify-bad { border-left: 4px solid var(--red); }
 
+/* ---------- Shows: upcoming / past, share ---------- */
+.shows-h { margin: 18px 0 8px; font-size: 1.15rem; }
+.show-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.show-main { color: inherit; text-decoration: none; display: block; min-width: 0; }
+.show-main h3 { margin: 0; font-size: 1.05rem; font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
+.show-when { margin: 2px 0 0; color: var(--ink); font-size: 0.92rem; font-weight: 600; }
+.show-where { margin: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.show-map { margin-left: 6px; font-weight: 650; white-space: nowrap; }
+.show-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.show-money { color: var(--muted); font-size: 0.85rem; }
+.show-share { min-height: 44px; padding: 6px 18px; }
+.past-shows { margin-top: 18px; }
+.past-shows > summary { cursor: pointer; padding: 10px 2px; min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.share-opts { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 12px; }
+.share-opts .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1rem; }
+.share-opts input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 auto; }
+#share-url { font-size: 0.8rem; text-overflow: ellipsis; }
+
+/* ---------- Shared show sheet (opened from a link; no app chrome) ---------- */
+body.share-mode > .topbar, body.share-mode > #show-mode-banner, body.share-mode > main, body.share-mode > .dock, body.share-mode > .skip, body.share-mode > #toast, body.share-mode > #overlay { display: none !important; }
+.ss-page { min-height: 100vh; min-height: 100dvh; display: flex; align-items: flex-start; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom)); background: var(--paper); color: var(--ink); box-sizing: border-box; }
+.ss-card { width: 100%; max-width: 560px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 18px 18px; box-shadow: var(--shadow); box-sizing: border-box; min-width: 0; }
+.ss-brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 0.95rem; color: var(--red); padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.ss-logo { width: 28px; height: 28px; border-radius: 6px; object-fit: contain; }
+.ss-title { margin: 16px 0 10px; font-size: 1.7rem; line-height: 1.15; overflow-wrap: anywhere; }
+.ss-facts { margin: 0 0 14px; display: flex; flex-direction: column; gap: 12px; }
+.ss-fact dt { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 800; color: var(--red); }
+.ss-fact dd { margin: 2px 0 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.ss-map { display: inline-block; margin-left: 6px; font-size: 0.9rem; font-weight: 650; white-space: nowrap; }
+.ss-notes { white-space: pre-wrap; font-size: 1rem; }
+.ss-actions { display: flex; flex-direction: column; gap: 8px; margin: 18px 0 10px; }
+.ss-foot, .ss-loading { color: var(--muted); font-size: 0.82rem; margin: 10px 0 0; }
+.ss-error p { margin: 8px 0; }
+@media print { body.share-mode .ss-actions, body.share-mode .ss-foot a { display: none !important; } .ss-card { box-shadow: none; border: 0; } }
+
+/* ---------- Show summary + costs ---------- */
+.show-summary, .show-costs { margin: 12px 0; }
+.sum-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 0 0 10px; }
+.sum-grid > div { background: var(--surface-2); border-radius: 12px; padding: 10px; min-width: 0; }
+.sum-grid dt { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.sum-grid dd { margin: 2px 0 0; font-size: 1.2rem; font-weight: 750; overflow-wrap: anywhere; }
+.sum-net { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; font-weight: 700; }
+.sum-net strong { font-size: 1.7rem; }
+.sum-break { margin: 8px 0 4px; padding: 8px 10px; border-radius: 10px; font-weight: 600; }
+.sum-break.need { background: var(--red-soft); color: var(--ink); }
+.sum-break.ok { background: var(--ok-soft); color: #0f3d26; }
+[data-theme="dark"] .sum-break.ok { color: #d8f0e3; background: #16301f; }
+.cost-group { border-top: 1px solid var(--line); padding: 10px 0 4px; }
+.cost-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cost-head h3 { margin: 0; font-size: 1rem; font-family: inherit; }
+.cost-sub { font-weight: 700; }
+.cost-items { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cost-item { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--surface-2); border-radius: 10px; padding: 8px 10px; }
+.cost-item.editing { display: block; }
+.cost-amt { font-weight: 750; min-width: 4.5em; }
+.cost-note { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; }
+.cost-actions { display: flex; gap: 6px; }
+.cost-actions .btn { min-height: 40px; padding: 4px 12px; }
+.cost-add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 8px; align-items: end; margin: 6px 0 8px; }
+.cost-add .field { margin: 0; }
+.cost-add .btn { min-height: 48px; }
+@media (max-width: 420px) { .cost-add { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .cost-add .btn { grid-column: 1 / -1; } }
+.cost-edit .field { margin-bottom: 8px; }
+
+/* ---------- Ledger expense form ---------- */
+.cat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 4px 0 6px; border: 0; padding: 0; min-width: 0; }
+.cat-grid legend { padding: 0; margin-bottom: 6px; }
+@media (min-width: 520px) { .cat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cat-opt { position: relative; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); font-weight: 650; font-size: 0.95rem; cursor: pointer; }
+.cat-opt input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.cat-opt:has(input:checked) { background: var(--red); color: #fffefb; border-color: transparent; }
+.cat-opt:has(input:focus-visible) { outline: 3px solid var(--orange); outline-offset: 2px; }
+.cat-err { color: var(--red-deep); font-weight: 650; margin: 2px 0 8px; }
+
   </style>
   <script>
   (function () {
@@ -712,8 +786,8 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     if (!dateISO) return "";
     const [y, m, d] = dateISO.split("-").map(Number);
     if (!y || !m || !d) return dateISO;
-    const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
-    return dt.toLocaleDateString("en-US", {
+    const dt2 = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+    return dt2.toLocaleDateString("en-US", {
       timeZone,
       month: "short",
       day: "numeric",
@@ -723,8 +797,8 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
   function formatMonth(ym, timeZone = TZ) {
     const [y, m] = (ym || "").split("-").map(Number);
     if (!y || !m) return ym || "";
-    const dt = new Date(Date.UTC(y, m - 1, 15, 12, 0, 0));
-    return dt.toLocaleDateString("en-US", { timeZone, month: "long", year: "numeric" });
+    const dt2 = new Date(Date.UTC(y, m - 1, 15, 12, 0, 0));
+    return dt2.toLocaleDateString("en-US", { timeZone, month: "long", year: "numeric" });
   }
   function parseMoneyToCents(raw) {
     if (raw == null || raw === "") return 0;
@@ -1057,6 +1131,56 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     }
     return best;
   }
+  function expenseOrigin(entry) {
+    const src = String(entry && entry.source || "");
+    if (src.startsWith("show-table:")) return "table";
+    if (src.startsWith("card-fee:")) return "auto-fee";
+    return "manual";
+  }
+  function showExpenseGroups(entries, showId) {
+    const groups = EXPENSE_CATEGORIES.map((c) => ({ id: c.id, label: c.label, cents: 0, items: [] }));
+    const byId = Object.fromEntries(groups.map((g) => [g.id, g]));
+    const items = (entries || []).filter((e) => e.type === "expense" && e.showId === showId && isActive(e)).slice().sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "") || (a.date || "").localeCompare(b.date || ""));
+    for (const e of items) {
+      const g = byId[e.category] || byId.other;
+      const amountCents = Math.max(0, Number(e.amountCents) || 0);
+      g.items.push({ id: e.id, amountCents, notes: e.notes || "", date: e.date || "", origin: expenseOrigin(e) });
+      g.cents += amountCents;
+    }
+    return groups;
+  }
+  function showSummary(entries, show, settings) {
+    const id = show && show.id;
+    const t = computeTotals(entries, id ? { [id]: show } : {}, settings, { showId: id || "__none__" });
+    let itemsSold = 0;
+    let missingCostLines = 0;
+    for (const e of entries || []) {
+      if (e.type !== "sale" || e.showId !== id || !isActive(e)) continue;
+      for (const l of e.lines || []) {
+        const q = Math.max(0, Number(l.qty) || 0);
+        itemsSold += q;
+        if (q > 0 && !(Number(l.costCents) > 0)) missingCostLines += 1;
+      }
+    }
+    const net = t.realizedProfitCents;
+    const costTotal = t.expenseCents;
+    return {
+      revenueCents: t.revenueCents,
+      cogsCents: t.cogsCents,
+      expenseCents: costTotal,
+      tradeNetCents: t.tradeCashInCents - t.tradeCashOutCents,
+      netCents: net,
+      marginPct: t.revenueCents > 0 ? Math.round(net / t.revenueCents * 1e3) / 10 : null,
+      saleCount: t.saleCount,
+      itemsSold,
+      missingCostLines,
+      needCents: net < 0 ? -net : 0,
+      breakEven: net >= 0 && (t.revenueCents > 0 || costTotal > 0),
+      taxCollectedCents: t.taxCollectedCents,
+      groups: showExpenseGroups(entries, id),
+      totals: t
+    };
+  }
 
   // js/variants.js
   var FINISHES = [
@@ -1212,10 +1336,15 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       highCents: toCents(row.high),
       priceKey: key,
       updatedAt: card && (card.tcgUpdatedAt || card.tcgplayer?.updatedAt) || "",
+      source: card && card.tcgSource || PRICE_SOURCE,
+      sourceId: card && card.tcgSourceId || "pokemontcg.io",
       exact: exact && !!market
     };
   }
   var PRICE_SOURCE = "pokemontcg.io (TCGplayer data)";
+  function sourceLabel(id) {
+    return id === "tcgcsv" ? "tcgcsv.com (TCGplayer data)" : id ? PRICE_SOURCE : "";
+  }
   var STALE_DAYS = 3;
   function priceAgeDays(asOf, now = /* @__PURE__ */ new Date()) {
     const m = String(asOf || "").match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
@@ -1330,19 +1459,19 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     return "";
   }
   function consensusDigits(reads) {
-    const clean = reads.map((r) => ({ digits: String(r.digits || "").replace(/\D/g, ""), weight: r.weight ?? 1 })).filter((r) => r.digits.length >= CERT_MIN && r.digits.length <= CERT_MAX);
-    if (!clean.length) return [];
+    const clean2 = reads.map((r) => ({ digits: String(r.digits || "").replace(/\D/g, ""), weight: r.weight ?? 1 })).filter((r) => r.digits.length >= CERT_MIN && r.digits.length <= CERT_MAX);
+    if (!clean2.length) return [];
     const exact = /* @__PURE__ */ new Map();
-    for (const r of clean) exact.set(r.digits, (exact.get(r.digits) || 0) + r.weight);
-    for (const r of clean) {
+    for (const r of clean2) exact.set(r.digits, (exact.get(r.digits) || 0) + r.weight);
+    for (const r of clean2) {
       if (r.digits.length < 9 || r.digits.length > 10) continue;
       for (const k of [r.digits.slice(0, -1), r.digits.slice(1)]) if (exact.has(k)) exact.set(k, exact.get(k) + r.weight * 0.5);
     }
-    const total = clean.reduce((a, r) => a + r.weight, 0);
+    const total = clean2.reduce((a, r) => a + r.weight, 0);
     const out = /* @__PURE__ */ new Map();
-    for (const [digits, w] of exact) out.set(digits, { cert: digits, votes: clean.filter((r) => r.digits === digits).length, weight: w });
+    for (const [digits, w] of exact) out.set(digits, { cert: digits, votes: clean2.filter((r) => r.digits === digits).length, weight: w });
     const byLen = /* @__PURE__ */ new Map();
-    for (const r of clean) byLen.set(r.digits.length, [...byLen.get(r.digits.length) || [], r]);
+    for (const r of clean2) byLen.set(r.digits.length, [...byLen.get(r.digits.length) || [], r]);
     for (const [len, list] of byLen) {
       if (list.length < 3) continue;
       let voted = "";
@@ -1975,34 +2104,34 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     return new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+        const db2 = req.result;
+        if (!db2.objectStoreNames.contains("kv")) db2.createObjectStore("kv");
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
   }
-  function idbGet(db, key) {
+  function idbGet(db2, key) {
     return new Promise((resolve, reject) => {
-      const tx = db.transaction("kv", "readonly");
+      const tx = db2.transaction("kv", "readonly");
       const req = tx.objectStore("kv").get(key);
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
   }
-  function idbSet(db, key, value) {
+  function idbSet(db2, key, value) {
     return new Promise((resolve, reject) => {
-      const tx = db.transaction("kv", "readwrite");
+      const tx = db2.transaction("kv", "readwrite");
       tx.objectStore("kv").put(value, key);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
   }
-  async function migrateFromLs(db) {
-    const existing = await idbGet(db, "data");
+  async function migrateFromLs(db2) {
+    const existing = await idbGet(db2, "data");
     if (existing) return normalize(existing);
     const fromLs = lsRead();
-    await idbSet(db, "data", fromLs);
+    await idbSet(db2, "data", fromLs);
     return fromLs;
   }
   var driverPromise;
@@ -2011,17 +2140,17 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     driverPromise = (async () => {
       if (typeof indexedDB === "undefined") return lsDriver;
       try {
-        const db = await openIdb();
-        const cache = { data: await migrateFromLs(db) };
+        const db2 = await openIdb();
+        const cache = { data: await migrateFromLs(db2) };
         return {
           async load() {
-            const fresh = await idbGet(db, "data");
+            const fresh = await idbGet(db2, "data");
             cache.data = normalize(fresh || cache.data || emptyData());
             return cache.data;
           },
           async saveAll(data) {
             cache.data = normalize(data);
-            await idbSet(db, "data", cache.data);
+            await idbSet(db2, "data", cache.data);
             try {
               lsWrite(cache.data);
             } catch {
@@ -2421,12 +2550,12 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       const a = splitNumberToken(m[1]);
       const b = splitNumberToken(m[2]);
       if (!a || !b) continue;
-      const num2 = Number(a.digits);
+      const num3 = Number(a.digits);
       const tot = Number(b.digits);
-      if (!(num2 >= 0) || !(tot >= 1)) continue;
+      if (!(num3 >= 0) || !(tot >= 1)) continue;
       if (!a.prefix && !/[0-9]/.test(m[1])) continue;
       if (!b.prefix && !/[0-9]/.test(m[2])) continue;
-      const baseOk = !(num2 > tot + 150 || tot < 8 && num2 > tot);
+      const baseOk = !(num3 > tot + 150 || tot < 8 && num3 > tot);
       if (a.digits.length > 4 || b.digits.length > 4) continue;
       const plausible = (b.prefix ? tot >= 2 : tot >= 8 && tot <= 400) ? 1 : 0.4;
       const base = {
@@ -2467,9 +2596,9 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     while (m = gal.exec(src)) {
       if (out.some((h) => h.kind === "fraction" && (h.prefix === "TG" || h.prefix === "GG"))) break;
       const dn = fixDigits(m[1]).padStart(2, "0");
-      const dt = fixDigits(m[2]);
+      const dt2 = fixDigits(m[2]);
       for (const p of ["TG", "GG"]) {
-        push({ number: p + dn, total: String(Number(dt)), prefix: p, printed: p + dn + "/" + p + dt + "?", kind: "fraction", score: 2.7 });
+        push({ number: p + dn, total: String(Number(dt2)), prefix: p, printed: p + dn + "/" + p + dt2 + "?", kind: "fraction", score: 2.7 });
       }
     }
     const promo = /\b(SWSH|SVP|SMP|XYP|BWP|HGSS|SM|XY|BW|DP|NP|PR)\s*(?:EN\s*)?[- ]?\s*([0-9OoIl|SB]{1,3}\d?)\b/gi;
@@ -2488,12 +2617,12 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           const sepAt = run.length - tl - 1;
           const sep = run[sepAt];
           if (sep !== "1" && sep !== "7") continue;
-          const numPart = run.slice(Math.max(0, sepAt - 3), sepAt);
+          const numPart2 = run.slice(Math.max(0, sepAt - 3), sepAt);
           const totPart = run.slice(sepAt + 1);
-          const n = Number(numPart);
+          const n = Number(numPart2);
           const t = Number(totPart);
-          if (!numPart || !(t >= 20 && t <= 400) || !(n >= 1 && n <= t + 120)) continue;
-          push({ number: stripLeadingZeros(numPart), total: String(t), prefix: "", printed: numPart + "/" + totPart + "?", kind: "loose", score: 0.6 });
+          if (!numPart2 || !(t >= 20 && t <= 400) || !(n >= 1 && n <= t + 120)) continue;
+          push({ number: stripLeadingZeros(numPart2), total: String(t), prefix: "", printed: numPart2 + "/" + totPart + "?", kind: "loose", score: 0.6 });
         }
       }
     }
@@ -2630,6 +2759,267 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     return hit || t;
   }
 
+  // js/prices.js
+  var PRICES_SOURCE = "tcgcsv.com (TCGplayer data)";
+  var PRICES_SOURCE_ID = "tcgcsv";
+  var INDEX_TTL_MS = 30 * 60 * 1e3;
+  var FETCH_TIMEOUT_MS = 8e3;
+  var ALIASES = [
+    [/\bsun and moon\b/g, "sm"],
+    [/\bsword and shield\b/g, "swsh"],
+    [/\bscarlet and violet\b/g, "sv"],
+    [/\bblack and white\b/g, "bw"],
+    [/\bdiamond and pearl\b/g, "dp"],
+    [/\bheartgold soulsilver\b/g, "hgss"],
+    [/\bblack star\b/g, " "],
+    [/\bmcdonalds collection\b/g, "mcdonalds promos"]
+  ];
+  var STOP = /* @__PURE__ */ new Set(["the", "set", "base", "cards", "card", "series", "collection", "and", "of"]);
+  function setTokens(name) {
+    let s = String(name || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/['’]/g, "").replace(/^\s*(?:sv|swsh|sm|xy|bw|me|dp|hgss|pop)\d{0,2}\s*[:-]\s*/, "").replace(/^\s*(?:sv|swsh|sm|xy|bw|me)\s+-\s+/, "").replace(/^ex\s+(?=\w)/, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ");
+    for (const [re, to] of ALIASES) s = s.replace(re, to);
+    const out = new Set(s.split(" ").filter((t) => t && !STOP.has(t)).map((t) => t.length > 4 ? t.replace(/s$/, "") : t));
+    if (!out.size) out.add("base");
+    return out;
+  }
+  function jaccard(a, b) {
+    if (!a.size || !b.size) return 0;
+    let inter = 0;
+    for (const t of a) if (b.has(t)) inter++;
+    return inter / (a.size + b.size - inter);
+  }
+  function dayNumber(s) {
+    const m = String(s || "").match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 : null;
+  }
+  function scoreGroup(card, g) {
+    const name = jaccard(setTokens(card.set), setTokens(g.n));
+    let s = name;
+    const a = String(card.ptcgoCode || "").toUpperCase();
+    if (a && a === String(g.a || "").toUpperCase()) s += 0.5;
+    const d1 = dayNumber(card.releaseDate);
+    const d2 = dayNumber(g.p);
+    if (d1 != null && d2 != null) {
+      const diff = Math.abs(d1 - d2);
+      s += diff <= 31 ? 0.4 : diff <= 120 ? 0.15 : 0;
+    }
+    return s;
+  }
+  function candidateGroups(card, index, limit = 4) {
+    const groups = index && index.groups || [];
+    return groups.map((g) => ({ g, score: scoreGroup(card, g) })).filter((x) => x.score >= 0.3).sort((a, b) => b.score - a.score).slice(0, limit).map((x) => x.g);
+  }
+  function numPart(raw) {
+    return String(raw || "").split("/")[0].trim().toUpperCase().replace(/^([A-Z]*)0+(?=\d)/, "$1");
+  }
+  function totalPart(raw) {
+    const t = String(raw || "").split("/")[1];
+    return t ? Number(String(t).replace(/\D/g, "")) || 0 : 0;
+  }
+  function plainName(s) {
+    return String(s || "").replace(/\s*\([^)]*\)/g, "").replace(/\s*\[[^\]]*\]/g, "").replace(/\s+-\s+[A-Za-z]{0,5}\d+[A-Za-z]?(?:\/[A-Za-z]{0,5}\d+)?\s*$/, "").replace(/[δ◇☆★]/g, " ").replace(/&/g, " and ").replace(/[-–—]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function paren(s) {
+    const m = String(s || "").match(/\(([^)]*)\)/);
+    return m ? m[1] : "";
+  }
+  function matchProduct(card, group) {
+    const want = numPart(card.number);
+    if (!want || !group || !Array.isArray(group.c)) return null;
+    let best = null;
+    for (const row of group.c) {
+      if (numPart(row[2]) !== want) continue;
+      const sim = nameSimilarity(plainName(row[1]), plainName(card.name));
+      if (sim < 0.6) continue;
+      let score = sim;
+      if (!paren(row[1])) score += 0.12;
+      if (card.rarity && row[3] && card.rarity.toLowerCase() === row[3].toLowerCase()) score += 0.05;
+      if (card.printedTotal && totalPart(row[2]) === Number(card.printedTotal)) score += 0.1;
+      if (!best || score > best.score) best = { row, score };
+    }
+    return best;
+  }
+  var SUBTYPE_KEYS = {
+    "Normal": "normal",
+    "Holofoil": "holofoil",
+    "Reverse Holofoil": "reverseHolofoil",
+    "1st Edition Holofoil": "1stEditionHolofoil",
+    "1st Edition Normal": "1stEditionNormal",
+    "1st Edition": "1stEditionNormal",
+    "Unlimited Holofoil": "unlimitedHolofoil",
+    "Unlimited Normal": "unlimitedNormal",
+    "Unlimited": "unlimitedNormal"
+  };
+  var dollars = (c) => c == null ? void 0 : c / 100;
+  function toTcgPrices(subtypes) {
+    const out = {};
+    for (const [name, row] of Object.entries(subtypes || {})) {
+      const key = SUBTYPE_KEYS[name];
+      if (!key || !Array.isArray(row)) continue;
+      out[key] = { market: dollars(row[0]), low: dollars(row[1]), mid: dollars(row[2]), high: dollars(row[3]), directLow: dollars(row[4]) };
+    }
+    return out;
+  }
+  function applyProduct(card, row, index, group, urlBase) {
+    const prices = toTcgPrices(row[4]);
+    if (!Object.keys(prices).length) return card;
+    return {
+      ...card,
+      tcgPrices: prices,
+      tcgUrl: (urlBase || index && index.product || "https://www.tcgplayer.com/product/") + row[0],
+      tcgUpdatedAt: group && group.u || index && index.updated || "",
+      tcgSource: PRICES_SOURCE,
+      tcgSourceId: PRICES_SOURCE_ID,
+      tcgProductId: row[0],
+      tcgcsvName: row[1]
+    };
+  }
+  var mem = /* @__PURE__ */ new Map();
+  var inflight = /* @__PURE__ */ new Map();
+  function openDb() {
+    return new Promise((resolve) => {
+      try {
+        if (typeof indexedDB === "undefined") return resolve(null);
+        const req = indexedDB.open("vendorfriendly-prices", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("files", { keyPath: "k" });
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+        req.onblocked = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+  var dbPromise = null;
+  var db = () => dbPromise || (dbPromise = openDb());
+  async function idbGet2(k) {
+    const d = await db();
+    if (!d) return null;
+    return new Promise((resolve) => {
+      try {
+        const r = d.transaction("files").objectStore("files").get(k);
+        r.onsuccess = () => resolve(r.result || null);
+        r.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+  async function idbPut(rec) {
+    const d = await db();
+    if (!d) return;
+    await new Promise((resolve) => {
+      try {
+        const tx = d.transaction("files", "readwrite");
+        tx.objectStore("files").put(rec);
+        tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+  function fileUrl(name, base) {
+    const root = base || (typeof document !== "undefined" ? document.baseURI : globalThis.location ? globalThis.location.href : "http://localhost/");
+    return new URL("prices/" + name, root).href;
+  }
+  async function fetchJson(name, { fetchImpl = globalThis.fetch, base, signal } = {}) {
+    const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), FETCH_TIMEOUT_MS) : 0;
+    const onAbort = () => ctl && ctl.abort();
+    if (signal) signal.addEventListener("abort", onAbort, { once: true });
+    try {
+      const res = await fetchImpl(fileUrl(name, base), { cache: "no-cache", signal: ctl ? ctl.signal : signal });
+      if (!res || !res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener("abort", onAbort);
+    }
+  }
+  async function loadIndex(opts = {}) {
+    const now = Date.now();
+    const m = mem.get("index");
+    if (m && now - m.at < INDEX_TTL_MS) return m.data;
+    if (inflight.has("index")) return inflight.get("index");
+    const p = (async () => {
+      const saved = await idbGet2("index");
+      if (saved && now - saved.at < INDEX_TTL_MS) {
+        mem.set("index", { at: saved.at, data: saved.data });
+        return saved.data;
+      }
+      const data = await fetchJson("index.json", opts);
+      if (data && Array.isArray(data.groups)) {
+        mem.set("index", { at: now, data });
+        await idbPut({ k: "index", at: now, data });
+        return data;
+      }
+      if (saved) {
+        mem.set("index", { at: now - INDEX_TTL_MS + 60 * 1e3, data: saved.data });
+        return saved.data;
+      }
+      return null;
+    })().finally(() => inflight.delete("index"));
+    inflight.set("index", p);
+    return p;
+  }
+  async function loadGroup(id, index, opts = {}) {
+    const k = "g" + id;
+    const stamp = index && index.updated || "";
+    const m = mem.get(k);
+    if (m && m.u === stamp) return m.data;
+    if (inflight.has(k)) return inflight.get(k);
+    const p = (async () => {
+      const saved = await idbGet2(k);
+      if (saved && saved.u === stamp && saved.data) {
+        mem.set(k, { u: stamp, data: saved.data });
+        return saved.data;
+      }
+      const data = await fetchJson(id + ".json", opts);
+      if (data && Array.isArray(data.c)) {
+        mem.set(k, { u: stamp, data });
+        await idbPut({ k, at: Date.now(), u: stamp, data });
+        return data;
+      }
+      return saved && saved.data ? saved.data : null;
+    })().finally(() => inflight.delete(k));
+    inflight.set(k, p);
+    return p;
+  }
+  async function findProduct(card, index, opts = {}) {
+    const groups = candidateGroups(card, index, 4);
+    let best = null;
+    for (const g of groups) {
+      const data = await loadGroup(g.id, index, opts);
+      const hit = data && matchProduct(card, data);
+      if (hit && (!best || hit.score > best.score)) best = { ...hit, group: data };
+      if (best && best.score >= 1) break;
+    }
+    return best;
+  }
+  async function enrichCards(cards, opts = {}) {
+    const list = Array.isArray(cards) ? cards : [];
+    if (!list.length) return list;
+    let index = null;
+    try {
+      index = await loadIndex(opts);
+    } catch {
+      index = null;
+    }
+    if (!index) return list;
+    const out = [];
+    for (const c of list) {
+      try {
+        const hit = c && c.number && c.set ? await findProduct(c, index, opts) : null;
+        out.push(hit ? applyProduct(c, hit.row, index, hit.group, index.product) : c);
+      } catch {
+        out.push(c);
+      }
+    }
+    return out;
+  }
+
   // js/cards.js
   var API = "https://api.pokemontcg.io/v2/cards";
   var PAGE_SIZE = 8;
@@ -2665,6 +3055,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       printedTotal: apiCard.set && apiCard.set.printedTotal || 0,
       series: apiCard.set && apiCard.set.series || "",
       releaseDate: apiCard.set && apiCard.set.releaseDate || "",
+      ptcgoCode: apiCard.set && apiCard.set.ptcgoCode || "",
       tcgUrl: apiCard.tcgplayer && apiCard.tcgplayer.url || "",
       tcgPrices: apiCard.tcgplayer && apiCard.tcgplayer.prices || null,
       tcgUpdatedAt: apiCard.tcgplayer && apiCard.tcgplayer.updatedAt || ""
@@ -2693,7 +3084,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         };
       }
       const body = await res.json();
-      const cards = (body.data || []).map(normalizeCard).filter(Boolean);
+      const cards = await enrichCards((body.data || []).map(normalizeCard).filter(Boolean));
       return { cards, error: null, rateLimited: false, offline: false };
     } catch (err) {
       if (err && err.name === "AbortError") throw err;
@@ -2805,7 +3196,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         await run("set.printedTotal:" + t, "total", 250);
       }
     }
-    const ranked = rankCandidates([...pool.values()], hints, hyps);
+    const ranked = await enrichCards(rankCandidates([...pool.values()], hints, hyps));
     return { cards: ranked, error: ranked.length ? null : error, tried };
   }
   function signalAborted(signal) {
@@ -2873,7 +3264,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       const q = chunk.map((id) => `id:"${String(id).replace(/[^A-Za-z0-9.-]/g, "")}"`).join(" OR ");
       try {
         const cards = await queryCards(q, { signal, pageSize: 25 });
-        for (const c of cards) byId[c.apiId] = c;
+        for (const c of await enrichCards(cards)) byId[c.apiId] = c;
       } catch (err) {
         error = err.status === 429 ? "The price service is busy. Try again in a minute." : "Couldn\u2019t reach the price service. Check your connection and try again.";
       }
@@ -3464,7 +3855,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       "show",
       "payment"
     ];
-    const esc5 = (v) => {
+    const esc6 = (v) => {
       const s = v == null ? "" : String(v);
       if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
       return s;
@@ -3491,21 +3882,21 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           row.channelLabel,
           row.showName !== "No show" ? row.showName : "",
           row.paymentLabel
-        ].map(esc5).join(",")
+        ].map(esc6).join(",")
       );
     }
     rows.push("");
     rows.push(["totals", ...Array(cols.length - 1).fill("")].join(","));
-    rows.push(["total_made", money2(stmt.totals.madeCents)].map(esc5).join(","));
-    rows.push(["total_spent", money2(stmt.totals.spentCents)].map(esc5).join(","));
-    rows.push(["total_profit", money2(stmt.totals.profitCents)].map(esc5).join(","));
-    rows.push(["fees_and_expenses", money2(stmt.totals.expenseCents)].map(esc5).join(","));
-    rows.push(["inventory_buys", money2(stmt.totals.buysCents)].map(esc5).join(","));
-    rows.push(["cost_of_goods", money2(stmt.totals.cogsCents)].map(esc5).join(","));
-    rows.push(["tax_collected_to_remit", money2(stmt.totals.taxCollectedCents)].map(esc5).join(","));
+    rows.push(["total_made", money2(stmt.totals.madeCents)].map(esc6).join(","));
+    rows.push(["total_spent", money2(stmt.totals.spentCents)].map(esc6).join(","));
+    rows.push(["total_profit", money2(stmt.totals.profitCents)].map(esc6).join(","));
+    rows.push(["fees_and_expenses", money2(stmt.totals.expenseCents)].map(esc6).join(","));
+    rows.push(["inventory_buys", money2(stmt.totals.buysCents)].map(esc6).join(","));
+    rows.push(["cost_of_goods", money2(stmt.totals.cogsCents)].map(esc6).join(","));
+    rows.push(["tax_collected_to_remit", money2(stmt.totals.taxCollectedCents)].map(esc6).join(","));
     for (const p of PAYMENT_METHODS) {
       const amt = (stmt.totals.byPayment || {})[p.id] || 0;
-      if (amt) rows.push(["payment_" + p.id, money2(amt)].map(esc5).join(","));
+      if (amt) rows.push(["payment_" + p.id, money2(amt)].map(esc6).join(","));
     }
     return rows.join("\n") + "\n";
   }
@@ -4656,7 +5047,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       const link = ref.url || tcgplayerSearchUrl({ cardName: st.picked && st.picked.name, set: st.picked && st.picked.set, cardNumber: st.picked && st.picked.number });
       return `<p class="lbl">TCGplayer market price (Near Mint)</p>
       <p class="scan-price-big"><span class="money">${esc(formatMoney(nm))}</span> <span class="hint">${esc(priceKeyLabel(ref.priceKey))}</span></p>
-      <p class="scan-asof${stale ? " stale" : ""}"><strong>${esc(asOfLabel(ref.updatedAt))}</strong> \xB7 source: ${esc(PRICE_SOURCE)}</p>
+      <p class="scan-asof${stale ? " stale" : ""}"><strong>${esc(asOfLabel(ref.updatedAt))}</strong> \xB7 source: ${esc(ref.source)}</p>
       ${stale ? `<p class="scan-price-warn" role="alert"><strong>May be out of date.</strong> This price is more than ${STALE_DAYS} days old (or undated). Check TCGplayer before you price the card.</p>` : ""}
       <p class="hint">${esc(parts)}</p>
       ${ref.exact ? "" : `<p class="hint scan-price-warn">TCGplayer lists one price for this card; check it is your finish.</p>`}
@@ -4891,7 +5282,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           tcgplayerMarketCents: ref.marketCents,
           tcgplayerPriceKey: ref.priceKey,
           tcgplayerUpdatedAt: String(ref.updatedAt || "").slice(0, 10),
-          tcgplayerSource: ref.marketCents ? "pokemontcg.io" : "",
+          tcgplayerSource: ref.marketCents ? ref.sourceId : "",
           listPriceCents: parseMoneyToCents(st.list)
         };
         if (mode === "save") {
@@ -5585,10 +5976,10 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       for (let j = 0; j < words.length; j++) {
         if (j === i || used.has(j)) continue;
         const b = words[j];
-        const db = digitsOf(b);
+        const db2 = digitsOf(b);
         const h = Math.max(a.y1 - a.y0, b.y1 - b.y0);
-        if (db.length < 3 || b.x0 < a.x1 - h * 0.2 || b.x0 - a.x1 > h * 1.6 || Math.abs((a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2) > h * 0.5) continue;
-        const d = da + db;
+        if (db2.length < 3 || b.x0 < a.x1 - h * 0.2 || b.x0 - a.x1 > h * 1.6 || Math.abs((a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2) > h * 0.5) continue;
+        const d = da + db2;
         if (d.length >= 7 && d.length <= 10) toks.push({ digits: d, x0: a.x0, y0: Math.min(a.y0, b.y0), x1: b.x1, y1: Math.max(a.y1, b.y1), conf: Math.min(a.conf, b.conf), joined: true });
       }
     }
@@ -5657,6 +6048,33 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const y0 = y1 - 15.5 * cw;
     return [Math.max(0, x0), Math.max(0, y0), Math.min(W, x1), Math.min(H, y1)];
   }
+  function anchorRects(words, toks, W, H, frames = []) {
+    const out = [];
+    const add = (rect) => {
+      const r = [Math.max(0, rect[0]), Math.max(0, rect[1]), Math.min(W, rect[2]), Math.min(H, rect[3])];
+      if (r[2] - r[0] < 40 || r[3] - r[1] < 20) return;
+      const dup = out.some((o) => Math.abs(o[0] - r[0]) < (r[2] - r[0]) * 0.25 && Math.abs(o[1] - r[1]) < (r[3] - r[1]) * 0.25);
+      if (!dup) out.push(r);
+    };
+    const cands = [];
+    for (const w of words) {
+      const t = String(w.text).replace(/[^0-9A-Za-z]/g, "");
+      const cw = (w.x1 - w.x0) / Math.max(1, t.length);
+      if (/^(19[89]\d|20[0-3]\d)$/.test(t) && w.conf >= 55 && cw >= 4) {
+        cands.push({ s: 2 + w.conf / 100, rect: [w.x0 - 3 * cw, w.y0 - 3.5 * cw, w.x0 + 42 * cw, w.y0 + 13 * cw] });
+      } else if (/^POK[EÉ]?M[O0][NH!]?$/i.test(t) && t.length >= 6 && w.conf >= 50 && cw >= 4) {
+        cands.push({ s: 1.5 + w.conf / 100, rect: [w.x0 - 9 * cw, w.y0 - 3.5 * cw, w.x0 + 37 * cw, w.y0 + 13 * cw] });
+      } else if (/^\d{5,6}$/.test(fixDigits2(t)) && t.length === fixDigits2(t).length && w.conf >= 35 && cw >= 4) {
+        cands.push({ s: 2.5 + w.conf / 100, rect: labelRectFromCert({ x0: w.x0, x1: w.x1 + 3 * cw, y0: w.y0, y1: w.y1, digits: "00000000" }, W, H) });
+      }
+    }
+    cands.sort((a, b) => b.s - a.s);
+    for (const c of cands) {
+      if (out.length >= 3) break;
+      add(c.rect);
+    }
+    return out;
+  }
   async function readSlab2(source, opts = {}) {
     const canvas = source instanceof HTMLCanvasElement ? source : await toCanvas(source, 4096);
     const first = await readUpright(canvas, opts);
@@ -5718,13 +6136,37 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         const mx = f.w * 0.04;
         const my = f.h * 0.08;
         const rect = [f.x - mx, f.y - my, f.x + f.w + mx, f.y + f.h + my];
-        const sc = Math.min(5, 1800 / (rect[2] - rect[0]));
-        const p = prep(canvas, rect, { targetH: (rect[3] - rect[1]) * sc, maxScale: 5 });
-        const r = await wordsOf(worker, p, "11");
-        toks = toks.concat(certTokens(r.words));
-        if (stop()) return null;
+        const rects = [rect];
+        if (f.w / f.h < 3) rects.push([rect[0], rect[1], Math.min(W, rect[0] + (rect[3] - rect[1]) * 3.4), rect[3]]);
+        for (const rc of rects) {
+          const sc = Math.min(5, 1800 / (rc[2] - rc[0]));
+          for (const mode of ["gray", "adaptive"]) {
+            const p = prep(canvas, rc, { targetH: (rc[3] - rc[1]) * sc, maxScale: 5, mode });
+            const r = await wordsOf(worker, p, "11");
+            toks = toks.concat(certTokens(r.words));
+            if (stop()) return null;
+            if (toks.some((t) => t.digits.length === 8 || t.digits.length === 9)) break;
+          }
+          if (toks.some((t) => t.digits.length === 8 || t.digits.length === 9)) break;
+        }
       }
     }
+    if (!good() && !stop()) {
+      const cands = anchorRects(allWords, toks, W, H, frames);
+      debug.anchors = cands.map((r) => r.map(Math.round));
+      for (const rect of cands) {
+        step("Reading the label area\u2026");
+        const sc = Math.min(5, 1800 / (rect[2] - rect[0]));
+        for (const mode of ["gray", "adaptive"]) {
+          const p = prep(canvas, rect, { targetH: (rect[3] - rect[1]) * sc, maxScale: 5, mode });
+          const r = await wordsOf(worker, p, "11");
+          toks = toks.concat(certTokens(r.words));
+          if (stop()) return null;
+        }
+        if (toks.some((t) => t.digits.length === 8 || t.digits.length === 9)) break;
+      }
+    }
+    debug.words = allWords.filter((w) => w.conf >= 50 && /[A-Za-z0-9]{3,}/.test(w.text)).map((w) => w.text + "@" + Math.round(w.x0) + "," + Math.round(w.y0));
     const ranked = rankTokens(toks, W, H);
     debug.tokens = ranked.map((t) => ({ d: t.digits, x0: Math.round(t.x0), y0: Math.round(t.y0), x1: Math.round(t.x1), y1: Math.round(t.y1), s: +t.score.toFixed(2) }));
     step("Checking the cert number\u2026");
@@ -6338,10 +6780,594 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     return { close };
   }
 
+  // js/showshare.js
+  var SHARE_VERSION = "1";
+  var SHARE_HOST = "https://vendorfriendly.com/";
+  var LIMITS = { title: 120, location: 160, notes: 600 };
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  function parseISODate(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ""));
+    if (!m) return null;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    const t = new Date(Date.UTC(y, mo - 1, d, 12));
+    if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return null;
+    return { y, m: mo, d, dow: t.getUTCDay(), t };
+  }
+  function addDays(iso, n) {
+    const p = parseISODate(iso);
+    if (!p) return "";
+    const t = new Date(p.t.getTime() + n * 864e5);
+    return t.toISOString().slice(0, 10);
+  }
+  function daysBetween(a, b) {
+    const x = parseISODate(a), y = parseISODate(b);
+    return x && y ? Math.round((y.t - x.t) / 864e5) : 0;
+  }
+  function normTime(s) {
+    const m = /^(\d{1,2}):?(\d{2})$/.exec(String(s || "").trim());
+    if (!m) return "";
+    const h = +m[1], mi = +m[2];
+    return h <= 23 && mi <= 59 ? String(h).padStart(2, "0") + ":" + String(mi).padStart(2, "0") : "";
+  }
+  function formatTime(hhmm) {
+    const t = normTime(hhmm);
+    if (!t) return "";
+    const h = +t.slice(0, 2);
+    return (h % 12 || 12) + ":" + t.slice(3) + " " + (h < 12 ? "AM" : "PM");
+  }
+  function formatDates(start, end) {
+    const a = parseISODate(start);
+    if (!a) return "";
+    const b = parseISODate(end && end >= start ? end : start);
+    const one = (p, year = true) => DAYS[p.dow] + ", " + MONTHS[p.m - 1] + " " + p.d + (year ? ", " + p.y : "");
+    if (!b || b.y === a.y && b.m === a.m && b.d === a.d) return one(a);
+    if (a.y === b.y) return one(a, false) + " \u2013 " + one(b);
+    return one(a) + " \u2013 " + one(b);
+  }
+  function formatHours(start, end, startTime, endTime) {
+    const s = normTime(startTime), e = normTime(endTime);
+    if (!s && !e) return "";
+    const multi = !!(start && end && end > start);
+    const overnight = !!(s && e && e <= s);
+    let txt;
+    if (s && e) txt = formatTime(s) + " \u2013 " + formatTime(e) + (overnight ? " (next day)" : "");
+    else if (s) txt = "Starts " + formatTime(s);
+    else txt = "Ends " + formatTime(e);
+    return (multi && s && e ? "Daily " : "") + txt;
+  }
+  var clean = (s, max) => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, "").replace(/\r\n?/g, "\n").trim().slice(0, max);
+  function normalizeShared(o) {
+    const x = o || {};
+    const start = parseISODate(x.start || x.dateStart || x.date) ? String(x.start || x.dateStart || x.date) : "";
+    let end = parseISODate(x.end || x.dateEnd) ? String(x.end || x.dateEnd) : start;
+    if (start && end < start) end = start;
+    return {
+      title: clean(x.title ?? x.name, LIMITS.title),
+      location: clean(x.location, LIMITS.location),
+      start,
+      end,
+      startTime: normTime(x.startTime),
+      endTime: normTime(x.endTime),
+      notes: clean(x.notes, LIMITS.notes)
+    };
+  }
+  function sharedFromShow(show, opts = {}) {
+    const o = { location: true, times: true, notes: false, ...opts };
+    const s = show || {};
+    return normalizeShared({
+      title: s.name,
+      start: s.dateStart || s.date,
+      end: s.dateEnd || s.dateStart || s.date,
+      location: o.location ? s.location : "",
+      startTime: o.times ? s.startTime : "",
+      endTime: o.times ? s.endTime : "",
+      notes: o.notes ? s.notes : ""
+    });
+  }
+  var shortDate = (iso) => iso ? iso.slice(2, 4) + iso.slice(5, 7) + iso.slice(8, 10) : "";
+  var longDate = (s) => /^\d{6}$/.test(s) ? "20" + s.slice(0, 2) + "-" + s.slice(2, 4) + "-" + s.slice(4, 6) : "";
+  var shortTime = (t) => t ? t.replace(":", "") : "";
+  var longTime = (s) => /^\d{4}$/.test(s) ? s.slice(0, 2) + ":" + s.slice(2) : "";
+  function toArray(sh) {
+    const n = normalizeShared(sh);
+    const a = [n.title, n.location, shortDate(n.start), n.end === n.start ? "" : shortDate(n.end), shortTime(n.startTime), shortTime(n.endTime), n.notes];
+    while (a.length && a[a.length - 1] === "") a.pop();
+    return a;
+  }
+  function fromArray(a) {
+    if (!Array.isArray(a)) return null;
+    const start = longDate(String(a[2] ?? ""));
+    if (!start || !parseISODate(start)) return null;
+    const end = longDate(String(a[3] ?? "")) || start;
+    return normalizeShared({ title: a[0], location: a[1], start, end, startTime: longTime(String(a[4] ?? "")), endTime: longTime(String(a[5] ?? "")), notes: a[6] });
+  }
+  function b64urlEncode(bytes) {
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64urlDecode(str) {
+    const s = String(str).replace(/-/g, "+").replace(/_/g, "/");
+    if (/[^A-Za-z0-9+/]/.test(s)) throw new Error("bad characters");
+    const bin = atob(s + "=".repeat((4 - s.length % 4) % 4));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function streamBytes(stream) {
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  async function deflate(bytes) {
+    const cs = new CompressionStream("deflate-raw");
+    const w = cs.writable.getWriter();
+    w.write(bytes).catch(() => {
+    });
+    w.close().catch(() => {
+    });
+    return streamBytes(cs.readable);
+  }
+  async function inflate(bytes) {
+    const ds = new DecompressionStream("deflate-raw");
+    const w = ds.writable.getWriter();
+    w.write(bytes).catch(() => {
+    });
+    w.close().catch(() => {
+    });
+    return streamBytes(ds.readable);
+  }
+  var canCompress = () => typeof CompressionStream !== "undefined" && typeof DecompressionStream !== "undefined";
+  async function encodeShared(sh) {
+    const bytes = new TextEncoder().encode(JSON.stringify(toArray(sh)));
+    let best = SHARE_VERSION + "p" + b64urlEncode(bytes);
+    if (canCompress() && bytes.length > 60) {
+      try {
+        const z = SHARE_VERSION + "z" + b64urlEncode(await deflate(bytes));
+        if (z.length + 4 < best.length) best = z;
+      } catch {
+      }
+    }
+    return best;
+  }
+  async function decodeShared(d) {
+    const s = String(d || "").trim();
+    if (!s) throw new Error("This link has no show in it.");
+    if (s.length > 6e3) throw new Error("This link is too long to be a show.");
+    if (s[0] !== SHARE_VERSION) throw new Error("This link was made by a newer version of VendorFriendly.");
+    const method = s[1];
+    let bytes;
+    try {
+      bytes = b64urlDecode(s.slice(2));
+    } catch {
+      throw new Error("This link looks cut off or mistyped.");
+    }
+    if (method === "z") {
+      if (!canCompress()) throw new Error("This browser is too old to open this link. Try Chrome, Safari or Firefox.");
+      try {
+        bytes = await inflate(bytes);
+      } catch {
+        throw new Error("This link looks cut off or mistyped.");
+      }
+    } else if (method !== "p") {
+      throw new Error("This link is not a show link.");
+    }
+    let arr;
+    try {
+      arr = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    } catch {
+      throw new Error("This link looks cut off or mistyped.");
+    }
+    const sh = fromArray(arr);
+    if (!sh || !sh.title) throw new Error("This link does not contain a valid show.");
+    return sh;
+  }
+  function dFromHash(hash) {
+    const m = /^#?\/show\?(.*)$/.exec(String(hash || ""));
+    if (!m) return null;
+    return new URLSearchParams(m[1]).get("d") || "";
+  }
+  function shareBase(loc) {
+    const l = loc || (typeof location !== "undefined" ? location : null);
+    if (!l || !/^https?:$/.test(l.protocol) || /^(localhost|127\.|\[::1\])/.test(l.hostname)) return l && /^https?:$/.test(l.protocol) ? l.origin + l.pathname : SHARE_HOST;
+    return l.origin + l.pathname;
+  }
+  async function buildShareUrl(sh, base) {
+    return (base || shareBase()) + "#/show?d=" + await encodeShared(sh);
+  }
+  var icsEscape = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  function fold(line) {
+    const enc = new TextEncoder();
+    const out = [];
+    let cur = "", bytes = 0;
+    for (const ch of line) {
+      const n = enc.encode(ch).length;
+      if (bytes + n > (out.length ? 74 : 75)) {
+        out.push(cur);
+        cur = "";
+        bytes = 0;
+      }
+      cur += ch;
+      bytes += n;
+    }
+    out.push(cur);
+    return out.join("\r\n ");
+  }
+  var dt = (iso, hhmm) => iso.replace(/-/g, "") + "T" + hhmm.replace(":", "") + "00";
+  function buildIcs(sh, { now = /* @__PURE__ */ new Date(), url = "" } = {}) {
+    const n = normalizeShared(sh);
+    const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//VendorFriendly//Show//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT"];
+    const uid2 = (shortDate(n.start) + "-" + n.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30) + "@vendorfriendly").replace(/--+/g, "-");
+    lines.push("UID:" + uid2, "DTSTAMP:" + stamp, "SUMMARY:" + icsEscape(n.title));
+    const s = n.startTime, e = n.endTime;
+    const days = daysBetween(n.start, n.end) + 1;
+    if (s && e) {
+      const endDay = e <= s ? addDays(n.start, 1) : n.start;
+      lines.push("DTSTART:" + dt(n.start, s), "DTEND:" + dt(endDay, e));
+      if (days > 1) lines.push("RRULE:FREQ=DAILY;COUNT=" + days);
+    } else if (s) {
+      lines.push("DTSTART:" + dt(n.start, s), "DTEND:" + dt(n.start, s));
+    } else {
+      lines.push("DTSTART;VALUE=DATE:" + n.start.replace(/-/g, ""), "DTEND;VALUE=DATE:" + addDays(n.end, 1).replace(/-/g, ""));
+    }
+    if (n.location) lines.push("LOCATION:" + icsEscape(n.location));
+    const desc = [n.notes, url ? "Show sheet: " + url : ""].filter(Boolean).join("\n\n");
+    if (desc) lines.push("DESCRIPTION:" + icsEscape(desc));
+    lines.push("END:VEVENT", "END:VCALENDAR");
+    return lines.map(fold).join("\r\n") + "\r\n";
+  }
+  function mapsUrl(location2) {
+    return location2 ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(location2) : "";
+  }
+  function fileSlug(title, start) {
+    const s = String(title || "show").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "show";
+    return s + (start ? "-" + start : "");
+  }
+  function splitShows(shows, today) {
+    const startOf = (s) => s.dateStart || s.date || "";
+    const endOf = (s) => s.dateEnd || startOf(s);
+    const upcoming = [], past = [];
+    for (const s of shows || []) (endOf(s) && endOf(s) < today ? past : upcoming).push(s);
+    upcoming.sort((a, b) => startOf(a).localeCompare(startOf(b)) || endOf(a).localeCompare(endOf(b)) || (a.name || "").localeCompare(b.name || ""));
+    past.sort((a, b) => startOf(b).localeCompare(startOf(a)) || (b.createdAt || "").localeCompare(a.createdAt || ""));
+    return { upcoming, past };
+  }
+
+  // js/pdf.js
+  var W_REG = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
+  var W_BOLD = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];
+  var CP1252 = { 8364: 128, 8218: 130, 402: 131, 8222: 132, 8230: 133, 8224: 134, 8225: 135, 710: 136, 8240: 137, 352: 138, 8249: 139, 338: 140, 381: 142, 8216: 145, 8217: 146, 8220: 147, 8221: 148, 8226: 149, 8211: 150, 8212: 151, 732: 152, 8482: 153, 353: 154, 8250: 155, 339: 156, 382: 158, 376: 159 };
+  function toWinAnsi(str) {
+    const out = [];
+    for (const ch of String(str ?? "").normalize("NFC")) {
+      const c = ch.codePointAt(0);
+      if (c === 160) out.push(32);
+      else if (c >= 32 && c <= 126) out.push(c);
+      else if (c >= 161 && c <= 255) out.push(c);
+      else if (CP1252[c]) out.push(CP1252[c]);
+      else if (c === 8594) out.push(45, 62);
+      else if (c === 9 || c === 32) out.push(32);
+      else out.push(63);
+    }
+    return out;
+  }
+  function textWidth(str, size, bold = false) {
+    const t = bold ? W_BOLD : W_REG;
+    let w = 0;
+    for (const b of toWinAnsi(str)) w += b >= 32 && b <= 126 ? t[b - 32] : 556;
+    return w * size / 1e3;
+  }
+  function wrapText(str, size, maxWidth, bold = false) {
+    const lines = [];
+    for (const para of String(str ?? "").split(/\r?\n/)) {
+      let cur = "";
+      for (const word of para.split(/\s+/).filter(Boolean)) {
+        let w = word;
+        while (textWidth(w, size, bold) > maxWidth) {
+          let i = w.length;
+          while (i > 1 && textWidth(w.slice(0, i), size, bold) > maxWidth) i--;
+          if (cur) {
+            lines.push(cur);
+            cur = "";
+          }
+          lines.push(w.slice(0, i));
+          w = w.slice(i);
+        }
+        const next = cur ? cur + " " + w : w;
+        if (cur && textWidth(next, size, bold) > maxWidth) {
+          lines.push(cur);
+          cur = w;
+        } else cur = next;
+      }
+      lines.push(cur);
+    }
+    while (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
+    return lines;
+  }
+  var infoStr = (str) => "<FEFF" + [...String(str ?? "")].map((ch) => {
+    const c = ch.codePointAt(0);
+    if (c > 65535) {
+      const v = c - 65536;
+      return [55296 + (v >> 10), 56320 + (v & 1023)].map((u) => u.toString(16).padStart(4, "0")).join("");
+    }
+    return c.toString(16).padStart(4, "0");
+  }).join("") + ">";
+  var num2 = (n) => (Math.round(n * 100) / 100).toString();
+  var escStr = (bytes) => bytes.map((b) => b === 40 || b === 41 || b === 92 ? "\\" + String.fromCharCode(b) : b < 32 || b > 126 ? "\\" + b.toString(8).padStart(3, "0") : String.fromCharCode(b)).join("");
+  var Pdf = class {
+    constructor({ width = 612, height = 792, title = "", author = "VendorFriendly" } = {}) {
+      this.w = width;
+      this.h = height;
+      this.title = title;
+      this.author = author;
+      this.pages = [[]];
+    }
+    get ops() {
+      return this.pages[this.pages.length - 1];
+    }
+    addPage() {
+      this.pages.push([]);
+    }
+    /** Text with its baseline at (x, y); y counts up from the bottom edge. color: [r,g,b] 0..1. */
+    text(str, x, y, { size = 12, bold = false, color = [0, 0, 0] } = {}) {
+      this.ops.push(`BT /${bold ? "F2" : "F1"} ${num2(size)} Tf ${color.map(num2).join(" ")} rg ${num2(x)} ${num2(y)} Td (${escStr(toWinAnsi(str))}) Tj ET`);
+    }
+    rect(x, y, w, h, { fill = [0, 0, 0] } = {}) {
+      this.ops.push(`${fill.map(num2).join(" ")} rg ${num2(x)} ${num2(y)} ${num2(w)} ${num2(h)} re f`);
+    }
+    line(x1, y1, x2, y2, { color = [0, 0, 0], width = 1 } = {}) {
+      this.ops.push(`${color.map(num2).join(" ")} RG ${num2(width)} w ${num2(x1)} ${num2(y1)} m ${num2(x2)} ${num2(y2)} l S`);
+    }
+    /** Link annotation is skipped on purpose (plain text only). */
+    build() {
+      const objs = [];
+      const add = (s) => {
+        objs.push(s);
+        return objs.length;
+      };
+      const catalog = add("");
+      const pagesObj = add("");
+      const f1 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+      const f2 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+      const info = add(`<< /Title ${infoStr(this.title)} /Producer (VendorFriendly) /Author ${infoStr(this.author)} >>`);
+      const pageIds = [];
+      for (const ops of this.pages) {
+        const content = ops.join("\n");
+        const c = add(`<< /Length ${content.length} >>
+stream
+${content}
+endstream`);
+        pageIds.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${this.w} ${this.h}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${c} 0 R >>`));
+      }
+      objs[catalog - 1] = `<< /Type /Catalog /Pages ${pagesObj} 0 R >>`;
+      objs[pagesObj - 1] = `<< /Type /Pages /Kids [${pageIds.map((i) => i + " 0 R").join(" ")}] /Count ${pageIds.length} >>`;
+      let out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
+      const offsets = [];
+      objs.forEach((o, i) => {
+        offsets.push(out.length);
+        out += `${i + 1} 0 obj
+${o}
+endobj
+`;
+      });
+      const xref = out.length;
+      out += `xref
+0 ${objs.length + 1}
+0000000000 65535 f 
+` + offsets.map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("");
+      out += `trailer
+<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info ${info} 0 R >>
+startxref
+${xref}
+%%EOF
+`;
+      const bytes = new Uint8Array(out.length);
+      for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+      return bytes;
+    }
+  };
+  function showSheetPdf(sheet) {
+    const pdf = new Pdf({ title: sheet.title + " \u2014 show sheet" });
+    const M = 54, W = pdf.w - M * 2;
+    const RED = [0.7, 0.11, 0.11], INK = [0.09, 0.08, 0.09], MUTED = [0.36, 0.34, 0.35];
+    let y = pdf.h - M;
+    pdf.rect(M, y - 22, 26, 26, { fill: RED });
+    pdf.text("VF", M + 5.5, y - 14, { size: 12, bold: true, color: [1, 1, 1] });
+    pdf.text("VendorFriendly", M + 36, y - 11, { size: 13, bold: true, color: INK });
+    pdf.text("Show sheet", M + 36, y - 24, { size: 9, color: MUTED });
+    y -= 52;
+    pdf.line(M, y, M + W, y, { color: [0.78, 0.78, 0.8], width: 0.8 });
+    y -= 36;
+    for (const l of wrapText(sheet.title, 26, W, true)) {
+      pdf.text(l, M, y, { size: 26, bold: true, color: INK });
+      y -= 32;
+    }
+    y -= 6;
+    const block = (label, value) => {
+      if (!value) return;
+      pdf.text(label.toUpperCase(), M, y, { size: 9, bold: true, color: RED });
+      y -= 17;
+      for (const l of wrapText(value, 15, W)) {
+        pdf.text(l, M, y, { size: 15, color: INK });
+        y -= 20;
+      }
+      y -= 12;
+    };
+    block("Dates", sheet.dates);
+    block("Hours", sheet.hours);
+    block("Location", sheet.location);
+    if (sheet.notes) {
+      pdf.text("NOTES", M, y, { size: 9, bold: true, color: RED });
+      y -= 17;
+      for (const l of wrapText(sheet.notes, 12, W)) {
+        if (y < M + 40) {
+          pdf.addPage();
+          y = pdf.h - M;
+        }
+        pdf.text(l, M, y, { size: 12, color: INK });
+        y -= 16;
+      }
+    }
+    pdf.line(M, M + 14, M + W, M + 14, { color: [0.78, 0.78, 0.8], width: 0.6 });
+    pdf.text(sheet.footer || "Shared with VendorFriendly", M, M, { size: 9, color: MUTED });
+    return pdf.build();
+  }
+
+  // js/showsheet.js
+  var esc4 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  function downloadBlob(bytes, name, type) {
+    const blob = new Blob([bytes], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      a.remove();
+      URL.revokeObjectURL(url);
+    }, 4e3);
+  }
+  function sheetLines(sh) {
+    return {
+      title: sh.title,
+      dates: formatDates(sh.start, sh.end),
+      hours: formatHours(sh.start, sh.end, sh.startTime, sh.endTime),
+      location: sh.location,
+      notes: sh.notes,
+      footer: "Shared with VendorFriendly \xB7 vendorfriendly.com"
+    };
+  }
+  function sheetHtml(sh, logoSrc = "") {
+    const L = sheetLines(sh);
+    const fact = (label, html) => html ? `<div class="ss-fact"><dt>${label}</dt><dd>${html}</dd></div>` : "";
+    const maps = mapsUrl(sh.location);
+    return `<article class="ss-card" id="show-sheet" aria-labelledby="ss-title">
+    <header class="ss-brand">${logoSrc ? `<img class="ss-logo" src="${esc4(logoSrc)}" width="28" height="28" alt="">` : ""}<span>VendorFriendly</span></header>
+    <h1 class="ss-title" id="ss-title">${esc4(L.title)}</h1>
+    <dl class="ss-facts">
+      ${fact("Dates", esc4(L.dates))}
+      ${fact("Hours", esc4(L.hours))}
+      ${fact("Location", esc4(L.location) + (maps ? ` <a class="ss-map" href="${esc4(maps)}" target="_blank" rel="noopener noreferrer">Open in Maps</a>` : ""))}
+      ${fact("Notes", L.notes ? `<span class="ss-notes">${esc4(L.notes)}</span>` : "")}
+    </dl>
+    <div class="ss-actions">
+      <button type="button" class="btn btn-primary btn-lg" id="ss-pdf">Download PDF</button>
+      <button type="button" class="btn btn-lg" id="ss-ics">Add to calendar (.ics)</button>
+    </div>
+    <p class="ss-foot">Shared with VendorFriendly. Times are local to the show. <a href="${esc4(location.pathname || "./")}" id="ss-open">Open VendorFriendly</a></p>
+  </article>`;
+  }
+  function bindSheet(root, sh) {
+    const slug = fileSlug(sh.title, sh.start);
+    root.querySelector("#ss-pdf")?.addEventListener("click", () => {
+      downloadBlob(showSheetPdf(sheetLines(sh)), slug + ".pdf", "application/pdf");
+    });
+    root.querySelector("#ss-ics")?.addEventListener("click", () => {
+      downloadBlob(buildIcs(sh, { url: location.href }), slug + ".ics", "text/calendar;charset=utf-8");
+    });
+  }
+  async function mountShowSheet(d) {
+    const logo = document.querySelector(".logo-mark")?.getAttribute("src") || "";
+    document.body.classList.add("share-mode");
+    document.title = "Show sheet \xB7 VendorFriendly";
+    const root = document.createElement("div");
+    root.className = "ss-page";
+    root.id = "share-root";
+    root.innerHTML = `<p class="ss-loading" role="status">Opening show\u2026</p>`;
+    document.body.appendChild(root);
+    try {
+      const sh = await decodeShared(d);
+      document.title = sh.title + " \xB7 VendorFriendly show sheet";
+      root.innerHTML = sheetHtml(sh, logo);
+      bindSheet(root, sh);
+      window.__showSheet = sh;
+    } catch (err) {
+      root.innerHTML = `<article class="ss-card ss-error" role="alert">
+      <header class="ss-brand">${logo ? `<img class="ss-logo" src="${esc4(logo)}" width="28" height="28" alt="">` : ""}<span>VendorFriendly</span></header>
+      <h1 class="ss-title">We couldn\u2019t open this show</h1>
+      <p>${esc4(err && err.message ? err.message : "This link is not valid.")}</p>
+      <p class="hint">Ask the person who sent it to share it again.</p>
+      <p><a class="btn" href="${esc4(location.pathname || "./")}">Open VendorFriendly</a></p>
+    </article>`;
+    }
+  }
+  function openShareDialog(show, { toast: toast2 = () => {
+  }, overlay = document.getElementById("overlay") } = {}) {
+    const hasLoc = !!(show.location && show.location.trim());
+    const hasTimes = !!(show.startTime || show.endTime);
+    const hasNotes = !!(show.notes && show.notes.trim());
+    overlay.innerHTML = `<div class="sheet-backdrop" data-close></div>
+    <form class="sheet" id="share-sheet" aria-labelledby="share-h">
+      <div class="sheet-handle"></div>
+      <h2 id="share-h">Share \u201C${esc4(show.name || "Show")}\u201D</h2>
+      <p class="hint">Anyone with the link sees a clean show sheet. Only what you tick below goes in the link, nothing from your books.</p>
+      <div class="share-opts">
+        <label class="check"><input type="checkbox" checked disabled> Name and dates</label>
+        <label class="check"><input type="checkbox" name="location" ${hasLoc ? "checked" : "disabled"}> Location${hasLoc ? "" : " (none entered)"}</label>
+        <label class="check"><input type="checkbox" name="times" ${hasTimes ? "checked" : "disabled"}> Start and end time${hasTimes ? "" : " (none entered)"}</label>
+        <label class="check"><input type="checkbox" name="notes" ${hasNotes ? "" : "disabled"}> Notes${hasNotes ? "" : " (none entered)"}</label>
+      </div>
+      <label class="field"><span class="lbl">Link</span><input type="text" id="share-url" readonly value="Making link\u2026" aria-live="polite"></label>
+      <p class="hint" id="share-len"></p>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-primary btn-lg" id="share-go">Share</button>
+        <button type="button" class="btn btn-lg" id="share-copy">Copy link</button>
+        <a class="btn btn-lg" id="share-preview" href="#" target="_blank" rel="noopener noreferrer">Preview</a>
+      </div>
+      <button type="button" class="btn btn-lg" data-close style="margin-top:8px">Close</button>
+    </form>`;
+    const form = overlay.querySelector("#share-sheet");
+    const urlEl = form.querySelector("#share-url");
+    let current = "";
+    const opts = () => ({ location: !!form.location.checked, times: !!form.times.checked, notes: !!form.notes.checked });
+    async function refresh2() {
+      const sh = sharedFromShow(show, opts());
+      current = await buildShareUrl(sh);
+      urlEl.value = current;
+      form.querySelector("#share-len").textContent = current.length + " characters.";
+      form.querySelector("#share-preview").href = current;
+    }
+    refresh2();
+    form.addEventListener("change", refresh2);
+    overlay.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => {
+      overlay.innerHTML = "";
+    }));
+    form.addEventListener("submit", (e) => e.preventDefault());
+    urlEl.addEventListener("focus", () => urlEl.select());
+    async function copy() {
+      try {
+        await navigator.clipboard.writeText(current);
+      } catch {
+        urlEl.focus();
+        urlEl.select();
+        try {
+          document.execCommand("copy");
+        } catch {
+        }
+      }
+      toast2("Link copied.");
+    }
+    form.querySelector("#share-copy").addEventListener("click", copy);
+    form.querySelector("#share-go").addEventListener("click", async () => {
+      if (!current) return;
+      if (typeof navigator.share === "function") {
+        try {
+          await navigator.share({ title: show.name || "Show", text: (show.name || "Show") + " \xB7 " + formatDates(show.dateStart || show.date, show.dateEnd), url: current });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      await copy();
+    });
+  }
+
   // js/app.js
   var $4 = (sel, root = document) => root.querySelector(sel);
   var $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-  function esc4(s) {
+  function esc5(s) {
     return String(s ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;",
       "<": "&lt;",
@@ -6455,13 +7481,13 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const fee = cardFeeCents(0, state.settings);
     const pct = state.settings.cardFeePct ?? 2.6;
     const flat = formatMoney(state.settings.cardFeeFlatCents ?? 10);
-    const cardNote = `<p class="hint" id="card-pay-note"${pay === "card" ? "" : " hidden"}>Card is taken on your reader (Square, PayPal Zettle, or similar). VendorFriendly only records the sale \u2014 it does not charge cards. A processing fee of ${esc4(String(pct))}% + ${flat} will be logged as an expense on this sale.</p>`;
+    const cardNote = `<p class="hint" id="card-pay-note"${pay === "card" ? "" : " hidden"}>Card is taken on your reader (Square, PayPal Zettle, or similar). VendorFriendly only records the sale \u2014 it does not charge cards. A processing fee of ${esc5(String(pct))}% + ${flat} will be logged as an expense on this sale.</p>`;
     if (!lines.length) {
       return cardNote + `<p class="hint">Add your Cash App, Zelle, or PayPal details in Settings to show them here for the customer.</p>`;
     }
     const rows = lines.map(
       (l) => `<div class="pay-info-row"${l.id === pay || pay === "cash" || pay === "card" || pay === "other" ? "" : ""} data-info="${l.id}">
-      <span class="k">${esc4(l.label)}</span> <strong>${esc4(l.value)}</strong>
+      <span class="k">${esc5(l.label)}</span> <strong>${esc5(l.value)}</strong>
     </div>`
     ).join("");
     return `${cardNote}
@@ -6475,7 +7501,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
   }
   function paymentBreakdownHTML(totals, title) {
     const rows = PAYMENT_METHODS.filter((p) => (totals.byPayment || {})[p.id]).map(
-      (p) => `<div class="line"><span>${esc4(p.label)}</span><span>${formatMoney(totals.byPayment[p.id])}</span></div>`
+      (p) => `<div class="line"><span>${esc5(p.label)}</span><span>${formatMoney(totals.byPayment[p.id])}</span></div>`
     ).join("");
     if (!rows) return "";
     return `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">${title || "By payment method"}</h3>${rows}</div>`;
@@ -6706,16 +7732,16 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       const item = l.inventoryId ? state.inventory.find((x) => x.id === l.inventoryId) : null;
       const max = item ? Number(item.qty) || 1 : 99;
       return `<div class="cart-line item" data-i="${i}">
-      ${img ? `<img class="thumb" alt="" src="${esc4(img)}">` : `<div class="thumb ph">Card</div>`}
+      ${img ? `<img class="thumb" alt="" src="${esc5(img)}">` : `<div class="thumb ph">Card</div>`}
       <div class="meta">
-        <h3>${esc4(l.cardName || "Item")}</h3>
-        <p>${esc4(lineBits(l, { withLanguage: false }).join(" \xB7 "))}</p>
+        <h3>${esc5(l.cardName || "Item")}</h3>
+        <p>${esc5(lineBits(l, { withLanguage: false }).join(" \xB7 "))}</p>
         <div class="grid-2" style="margin-top:8px">
           <label class="field"><span class="lbl">Qty</span>
             <input name="qty" type="number" min="1" max="${max}" value="${l.qty}" inputmode="numeric">
           </label>
           <label class="field"><span class="lbl">Sale price (each)</span>
-            <input name="price" type="text" inputmode="decimal" value="${esc4(centsToInput(l.priceCents))}">
+            <input name="price" type="text" inputmode="decimal" value="${esc5(centsToInput(l.priceCents))}">
           </label>
         </div>
         <p class="hint">Cost basis ${formatMoney(l.costCents)} each \xB7 listed ${formatMoney(l.listPriceCents)}</p>
@@ -6727,11 +7753,11 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const showOpts = ['<option value="">No show</option>'].concat(
       state.shows.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((s) => {
         const sel = selectedShow === s.id ? " selected" : "";
-        return `<option value="${esc4(s.id)}"${sel}>${esc4(s.name || "Untitled")} (${esc4(s.date || "")})</option>`;
+        return `<option value="${esc5(s.id)}"${sel}>${esc5(s.name || "Untitled")} (${esc5(s.date || "")})</option>`;
       })
     );
     const pays = paymentMethodsOrdered(state.entries, payment).map(
-      (p) => `<button type="button" class="pay-chip${p.id === payment ? " on" : ""}" data-pay="${p.id}">${esc4(p.label)}</button>`
+      (p) => `<button type="button" class="pay-chip${p.id === payment ? " on" : ""}" data-pay="${p.id}">${esc5(p.label)}</button>`
     ).join("");
     const moreOpen = ov.discountCents || ov.discountPercent || taxStatus !== "inherit" ? " open" : "";
     const discVal = ov.discountType === "percent" ? String(ov.discountPercent || "") : ov.discountCents ? centsToInput(ov.discountCents) : "";
@@ -6761,7 +7787,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           </select>
         </label>
         <label class="field"><span class="lbl">Discount</span>
-          <input name="discount" type="text" inputmode="decimal" value="${esc4(discVal)}">
+          <input name="discount" type="text" inputmode="decimal" value="${esc5(discVal)}">
         </label>
       </div>
       <label class="field"><span class="lbl">Sales tax</span>
@@ -6769,7 +7795,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       </label>
       ${liveOn || taxStatus === "taxable" ? `
         <label class="field"><span class="lbl">Rate (%)</span>
-          <input name="taxRate" type="text" inputmode="decimal" value="${esc4(bpsToInput(ov.taxRateBps ?? state.settings.salesTaxRateBps))}">
+          <input name="taxRate" type="text" inputmode="decimal" value="${esc5(bpsToInput(ov.taxRateBps ?? state.settings.salesTaxRateBps))}">
         </label>
         <label class="field" style="display:flex;gap:8px;align-items:center">
           <input name="taxInclusive" type="checkbox"${ov.taxInclusive ? " checked" : ""}>
@@ -6777,23 +7803,23 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         </label>` : ""}
       <div class="grid-2">
         <label class="field"><span class="lbl">Date</span>
-          <input name="date" type="date" value="${esc4(date)}">
+          <input name="date" type="date" value="${esc5(date)}">
         </label>
         <label class="field"><span class="lbl">Time</span>
-          <input name="time" type="time" value="${esc4(timeHM)}">
+          <input name="time" type="time" value="${esc5(timeHM)}">
         </label>
       </div>
       <label class="field"><span class="lbl">Show</span>
         <select name="showId">${showOpts.join("")}</select>
       </label>
-      ${show ? `<p class="hint">Show mode is on \u2014 this sale is attached to ${esc4(show.name)}.</p>` : ""}
+      ${show ? `<p class="hint">Show mode is on \u2014 this sale is attached to ${esc5(show.name)}.</p>` : ""}
       <label class="field"><span class="lbl">Channel</span>
         <select name="channel">
-          ${CHANNELS.map((c) => `<option value="${c.id}"${(ov.channel || "table") === c.id ? " selected" : ""}>${esc4(c.label)}</option>`).join("")}
+          ${CHANNELS.map((c) => `<option value="${c.id}"${(ov.channel || "table") === c.id ? " selected" : ""}>${esc5(c.label)}</option>`).join("")}
         </select>
       </label>
       <label class="field"><span class="lbl">Notes</span>
-        <input name="notes" type="text" value="${esc4(ov.notes || "")}">
+        <input name="notes" type="text" value="${esc5(ov.notes || "")}">
       </label>
     </details>
     <div class="hero-total" style="margin-top:12px">
@@ -6872,32 +7898,32 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const cur = String(current || "");
     const opts = VARIANT_CHOICES.slice();
     if (cur && !opts.includes(cur)) opts.unshift(cur);
-    return `<select name="${name}"><option value="">Not set</option>${opts.map((v) => `<option value="${esc4(v)}"${v === cur ? " selected" : ""}>${esc4(v)}</option>`).join("")}</select>`;
+    return `<select name="${name}"><option value="">Not set</option>${opts.map((v) => `<option value="${esc5(v)}"${v === cur ? " selected" : ""}>${esc5(v)}</option>`).join("")}</select>`;
   }
   function languageSelect(name, current) {
     const cur = normalizeLanguage(current);
     const opts = LANGUAGES.includes(cur) ? LANGUAGES : [cur, ...LANGUAGES];
-    return `<select name="${name}">${opts.map((v) => `<option value="${esc4(v)}"${v === cur ? " selected" : ""}>${esc4(v)}</option>`).join("")}</select>`;
+    return `<select name="${name}">${opts.map((v) => `<option value="${esc5(v)}"${v === cur ? " selected" : ""}>${esc5(v)}</option>`).join("")}</select>`;
   }
   function cardLookupField(prefix, values = {}) {
     const img = safeImg2(values.imageUrl);
-    return `<div class="card-lookup" data-prefix="${esc4(prefix)}">
+    return `<div class="card-lookup" data-prefix="${esc5(prefix)}">
     <button type="button" class="btn btn-accent scan-open" data-scan style="width:100%;margin-bottom:12px">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg>Scan card</button>
     <label class="field search"><span class="lbl">Card name or number</span>
-      <input type="search" name="${prefix}cardName" autocomplete="off" placeholder="Name or number" value="${esc4(values.cardName || "")}">
+      <input type="search" name="${prefix}cardName" autocomplete="off" placeholder="Name or number" value="${esc5(values.cardName || "")}">
       <div class="lookup-results" hidden></div>
     </label>
     <p class="hint lookup-msg" hidden></p>
     <div class="grid-2">
-      <label class="field"><span class="lbl">Set</span><input name="${prefix}set" value="${esc4(values.set || "")}"></label>
-      <label class="field"><span class="lbl">Number</span><input name="${prefix}cardNumber" value="${esc4(values.cardNumber || "")}"></label>
+      <label class="field"><span class="lbl">Set</span><input name="${prefix}set" value="${esc5(values.set || "")}"></label>
+      <label class="field"><span class="lbl">Number</span><input name="${prefix}cardNumber" value="${esc5(values.cardNumber || "")}"></label>
     </div>
     <div class="grid-2">
-      <label class="field"><span class="lbl">Rarity</span><input name="${prefix}rarity" value="${esc4(values.rarity || "")}"></label>
+      <label class="field"><span class="lbl">Rarity</span><input name="${prefix}rarity" value="${esc5(values.rarity || "")}"></label>
       <label class="field"><span class="lbl">Condition</span>
         <select name="${prefix}condition">
-          ${CONDITIONS.map((c) => `<option value="${c.id}"${(values.condition || "NM") === c.id ? " selected" : ""}>${esc4(c.label)}</option>`).join("")}
+          ${CONDITIONS.map((c) => `<option value="${c.id}"${(values.condition || "NM") === c.id ? " selected" : ""}>${esc5(c.label)}</option>`).join("")}
         </select>
       </label>
     </div>
@@ -6905,17 +7931,17 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       <label class="field"><span class="lbl">Variant</span>${variantSelect(prefix + "variant", values.variant)}</label>
       <label class="field"><span class="lbl">Language</span>${languageSelect(prefix + "language", values.language)}</label>
     </div>
-    <input type="hidden" name="${prefix}imageUrl" value="${esc4(values.imageUrl || "")}">
-    <input type="hidden" name="${prefix}apiId" value="${esc4(values.apiId || "")}">
-    <input type="hidden" name="${prefix}tcgUrl" value="${esc4(values.tcgplayerUrl || "")}">
-    <input type="hidden" name="${prefix}tcgCents" value="${esc4(values.tcgplayerMarketCents || "")}">
-    <input type="hidden" name="${prefix}tcgKey" value="${esc4(values.tcgplayerPriceKey || "")}">
-    <input type="hidden" name="${prefix}tcgAt" value="${esc4(values.tcgplayerUpdatedAt || "")}">
-    <input type="hidden" name="${prefix}tcgSrc" value="${esc4(values.tcgplayerSource || "")}">
+    <input type="hidden" name="${prefix}imageUrl" value="${esc5(values.imageUrl || "")}">
+    <input type="hidden" name="${prefix}apiId" value="${esc5(values.apiId || "")}">
+    <input type="hidden" name="${prefix}tcgUrl" value="${esc5(values.tcgplayerUrl || "")}">
+    <input type="hidden" name="${prefix}tcgCents" value="${esc5(values.tcgplayerMarketCents || "")}">
+    <input type="hidden" name="${prefix}tcgKey" value="${esc5(values.tcgplayerPriceKey || "")}">
+    <input type="hidden" name="${prefix}tcgAt" value="${esc5(values.tcgplayerUpdatedAt || "")}">
+    <input type="hidden" name="${prefix}tcgSrc" value="${esc5(values.tcgplayerSource || "")}">
     <p class="hint tcg-price"${values.tcgplayerMarketCents ? "" : " hidden"}>${tcgPriceHtml(values.tcgplayerMarketCents, values.tcgplayerUpdatedAt, values.tcgplayerSource)}</p>
-    ${img ? `<img class="thumb" alt="" src="${esc4(img)}">` : ""}
+    ${img ? `<img class="thumb" alt="" src="${esc5(img)}">` : ""}
     <p class="hint tcg-link-wrap"${values.cardName ? "" : " hidden"}>
-      <a class="tcg-link" target="_blank" rel="noopener noreferrer" href="${esc4(tcgplayerSearchUrl(values))}">Open on TCGplayer</a>
+      <a class="tcg-link" target="_blank" rel="noopener noreferrer" href="${esc5(tcgplayerSearchUrl(values))}">Open on TCGplayer</a>
       (search link only)
     </p>
   </div>`;
@@ -6929,13 +7955,13 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
   function tcgPriceHtml(cents, at, source) {
     if (!cents) return "";
     const stale = isStalePrice(at);
-    return `TCGplayer market (Near Mint): <strong>${esc4(formatMoney(cents))}</strong> \xB7 ${esc4(asOfLabel(at))}${source ? " \xB7 " + esc4(source) : ""}${stale ? ` <span class="scan-price-warn"><strong>May be out of date: check TCGplayer.</strong></span>` : ""}`;
+    return `TCGplayer market (Near Mint): <strong>${esc5(formatMoney(cents))}</strong> \xB7 ${esc5(asOfLabel(at))}${source ? " \xB7 " + esc5(sourceLabel(source) || source) : ""}${stale ? ` <span class="scan-price-warn"><strong>May be out of date: check TCGplayer.</strong></span>` : ""}`;
   }
-  function showTcgPrice(box2, cents, at) {
+  function showTcgPrice(box2, cents, at, src = "pokemontcg.io") {
     const el = $4(".tcg-price", box2);
     if (!el) return;
     el.hidden = !cents;
-    el.innerHTML = tcgPriceHtml(cents, at, "pokemontcg.io");
+    el.innerHTML = tcgPriceHtml(cents, at, src);
   }
   function fillCardBox(box2, prefix, d) {
     const set = (name, v) => {
@@ -6963,7 +7989,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     }
     set("imageUrl", d.imageUrl || "");
     setHidden(box2, prefix, { apiId: d.apiId || "", tcgUrl: d.tcgplayerUrl || "", tcgCents: d.tcgplayerMarketCents || "", tcgKey: d.tcgplayerPriceKey || "", tcgAt: d.tcgplayerUpdatedAt || "", tcgSrc: d.tcgplayerSource || "" });
-    showTcgPrice(box2, d.tcgplayerMarketCents, d.tcgplayerUpdatedAt);
+    showTcgPrice(box2, d.tcgplayerMarketCents, d.tcgplayerUpdatedAt, d.tcgplayerSource || "pokemontcg.io");
     const wrap = $4(".tcg-link-wrap", box2);
     const a = $4(".tcg-link", box2);
     if (a) a.href = d.tcgplayerUrl || tcgplayerSearchUrl({ cardName: d.cardName, set: d.set, cardNumber: d.cardNumber });
@@ -7021,8 +8047,8 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         const vsel = $4(`[name="${prefix}variant"]`, box2);
         const sv = vsel && vsel.value ? splitVariant(vsel.value) : null;
         const ref = sv && (sv.finish || sv.print) ? tcgReference(card, sv.finish, sv.print) : defaultReference(card);
-        setHidden(box2, prefix, { apiId: card.apiId || "", tcgUrl: card.tcgUrl || "", tcgCents: ref.marketCents || "", tcgKey: ref.priceKey || "", tcgAt: String(ref.updatedAt || "").slice(0, 10), tcgSrc: ref.marketCents ? "pokemontcg.io" : "" });
-        showTcgPrice(box2, ref.marketCents, ref.updatedAt);
+        setHidden(box2, prefix, { apiId: card.apiId || "", tcgUrl: card.tcgUrl || "", tcgCents: ref.marketCents || "", tcgKey: ref.priceKey || "", tcgAt: String(ref.updatedAt || "").slice(0, 10), tcgSrc: ref.marketCents ? ref.sourceId : "" });
+        showTcgPrice(box2, ref.marketCents, ref.updatedAt, ref.sourceId);
         const listEl = box2.closest("form")?.querySelector(`[name="${prefix}list"]`);
         if (listEl && !listEl.value.trim() && ref.marketCents && !isStalePrice(ref.updatedAt)) listEl.value = centsToInput(conditionAdjustedCents(ref.marketCents, ($4(`[name="${prefix}condition"]`, box2) || {}).value || "NM"));
         const wrap = $4(".tcg-link-wrap", box2);
@@ -7059,8 +8085,8 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         results.innerHTML = out.cards.map((c, i) => {
           const img = safeImg2(c.imageUrl);
           return `<button type="button" data-i="${i}">
-          ${img ? `<img class="thumb" alt="" src="${esc4(img)}">` : `<div class="thumb ph">Card</div>`}
-          <span><strong>${esc4(c.name)}</strong><br><span class="hint">${esc4([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" \xB7 "))}</span></span>
+          ${img ? `<img class="thumb" alt="" src="${esc5(img)}">` : `<div class="thumb ph">Card</div>`}
+          <span><strong>${esc5(c.name)}</strong><br><span class="hint">${esc5([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" \xB7 "))}</span></span>
         </button>`;
         }).join("");
         results._cards = out.cards;
@@ -7114,7 +8140,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     return `<select name="${name}">
     <option value="">No show</option>
     ${state.shows.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(
-      (s) => `<option value="${esc4(s.id)}"${s.id === sel ? " selected" : ""}>${esc4(s.name || "Untitled")} (${esc4(s.date || "")})</option>`
+      (s) => `<option value="${esc5(s.id)}"${s.id === sel ? " selected" : ""}>${esc5(s.name || "Untitled")} (${esc5(s.date || "")})</option>`
     ).join("")}
   </select>`;
   }
@@ -7128,11 +8154,11 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       const v = vals[i];
       const bw = Math.round(Math.abs(v) / max * barW);
       const y = 8 + i * 28;
-      const label = esc4(r.label);
+      const label = esc5(r.label);
       const cls = v < 0 ? "bar neg" : "bar";
       return `<text x="0" y="${y + 12}" class="axis">${label}</text>
       <rect class="${cls}" x="${labelW}" y="${y}" width="${bw}" height="16" rx="3"></rect>
-      <text x="${labelW + bw + 6}" y="${y + 12}" class="axis">${esc4(formatMoney(v))}</text>`;
+      <text x="${labelW + bw + 6}" y="${y + 12}" class="axis">${esc5(formatMoney(v))}</text>`;
     }).join("");
     return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img">${bars}</svg>`;
   }
@@ -7142,10 +8168,10 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const amt = entryAmountCents(e, show, state.settings);
     const label = e.type === "sale" ? tax.customerPaidCents : amt;
     const prefix = e.type === "buy" || e.type === "expense" ? "\u2212" : e.type === "trade" && amt < 0 ? "\u2212" : "";
-    return `<a class="item${e.voided ? " voided" : ""}" href="#/entry/${esc4(e.id)}">
+    return `<a class="item${e.voided ? " voided" : ""}" href="#/entry/${esc5(e.id)}">
     <div class="meta">
-      <h3>${esc4(entryTitle(e))}</h3>
-      <p>${esc4(e.type)} \xB7 ${esc4(formatSoldAt(e))}${show ? " \xB7 " + esc4(show.name) : ""}${e.paymentMethod ? " \xB7 " + esc4(paymentLabel(e.paymentMethod)) : ""}</p>
+      <h3>${esc5(entryTitle(e))}</h3>
+      <p>${esc5(e.type)} \xB7 ${esc5(formatSoldAt(e))}${show ? " \xB7 " + esc5(show.name) : ""}${e.paymentMethod ? " \xB7 " + esc5(paymentLabel(e.paymentMethod)) : ""}</p>
     </div>
     <strong class="money">${prefix}${formatMoney(Math.abs(label))}</strong>
   </a>`;
@@ -7155,9 +8181,9 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const show = activeShow();
     if (show) {
       el.className = "show-mode-banner";
-      el.innerHTML = `<span>Show mode \xB7 ${esc4(show.name)}</span>
+      el.innerHTML = `<span>Show mode \xB7 ${esc5(show.name)}</span>
       <span style="flex:1"></span>
-      <a class="btn" href="#/shows/${esc4(show.id)}" style="background:#fffefb;color:#b31b1b">Show books</a>
+      <a class="btn" href="#/shows/${esc5(show.id)}" style="background:#fffefb;color:#b31b1b">Show books</a>
       <button type="button" class="btn" id="end-show-mode" style="background:transparent;color:#fffefb;border-color:#fffefb">End</button>`;
       $4("#end-show-mode")?.addEventListener("click", async () => {
         await endShowMode();
@@ -7180,7 +8206,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           render();
           return;
         }
-        const options = (todayShows.length ? todayShows : state.shows).map((s) => `<option value="${esc4(s.id)}">${esc4(s.name)} (${esc4(formatShowDates(s))})</option>`).join("");
+        const options = (todayShows.length ? todayShows : state.shows).map((s) => `<option value="${esc5(s.id)}">${esc5(s.name)} (${esc5(formatShowDates(s))})</option>`).join("");
         $4("#overlay").innerHTML = `<div class="sheet-backdrop" data-close></div>
         <form class="sheet" id="start-show-sheet">
           <div class="sheet-handle"></div>
@@ -7243,9 +8269,9 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       <div class="stat"><span class="k">All-time profit</span><span class="stat-value ${moneyClass(overall.realizedProfitCents)}">${formatMoney(overall.realizedProfitCents)}</span></div>
       <div class="stat"><span class="k">Margin</span><span class="stat-value">${overall.margin == null ? "\u2014" : Math.round(overall.margin * 1e3) / 10 + "%"}</span></div>
     </div>
-    ${showTot ? `<div class="card"><h2 style="margin-top:0">Open show \xB7 ${esc4(show.name)}</h2>
+    ${showTot ? `<div class="card"><h2 style="margin-top:0">Open show \xB7 ${esc5(show.name)}</h2>
       <p>Revenue ${formatMoney(showTot.revenueCents)} \xB7 Profit <span class="${moneyClass(showTot.realizedProfitCents)}">${formatMoney(showTot.realizedProfitCents)}</span> \xB7 Expenses ${formatMoney(showTot.expenseCents)}</p>
-      <a href="#/shows/${esc4(show.id)}">Full P&amp;L</a></div>` : ""}
+      <a href="#/shows/${esc5(show.id)}">Full P&amp;L</a></div>` : ""}
     ${overall.taxCollectedCents ? `<p class="help">Sales tax collected to remit: <strong>${formatMoney(overall.taxCollectedCents)}</strong>. This is not profit.</p>` : ""}
     <h2>Shows</h2>
     ${byShow.length ? barChart(byShow.map((x) => ({ label: (x.show.name || "Show").slice(0, 14), value: x.totals.realizedProfitCents })), (r) => r.value) : `<p class="hint">No shows yet.</p>`}
@@ -7267,17 +8293,17 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const items = stock.map((item) => {
       const img = safeImg2(item.imageUrl);
       const qty = Number(item.qty) || 0;
-      return `<div class="item pos-item" data-id="${esc4(item.id)}">
-      ${img ? `<img class="thumb" alt="" src="${esc4(img)}">` : `<div class="thumb ph">Card</div>`}
+      return `<div class="item pos-item" data-id="${esc5(item.id)}">
+      ${img ? `<img class="thumb" alt="" src="${esc5(img)}">` : `<div class="thumb ph">Card</div>`}
       <div class="meta">
-        <h3>${esc4(item.cardName || "Untitled")}</h3>
-        <p>${esc4(lineBits(item, { withLanguage: false }).join(" \xB7 "))}
+        <h3>${esc5(item.cardName || "Untitled")}</h3>
+        <p>${esc5(lineBits(item, { withLanguage: false }).join(" \xB7 "))}
           \xB7 <span class="qty-badge">${qty} in stock</span>
           \xB7 listed ${formatMoney(item.listPriceCents)}</p>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">
-        <button type="button" class="sold-btn" data-sold="${esc4(item.id)}" ${qty <= 0 ? "disabled" : ""}>Sold</button>
-        <button type="button" class="btn" style="min-height:36px;padding:4px 8px;font-size:0.75rem" data-add="${esc4(item.id)}" ${qty <= 0 ? "disabled" : ""}>Add</button>
+        <button type="button" class="sold-btn" data-sold="${esc5(item.id)}" ${qty <= 0 ? "disabled" : ""}>Sold</button>
+        <button type="button" class="btn" style="min-height:36px;padding:4px 8px;font-size:0.75rem" data-add="${esc5(item.id)}" ${qty <= 0 ? "disabled" : ""}>Add</button>
       </div>
     </div>`;
     }).join("");
@@ -7295,7 +8321,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       <div class="sub" style="margin-top:6px">Cash on hand ${formatMoney(cashOnHandCents(state.entries, showsById(), state.settings))}</div>
     </div>
     <label class="field search" style="margin-top:14px"><span class="lbl">Search stock or a card to sell</span>
-      <input id="sell-search" type="search" placeholder="Name, set, or number" value="${esc4(state.sellQuery || "")}" autocomplete="off">
+      <input id="sell-search" type="search" placeholder="Name, set, or number" value="${esc5(state.sellQuery || "")}" autocomplete="off">
       <div class="lookup-results" id="quick-lookup" hidden></div>
     </label>
     <p class="hint" id="quick-msg" hidden></p>
@@ -7359,8 +8385,8 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       box2.innerHTML = `<div class="hint" style="padding:8px 10px">Not in stock? Tap a catalog result to quick-sell.</div>` + out.cards.map((c, i) => {
         const img = safeImg2(c.imageUrl);
         return `<button type="button" data-qi="${i}">
-        ${img ? `<img class="thumb" alt="" src="${esc4(img)}">` : `<div class="thumb ph">Card</div>`}
-        <span><strong>${esc4(c.name)}</strong><br><span class="hint">${esc4([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" \xB7 "))}</span></span>
+        ${img ? `<img class="thumb" alt="" src="${esc5(img)}">` : `<div class="thumb ph">Card</div>`}
+        <span><strong>${esc5(c.name)}</strong><br><span class="hint">${esc5([c.set, c.number ? "#" + c.number : "", c.rarity].filter(Boolean).join(" \xB7 "))}</span></span>
       </button>`;
       }).join("");
       box2._cards = out.cards;
@@ -7398,10 +8424,10 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       ${cardLookupField("q_", prefill)}
       <div class="grid-2">
         <label class="field"><span class="lbl">Qty</span><input name="q_qty" type="number" min="1" value="1" inputmode="numeric"></label>
-        <label class="field"><span class="lbl">Cost each</span><input name="q_cost" type="text" inputmode="decimal" value="${esc4(prefill.costCents ? centsToInput(prefill.costCents) : "")}"></label>
+        <label class="field"><span class="lbl">Cost each</span><input name="q_cost" type="text" inputmode="decimal" value="${esc5(prefill.costCents ? centsToInput(prefill.costCents) : "")}"></label>
       </div>
       <label class="field"><span class="lbl">Sale price each</span>
-        <input name="q_price" type="text" inputmode="decimal" required value="${esc4(prefill.priceCents ? centsToInput(prefill.priceCents) : "")}">
+        <input name="q_price" type="text" inputmode="decimal" required value="${esc5(prefill.priceCents ? centsToInput(prefill.priceCents) : "")}">
       </label>
       <button class="btn btn-accent btn-lg" type="submit">Add and checkout</button>
     </form>`;
@@ -7417,66 +8443,194 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       addToCart({ ...line, listPriceCents: line.priceCents, id: null, inventoryId: null }, { open: true });
     });
   }
+  function showCard(show, totals) {
+    const hours = formatHours(showStart(show), showEnd(show), show.startTime, show.endTime);
+    const maps = show.location ? mapsUrl(show.location) : "";
+    const money2 = totals ? `<span class="show-money">${totals.expenseCents ? `Costs <strong class="money">${formatMoney(totals.expenseCents)}</strong>` : "No costs yet"}${totals.saleCount ? ` \xB7 ${totals.saleCount} sale${totals.saleCount === 1 ? "" : "s"} \xB7 net <strong class="money ${moneyClass(totals.realizedProfitCents)}">${formatMoney(totals.realizedProfitCents)}</strong>` : ""}</span>` : `<span class="show-money"></span>`;
+    return `<div class="show-card" data-show-id="${esc5(show.id)}">
+    <a class="show-main" href="#/shows/${esc5(show.id)}">
+      <h3>${esc5(show.name || "Untitled show")}</h3>
+      <p class="show-when">${esc5(formatShowDates(show))}${hours ? " \xB7 " + esc5(hours) : ""}</p>
+    </a>
+    ${show.location ? `<p class="show-where">${esc5(show.location)} <a class="show-map" href="${esc5(maps)}" target="_blank" rel="noopener noreferrer">Maps</a></p>` : ""}
+    <div class="show-foot">${money2}<button type="button" class="btn show-share" data-share-show="${esc5(show.id)}">Share</button></div>
+  </div>`;
+  }
   function viewShows() {
+    const today = todayISO();
     const rows = totalsByShow(state.entries, state.shows, state.settings);
+    const totalsOf = Object.fromEntries(rows.map((r) => [r.show.id, r.totals]));
+    const { upcoming, past } = splitShows(state.shows, today);
     return `<div class="spread"><h1 style="margin:0">Shows</h1><a class="btn btn-primary" href="#/shows/new">Add show</a></div>
-    <div class="list" style="margin-top:12px">${rows.length ? rows.map(({ show, totals }) => `
-      <a class="item" href="#/shows/${esc4(show.id)}">
-        <div class="meta">
-          <h3>${esc4(show.name || "Untitled show")}</h3>
-          <p>${esc4(formatShowDates(show))}${show.location ? " \xB7 " + esc4(show.location) : ""} \xB7 ${totals.saleCount} sales</p>
-        </div>
-        <strong class="money ${moneyClass(totals.realizedProfitCents)}">${formatMoney(totals.realizedProfitCents)}</strong>
-      </a>`).join("") : `<div class="empty"><p>No shows yet. Add one and start show mode so sales attach automatically.</p></div>`}</div>`;
+    <h2 class="shows-h" id="upcoming-h">Upcoming shows</h2>
+    <div class="list" id="upcoming-shows" aria-labelledby="upcoming-h">${upcoming.length ? upcoming.map((s) => showCard(s, totalsOf[s.id])).join("") : `<div class="empty"><p>No upcoming shows. Tap <strong>Add show</strong> to put your next one on the calendar.</p></div>`}</div>
+    <details class="past-shows" id="past-shows">
+      <summary><strong>Past shows</strong> <span class="hint">(${past.length})</span></summary>
+      <div class="list" style="margin-top:8px">${past.length ? past.map((s) => showCard(s, totalsOf[s.id])).join("") : `<div class="empty"><p>No past shows yet. Once a show's last day goes by it moves here with its profit and loss.</p></div>`}</div>
+    </details>`;
+  }
+  function bindShows() {
+    $$("[data-share-show]").forEach((b) => b.addEventListener("click", () => {
+      const show = state.shows.find((s) => s.id === b.dataset.shareShow);
+      if (show) openShareDialog(show, { toast });
+    }));
+  }
+  function costItemHtml(show, cat, it) {
+    const editing = state.editCostId === it.id;
+    const when = it.date ? ` <span class="hint">${esc5(formatDate(it.date))}</span>` : "";
+    if (it.origin === "auto-fee") {
+      return `<li class="cost-item"><span class="cost-amt">${formatMoney(it.amountCents)}</span><span class="cost-note">${esc5(it.notes || "Card reader fee")} <span class="hint">added automatically from card sales</span></span></li>`;
+    }
+    if (editing) {
+      return `<li class="cost-item editing"><form class="cost-edit" data-cost-edit="${esc5(it.id)}" data-cat="${esc5(cat.id)}">
+      <label class="field"><span class="lbl">Amount</span><input name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${esc5(centsToInput(it.amountCents))}"></label>
+      <label class="field"><span class="lbl">Note (optional)</span><input name="notes" type="text" autocomplete="off" value="${esc5(it.origin === "table" ? "" : it.notes)}" ${it.origin === "table" ? "disabled" : ""}></label>
+      ${it.origin === "table" ? "" : `<label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc5(it.date || todayISO())}"></label>`}
+      <div class="row" style="gap:8px"><button class="btn btn-primary" type="submit">Save</button><button class="btn" type="button" data-cost-cancel>Cancel</button></div>
+    </form></li>`;
+    }
+    return `<li class="cost-item"><span class="cost-amt">${formatMoney(it.amountCents)}</span>
+    <span class="cost-note">${esc5(it.notes || (it.origin === "table" ? "Table cost for this show" : ""))}${when}</span>
+    <span class="cost-actions"><button type="button" class="btn" data-cost-edit-btn="${esc5(it.id)}" aria-label="Edit ${esc5(cat.label)} ${esc5(formatMoney(it.amountCents))}">Edit</button><button type="button" class="btn btn-danger" data-cost-del="${esc5(it.id)}" aria-label="Delete ${esc5(cat.label)} ${esc5(formatMoney(it.amountCents))}">Delete</button></span></li>`;
+  }
+  function showCostsHtml(show, sum) {
+    return `<section class="card show-costs" id="show-costs" aria-labelledby="costs-h">
+    <div class="spread"><h2 id="costs-h" style="margin:0">Show costs</h2><strong class="money" id="costs-total">${formatMoney(sum.expenseCents)}</strong></div>
+    <p class="hint">Type what you spent in each group and tap Add. Each one is saved to your Ledger as an expense for this show. You can add more than one per group.</p>
+    ${sum.groups.map((g) => `<div class="cost-group" data-cost-group="${esc5(g.id)}">
+      <div class="cost-head"><h3>${esc5(g.label)}</h3><span class="cost-sub money">${formatMoney(g.cents)}</span></div>
+      ${g.items.length ? `<ul class="cost-items">${g.items.map((it) => costItemHtml(show, g, it)).join("")}</ul>` : ""}
+      ${g.id === "fees" ? `<p class="hint">Card reader fees from card sales at this show are added here by themselves. Add other fees below.</p>` : ""}
+      <form class="cost-add" data-cost-add="${esc5(g.id)}" autocomplete="off">
+        <label class="field"><span class="lbl">${esc5(g.label)} amount</span><input name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="$0.00" aria-label="${esc5(g.label)} amount"></label>
+        <label class="field"><span class="lbl">Note (optional)</span><input name="notes" type="text" autocomplete="off" placeholder="${g.id === "gas" ? "e.g. Shell, round trip" : g.id === "equipment" ? "e.g. price stickers" : "optional"}" aria-label="${esc5(g.label)} note"></label>
+        <button class="btn btn-primary" type="submit">Add</button>
+      </form>
+    </div>`).join("")}
+  </section>`;
+  }
+  function showSummaryHtml(sum) {
+    const net = sum.netCents;
+    const cls = moneyClass(net);
+    const msg = !sum.saleCount && !sum.expenseCents ? "Nothing logged yet. Costs and sales for this show will add up here." : net < 0 ? `You need <strong>${formatMoney(sum.needCents)}</strong> more in profit to cover costs.` : `<strong>Costs covered.</strong> You are ${formatMoney(net)} ahead.`;
+    return `<section class="card show-summary" id="show-summary" aria-labelledby="sum-h">
+    <h2 id="sum-h" style="margin-top:0">Show summary</h2>
+    <dl class="sum-grid">
+      <div><dt>Sales (revenue)</dt><dd class="money" id="sum-revenue">${formatMoney(sum.revenueCents)}</dd></div>
+      <div><dt>Cost of items sold</dt><dd class="money" id="sum-cogs">${formatMoney(sum.cogsCents)}</dd></div>
+      <div><dt>Show expenses</dt><dd class="money" id="sum-expenses">${formatMoney(sum.expenseCents)}</dd></div>
+      ${sum.tradeNetCents ? `<div><dt>Trade cash, net</dt><dd class="money" id="sum-trade">${formatMoney(sum.tradeNetCents)}</dd></div>` : ""}
+    </dl>
+    <div class="sum-net"><span>Net profit</span><strong class="money ${cls}" id="sum-net">${formatMoney(net)}</strong></div>
+    <p class="hint" id="sum-detail">${sum.saleCount} sale${sum.saleCount === 1 ? "" : "s"} \xB7 ${sum.itemsSold} item${sum.itemsSold === 1 ? "" : "s"} sold${sum.marginPct != null ? " \xB7 margin " + sum.marginPct + "%" : ""}</p>
+    <p class="sum-break ${net < 0 ? "need" : "ok"}" id="sum-break" role="status">${msg}</p>
+    ${sum.missingCostLines ? `<p class="hint scan-price-warn">${sum.missingCostLines} sold item${sum.missingCostLines === 1 ? " has" : "s have"} no cost entered, so profit may look higher than it is.</p>` : ""}
+    <p class="hint">Net profit = sales \u2212 cost of items sold \u2212 show expenses. Sales tax you collect is not counted.</p>
+  </section>`;
   }
   function viewShowDetail(id) {
     const show = state.shows.find((s) => s.id === id);
     if (!show) return `<p>Show not found.</p><a href="#/shows">Back</a>`;
     const t = computeTotals(state.entries, showsById(), state.settings, { showId: show.id });
+    const sum = showSummary(state.entries, show, state.settings);
     const entries = state.entries.filter((e) => e.showId === show.id).slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
     const on = state.settings.showModeId === show.id;
-    const exp = EXPENSE_CATEGORIES.filter((c) => t.expensesByCategory[c.id]).map((c) => `${c.label} ${formatMoney(t.expensesByCategory[c.id])}`).join(" \xB7 ");
+    const hours = formatHours(showStart(show), showEnd(show), show.startTime, show.endTime);
     return `<p><a href="#/shows">\u2190 Shows</a></p>
-    <div class="spread"><h1 style="margin:0">${esc4(show.name)}</h1>
+    <div class="spread"><h1 style="margin:0">${esc5(show.name)}</h1>
       ${on ? `<button type="button" class="btn" id="end-this-show">End show mode</button>` : `<button type="button" class="btn btn-primary" id="start-this-show">Start show mode</button>`}
     </div>
-    <p class="lede">${esc4(formatShowDates(show))}${show.location ? " \xB7 " + esc4(show.location) : ""}</p>
-    <div class="hero-total">
-      <div class="label">Show profit</div>
-      <div class="total ${moneyClass(t.realizedProfitCents)}">${formatMoney(t.realizedProfitCents)}</div>
-      <div class="sub">Made ${formatMoney(t.revenueCents)} \xB7 Spent on stock ${formatMoney(t.buysCents)} \xB7 Expenses ${formatMoney(t.expenseCents)}</div>
-    </div>
+    <p class="lede">${esc5(formatShowDates(show))}${hours ? " \xB7 " + esc5(hours) : ""}${show.location ? " \xB7 " + esc5(show.location) : ""}${show.location ? ` \xB7 <a href="${esc5(mapsUrl(show.location))}" target="_blank" rel="noopener noreferrer">Maps</a>` : ""}</p>
+    ${on ? "" : `<p class="hint">Sales link to a show when show mode is on for it. Start show mode before you sell.</p>`}
+    ${showSummaryHtml(sum)}
+    ${showCostsHtml(show, sum)}
     <div class="stats">
-      <div class="stat"><span class="k">Sales</span><span class="stat-value">${formatMoney(t.customerPaidCents)}</span></div>
-      <div class="stat"><span class="k">COGS</span><span class="stat-value">${formatMoney(t.cogsCents)}</span></div>
-      <div class="stat"><span class="k">Table &amp; travel</span><span class="stat-value">${formatMoney(t.expenseCents)}</span></div>
+      <div class="stat"><span class="k">Customers paid</span><span class="stat-value">${formatMoney(t.customerPaidCents)}</span></div>
       <div class="stat"><span class="k">Tax to remit</span><span class="stat-value">${formatMoney(t.taxCollectedCents)}</span></div>
     </div>
-    ${exp ? `<p class="hint">${esc4(exp)}</p>` : ""}
     ${paymentBreakdownHTML(t, "End of show \u2014 by payment method")}<div style="height:8px"></div>
     <div class="row">
-      <a class="btn" href="#/shows/${esc4(show.id)}/edit">Edit show</a>
+      <a class="btn" href="#/shows/${esc5(show.id)}/edit">Edit show</a>
+      <button type="button" class="btn" data-share-show="${esc5(show.id)}">Share</button>
       <a class="btn btn-accent" href="#/sell">Sell at this table</a>
     </div>
     <h2>Entries</h2>
     <div class="list">${entries.length ? entries.map(entryRow).join("") : `<p class="hint">No entries on this show yet.</p>`}</div>`;
+  }
+  function bindShowCosts(showId) {
+    const show = () => state.shows.find((s) => s.id === showId);
+    const reload = async () => {
+      await refresh();
+      render();
+    };
+    $$("[data-cost-add]").forEach((f) => f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const cents = parseMoneyToCents(f.amount.value);
+      if (!(cents > 0)) {
+        toast("Type an amount first.");
+        f.amount.focus();
+        return;
+      }
+      await putEntry({ type: "expense", category: f.dataset.costAdd, amountCents: cents, notes: f.notes.value.trim(), date: todayISO(), showId, voided: false });
+      state.focusCostGroup = f.dataset.costAdd;
+      await reload();
+      toast("Cost added.");
+      const g = document.querySelector(`[data-cost-add="${state.focusCostGroup}"] [name="amount"]`);
+      if (g) g.focus({ preventScroll: true });
+    }));
+    $$("[data-cost-edit-btn]").forEach((b) => b.addEventListener("click", () => {
+      state.editCostId = b.dataset.costEditBtn;
+      render();
+    }));
+    $$("[data-cost-cancel]").forEach((b) => b.addEventListener("click", () => {
+      state.editCostId = null;
+      render();
+    }));
+    $$("[data-cost-edit]").forEach((f) => f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const cents = parseMoneyToCents(f.amount.value);
+      if (!(cents > 0)) {
+        toast("Type an amount.");
+        return;
+      }
+      const entry = state.entries.find((x) => x.id === f.dataset.costEdit);
+      if (!entry) return;
+      if (expenseOrigin(entry) === "table") await putShow({ ...show(), tableCostCents: cents });
+      else await putEntry({ ...entry, amountCents: cents, notes: f.notes.value.trim(), date: f.date?.value || entry.date });
+      state.editCostId = null;
+      await reload();
+      toast("Cost updated.");
+    }));
+    $$("[data-cost-del]").forEach((b) => b.addEventListener("click", async () => {
+      const entry = state.entries.find((x) => x.id === b.dataset.costDel);
+      if (!entry || !confirm("Delete this " + formatMoney(entry.amountCents) + " cost?")) return;
+      if (expenseOrigin(entry) === "table") await putShow({ ...show(), tableCostCents: 0 });
+      else await deleteEntry(entry.id);
+      await reload();
+      toast("Cost deleted.");
+    }));
   }
   function viewShowForm(id) {
     const show = id ? state.shows.find((s2) => s2.id === id) : null;
     const s = show || { name: "", dateStart: todayISO(), dateEnd: todayISO(), location: "McAllen, TX", tableCostCents: 0, notes: "", taxMode: "inherit", taxRateBps: null };
     const start = s.dateStart || s.date || todayISO();
     const end = s.dateEnd || start;
-    return `<p><a href="${id ? "#/shows/" + esc4(id) : "#/shows"}">\u2190 Back</a></p>
+    return `<p><a href="${id ? "#/shows/" + esc5(id) : "#/shows"}">\u2190 Back</a></p>
     <h1>${id ? "Edit show" : "New show"}</h1>
     <form id="show-form" class="card">
-      <label class="field"><span class="lbl">Name</span><input name="name" required value="${esc4(s.name)}" placeholder="e.g. McAllen Civic Center"></label>
+      <label class="field"><span class="lbl">Name</span><input name="name" required value="${esc5(s.name)}" placeholder="e.g. McAllen Civic Center"></label>
       <div class="grid-2">
-        <label class="field"><span class="lbl">Start date</span><input name="dateStart" type="date" required value="${esc4(start)}"></label>
-        <label class="field"><span class="lbl">End date</span><input name="dateEnd" type="date" required value="${esc4(end)}"></label>
+        <label class="field"><span class="lbl">Start date</span><input name="dateStart" type="date" required value="${esc5(start)}"></label>
+        <label class="field"><span class="lbl">End date</span><input name="dateEnd" type="date" required value="${esc5(end)}"></label>
       </div>
       <p class="hint">Use the same start and end for a one-day table. Multi-day shows stay one event in the books.</p>
-      <label class="field"><span class="lbl">Table cost</span><input name="tableCost" type="text" inputmode="decimal" value="${esc4(s.tableCostCents ? centsToInput(s.tableCostCents) : "")}"></label>
-      <label class="field"><span class="lbl">Location</span><input name="location" value="${esc4(s.location || "")}" placeholder="McAllen, TX"></label>
+      <div class="grid-2">
+        <label class="field"><span class="lbl">Start time (optional)</span><input name="startTime" type="time" value="${esc5(s.startTime || "")}"></label>
+        <label class="field"><span class="lbl">End time (optional)</span><input name="endTime" type="time" value="${esc5(s.endTime || "")}"></label>
+      </div>
+      <p class="hint">Times are local to the show. On a multi-day show they are the daily hours.</p>
+      <label class="field"><span class="lbl">Table cost</span><input name="tableCost" type="text" inputmode="decimal" value="${esc5(s.tableCostCents ? centsToInput(s.tableCostCents) : "")}"></label>
+      <label class="field"><span class="lbl">Location</span><input name="location" value="${esc5(s.location || "")}" placeholder="McAllen, TX"></label>
       <label class="field"><span class="lbl">Sales tax at this show</span>
         <select name="taxMode">
           <option value="inherit"${(s.taxMode || "inherit") === "inherit" ? " selected" : ""}>Use app default</option>
@@ -7485,9 +8639,9 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         </select>
       </label>
       <label class="field"><span class="lbl">Rate override (%)</span>
-        <input name="taxRate" type="text" inputmode="decimal" placeholder="${esc4(bpsToInput(state.settings.salesTaxRateBps))}" value="${s.taxRateBps != null ? esc4(bpsToInput(s.taxRateBps)) : ""}">
+        <input name="taxRate" type="text" inputmode="decimal" placeholder="${esc5(bpsToInput(state.settings.salesTaxRateBps))}" value="${s.taxRateBps != null ? esc5(bpsToInput(s.taxRateBps)) : ""}">
       </label>
-      <label class="field"><span class="lbl">Notes</span><textarea name="notes">${esc4(s.notes || "")}</textarea></label>
+      <label class="field"><span class="lbl">Notes</span><textarea name="notes">${esc5(s.notes || "")}</textarea></label>
       <button class="btn btn-primary btn-lg" type="submit">Save show</button>
       ${id ? `<button type="button" class="btn btn-danger btn-lg" id="delete-show" style="margin-top:8px">Delete show</button>` : ""}
     </form>`;
@@ -7503,12 +8657,15 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         date: f.dateStart.value,
         dateStart: f.dateStart.value,
         dateEnd: f.dateEnd.value || f.dateStart.value,
+        startTime: f.startTime.value || "",
+        endTime: f.endTime.value || "",
         location: f.location.value.trim(),
         tableCostCents: parseMoneyToCents(f.tableCost.value),
         notes: f.notes.value.trim(),
         taxMode: f.taxMode.value,
         taxRateBps: rateRaw === "" ? null : parseRateToBps(rateRaw)
       });
+      await refresh();
       toast("Show saved.");
       location.hash = "#/shows/" + rec.id;
     });
@@ -7545,15 +8702,17 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     if (t === "expense") {
       return `<p><a href="#/ledger">\u2190 Ledger</a></p><h1>${existing ? "Edit expense" : "New expense"}</h1>
       <form id="entry-form" class="card" data-type="expense">
-        <div class="chip-row" style="margin-bottom:12px">
-          ${EXPENSE_CATEGORIES.map((c) => `<label class="chip${(e.category || "other") === c.id ? " on" : ""}"><input type="radio" name="category" value="${c.id}" ${(e.category || "other") === c.id ? "checked" : ""} style="display:none"> ${esc4(c.label)}</label>`).join("")}
-        </div>
-        <label class="field"><span class="lbl">Amount</span><input name="amount" required type="text" inputmode="decimal" value="${e.amountCents ? esc4(centsToInput(e.amountCents)) : ""}"></label>
+        <fieldset class="cat-grid" aria-describedby="cat-err">
+          <legend class="lbl">What was it for? <span class="hint">(pick one)</span></legend>
+          ${EXPENSE_CATEGORIES.map((c) => `<label class="cat-opt"><input type="radio" name="category" value="${c.id}" ${existing && (e.category || "other") === c.id ? "checked" : ""}> <span>${esc5(c.label)}</span></label>`).join("")}
+        </fieldset>
+        <p class="cat-err" id="cat-err" role="alert" hidden>Pick what the expense was for.</p>
+        <label class="field"><span class="lbl">Amount</span><input name="amount" required type="text" inputmode="decimal" autocomplete="off" placeholder="$0.00" value="${e.amountCents ? esc5(centsToInput(e.amountCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Notes (optional)</span><input name="notes" type="text" autocomplete="off" autocapitalize="sentences" placeholder="e.g. Shell station, round trip" value="${esc5(e.notes || "")}"></label>
         <div class="grid-2">
-          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc4(e.date || todayISO())}"></label>
+          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc5(e.date || todayISO())}"></label>
           <label class="field"><span class="lbl">Show</span>${showSelect("showId", e.showId)}</label>
         </div>
-        <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc4(e.notes || "")}"></label>
         <button class="btn btn-primary btn-lg" type="submit">Save</button>
       </form>`;
     }
@@ -7562,7 +8721,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       ${cardLookupField(prefix, line2 || {})}
       <div class="grid-2">
         <label class="field"><span class="lbl">Qty</span><input name="${prefix}qty" type="number" min="1" value="${line2?.qty || 1}"></label>
-        <label class="field"><span class="lbl">Cost basis each</span><input name="${prefix}cost" type="text" inputmode="decimal" value="${line2?.costCents ? esc4(centsToInput(line2.costCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Cost basis each</span><input name="${prefix}cost" type="text" inputmode="decimal" value="${line2?.costCents ? esc5(centsToInput(line2.costCents)) : ""}"></label>
       </div></fieldset>`;
       const g = e.given && e.given[0] || {};
       const r = e.received && e.received[0] || {};
@@ -7587,16 +8746,16 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           </label>
           <p class="hint">Credit this card at <strong id="trade-offer">$0.00</strong>.</p>
         </div>
-        <label class="field"><span class="lbl">Cash amount</span><input name="cash" type="text" inputmode="decimal" value="${e.cashCents ? esc4(centsToInput(e.cashCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Cash amount</span><input name="cash" type="text" inputmode="decimal" value="${e.cashCents ? esc5(centsToInput(e.cashCents)) : ""}"></label>
         <label class="field" style="display:flex;gap:8px;align-items:center">
           <input type="checkbox" name="addToInventory" ${existing ? "" : "checked"}>
           <span>Add received cards to inventory</span>
         </label>
         <div class="grid-2">
-          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc4(e.date || todayISO())}"></label>
+          <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc5(e.date || todayISO())}"></label>
           <label class="field"><span class="lbl">Show</span>${showSelect("showId", e.showId)}</label>
         </div>
-        <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc4(e.notes || "")}"></label>
+        <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc5(e.notes || "")}"></label>
         <button class="btn btn-primary btn-lg" type="submit">Save trade</button>
       </form>`;
     }
@@ -7608,12 +8767,12 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       ${cardLookupField("l_", line)}
       <div class="grid-3">
         <label class="field"><span class="lbl">Qty</span><input name="l_qty" type="number" min="1" value="${line.qty || 1}"></label>
-        <label class="field"><span class="lbl">Cost each</span><input name="l_cost" type="text" inputmode="decimal" value="${line.costCents ? esc4(centsToInput(line.costCents)) : ""}"></label>
-        <label class="field"><span class="lbl">${isSale ? "Sale price each" : "Paid each"}</span><input name="l_price" type="text" inputmode="decimal" value="${line.priceCents ? esc4(centsToInput(line.priceCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Cost each</span><input name="l_cost" type="text" inputmode="decimal" value="${line.costCents ? esc5(centsToInput(line.costCents)) : ""}"></label>
+        <label class="field"><span class="lbl">${isSale ? "Sale price each" : "Paid each"}</span><input name="l_price" type="text" inputmode="decimal" value="${line.priceCents ? esc5(centsToInput(line.priceCents)) : ""}"></label>
       </div>
       ${isSale ? `
         <label class="field"><span class="lbl">Payment</span>
-          <select name="paymentMethod">${PAYMENT_METHODS.map((p) => `<option value="${p.id}"${(e.paymentMethod || lastPayment()) === p.id ? " selected" : ""}>${esc4(p.label)}</option>`).join("")}</select>
+          <select name="paymentMethod">${PAYMENT_METHODS.map((p) => `<option value="${p.id}"${(e.paymentMethod || lastPayment()) === p.id ? " selected" : ""}>${esc5(p.label)}</option>`).join("")}</select>
         </label>
         <label class="field"><span class="lbl">Tax</span>
           <select name="taxStatus">
@@ -7624,7 +8783,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           </select>
         </label>` : `
         <label class="field"><span class="lbl">Listed / asking price each (optional)</span>
-          <input name="l_list" type="text" inputmode="decimal" value="${line.listPriceCents ? esc4(centsToInput(line.listPriceCents)) : ""}">
+          <input name="l_list" type="text" inputmode="decimal" value="${line.listPriceCents ? esc5(centsToInput(line.listPriceCents)) : ""}">
         </label>
         <div class="deal-box card" style="box-shadow:none;margin-bottom:12px">
           <p class="lbl" style="margin:0 0 6px">Buy offer calculator</p>
@@ -7639,11 +8798,11 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           <span>Add to inventory</span>
         </label>`}
       <div class="grid-2">
-        <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc4(e.date || todayISO())}"></label>
-        <label class="field"><span class="lbl">Time</span><input name="time" type="time" value="${esc4(e.timeHM || nowTimeHM())}"></label>
+        <label class="field"><span class="lbl">Date</span><input name="date" type="date" value="${esc5(e.date || todayISO())}"></label>
+        <label class="field"><span class="lbl">Time</span><input name="time" type="time" value="${esc5(e.timeHM || nowTimeHM())}"></label>
       </div>
       <label class="field"><span class="lbl">Show</span>${showSelect("showId", e.showId)}</label>
-      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc4(e.notes || "")}"></label>
+      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc5(e.notes || "")}"></label>
       <button class="btn btn-primary btn-lg" type="submit">Save</button>
     </form>`;
   }
@@ -7651,6 +8810,12 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const form = $4("#entry-form");
     if (!form) return;
     bindLookups(form);
+    form.addEventListener("change", (ev) => {
+      if (ev.target && ev.target.name === "category") {
+        const er = $4("#cat-err", form);
+        if (er) er.hidden = true;
+      }
+    });
     $$(".chip-row .chip", form).forEach((ch) => ch.addEventListener("click", () => {
       $$(".chip-row .chip", form).forEach((x) => x.classList.remove("on"));
       ch.classList.add("on");
@@ -7699,6 +8864,13 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const t = form.dataset.type;
+      if (t === "expense" && !form.querySelector('input[name="category"]:checked')) {
+        const err = $4("#cat-err", form);
+        if (err) err.hidden = false;
+        form.querySelector('input[name="category"]')?.focus();
+        toast("Pick what the expense was for.");
+        return;
+      }
       const base = {
         id: existing?.id,
         type: t,
@@ -7734,6 +8906,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
           lines: [line]
         });
       }
+      await refresh();
       toast("Saved.");
       location.hash = "#/entry/" + rec.id;
     });
@@ -7744,23 +8917,23 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const show = e.showId ? state.shows.find((s) => s.id === e.showId) : null;
     const tax = e.type === "sale" ? resolveSaleTax(e, show, state.settings) : null;
     const lines = (e.type === "trade" ? [] : e.lines || []).map(
-      (l) => `<div class="item">${safeImg2(l.imageUrl) ? `<img class="thumb" alt="" src="${esc4(safeImg2(l.imageUrl))}">` : ""}
-      <div class="meta"><h3>${esc4(l.cardName || "Item")}</h3>
-      <p>${esc4(lineBits(l, { withLanguage: false, extra: ["\xD7" + (l.qty || 1)] }).join(" \xB7 "))}</p></div>
+      (l) => `<div class="item">${safeImg2(l.imageUrl) ? `<img class="thumb" alt="" src="${esc5(safeImg2(l.imageUrl))}">` : ""}
+      <div class="meta"><h3>${esc5(l.cardName || "Item")}</h3>
+      <p>${esc5(lineBits(l, { withLanguage: false, extra: ["\xD7" + (l.qty || 1)] }).join(" \xB7 "))}</p></div>
       <span class="money">${formatMoney((l.priceCents || 0) * (l.qty || 1))}</span></div>`
     ).join("");
     return `<p><a href="#/ledger">\u2190 Ledger</a></p>
-    <h1>${esc4(entryTitle(e))}${e.voided ? " (voided)" : ""}</h1>
-    <p class="lede">${esc4(e.type)} \xB7 ${esc4(formatSoldAt(e))}${show ? " \xB7 " + esc4(show.name) : ""}</p>
+    <h1>${esc5(entryTitle(e))}${e.voided ? " (voided)" : ""}</h1>
+    <p class="lede">${esc5(e.type)} \xB7 ${esc5(formatSoldAt(e))}${show ? " \xB7 " + esc5(show.name) : ""}</p>
     ${tax ? `<div class="hero-total"><div class="label">Sale</div>
       <div class="total">${formatMoney(tax.customerPaidCents)}</div>
       <div class="sub">Profit ${formatMoney(tax.profitCents)} \xB7 cost ${formatMoney(tax.cogsCents)}${e.paymentMethod ? " \xB7 " + paymentLabel(e.paymentMethod) : ""}${tax.remit ? " \xB7 tax " + formatMoney(tax.taxCents) : ""}</div>
     </div>` : ""}
     ${lines}
-    ${e.notes ? `<p>${esc4(e.notes)}</p>` : ""}
-    ${e.type === "sale" && (e.lines || []).some((l) => l.cardName) ? `<p><a target="_blank" rel="noopener noreferrer" href="${esc4(tcgplayerSearchUrl(e.lines[0]))}">Open on TCGplayer</a></p>` : ""}
+    ${e.notes ? `<p>${esc5(e.notes)}</p>` : ""}
+    ${e.type === "sale" && (e.lines || []).some((l) => l.cardName) ? `<p><a target="_blank" rel="noopener noreferrer" href="${esc5(tcgplayerSearchUrl(e.lines[0]))}">Open on TCGplayer</a></p>` : ""}
     <div class="row">
-      <a class="btn" href="#/entry/${esc4(e.id)}/edit">Edit</a>
+      <a class="btn" href="#/entry/${esc5(e.id)}/edit">Edit</a>
       <button type="button" class="btn" id="void-entry">${e.voided ? "Restore" : "Void"}</button>
       <button type="button" class="btn btn-danger" id="delete-entry">Delete</button>
     </div>`;
@@ -7775,12 +8948,12 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       <button type="button" class="btn btn-accent" id="scan-slab" style="flex:1">Scan slab</button>
     </div>
     <div class="list" style="margin-top:12px">${rows.length ? rows.map((i) => `
-      <a class="item" href="#/stock/${esc4(i.id)}">
-        ${safeImg2(i.imageUrl) ? `<img class="thumb" alt="" src="${esc4(safeImg2(i.imageUrl))}">` : `<div class="thumb ph">Card</div>`}
-        <div class="meta"><h3>${esc4(i.cardName || "Untitled")}</h3>
-          <p>${esc4([i.set, i.cardNumber ? "#" + i.cardNumber : "", i.grader ? "" : i.condition].filter(Boolean).join(" \xB7 "))} \xB7 ${i.qty} on hand</p>
-          <p class="tags">${i.grader && i.grade ? `<span class="tag tag-grade">${esc4(gradeBadge(i))}</span>` : ""}${i.variant ? `<span class="tag">${esc4(i.variant)}</span>` : ""}<span class="tag${normalizeLanguage(i.language) === "English" ? "" : " tag-alt"}">${esc4(normalizeLanguage(i.language))}</span></p></div>
-        <span class="money">${formatMoney(i.listPriceCents)}${i.tcgplayerMarketCents ? `<br><small class="${isStalePrice(i.tcgplayerUpdatedAt) ? "scan-price-warn" : "hint"}">mkt ${esc4(formatMoney(i.tcgplayerMarketCents))}${i.tcgplayerUpdatedAt ? " \xB7 " + esc4(String(i.tcgplayerUpdatedAt).slice(5).replace("/", "-")) : ""}${isStalePrice(i.tcgplayerUpdatedAt) ? " old" : ""}</small>` : ""}</span>
+      <a class="item" href="#/stock/${esc5(i.id)}">
+        ${safeImg2(i.imageUrl) ? `<img class="thumb" alt="" src="${esc5(safeImg2(i.imageUrl))}">` : `<div class="thumb ph">Card</div>`}
+        <div class="meta"><h3>${esc5(i.cardName || "Untitled")}</h3>
+          <p>${esc5([i.set, i.cardNumber ? "#" + i.cardNumber : "", i.grader ? "" : i.condition].filter(Boolean).join(" \xB7 "))} \xB7 ${i.qty} on hand</p>
+          <p class="tags">${i.grader && i.grade ? `<span class="tag tag-grade">${esc5(gradeBadge(i))}</span>` : ""}${i.variant ? `<span class="tag">${esc5(i.variant)}</span>` : ""}<span class="tag${normalizeLanguage(i.language) === "English" ? "" : " tag-alt"}">${esc5(normalizeLanguage(i.language))}</span></p></div>
+        <span class="money">${formatMoney(i.listPriceCents)}${i.tcgplayerMarketCents ? `<br><small class="${isStalePrice(i.tcgplayerUpdatedAt) ? "scan-price-warn" : "hint"}">mkt ${esc5(formatMoney(i.tcgplayerMarketCents))}${i.tcgplayerUpdatedAt ? " \xB7 " + esc5(String(i.tcgplayerUpdatedAt).slice(5).replace("/", "-")) : ""}${isStalePrice(i.tcgplayerUpdatedAt) ? " old" : ""}</small>` : ""}</span>
       </a>`).join("") : `<div class="empty"><p>No inventory yet. Scan a card, add one by hand, or check \u201CAdd to inventory\u201D when you log a buy.</p></div>`}</div>`;
   }
   async function refreshMarketPrices() {
@@ -7810,7 +8983,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       }
       const at = String(ref.updatedAt || "").slice(0, 10);
       if (ref.marketCents !== it.tcgplayerMarketCents || at !== it.tcgplayerUpdatedAt) {
-        await putInventoryItem({ ...it, tcgplayerMarketCents: ref.marketCents, tcgplayerPriceKey: ref.priceKey, tcgplayerUpdatedAt: at, tcgplayerSource: "pokemontcg.io", tcgplayerUrl: ref.url || it.tcgplayerUrl });
+        await putInventoryItem({ ...it, tcgplayerMarketCents: ref.marketCents, tcgplayerPriceKey: ref.priceKey, tcgplayerUpdatedAt: at, tcgplayerSource: ref.sourceId, tcgplayerUrl: ref.url || it.tcgplayerUrl });
         changed++;
       }
     }
@@ -7882,10 +9055,10 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       ${slabBlockHtml(item || {}, "s_")}
       <div class="grid-3">
         <label class="field"><span class="lbl">Qty</span><input name="s_qty" type="number" min="0" value="${item?.qty ?? 1}"></label>
-        <label class="field"><span class="lbl">Cost each</span><input name="s_cost" type="text" inputmode="decimal" value="${item?.costCents ? esc4(centsToInput(item.costCents)) : ""}"></label>
-        <label class="field"><span class="lbl">Listed price</span><input name="s_list" type="text" inputmode="decimal" value="${item?.listPriceCents ? esc4(centsToInput(item.listPriceCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Cost each</span><input name="s_cost" type="text" inputmode="decimal" value="${item?.costCents ? esc5(centsToInput(item.costCents)) : ""}"></label>
+        <label class="field"><span class="lbl">Listed price</span><input name="s_list" type="text" inputmode="decimal" value="${item?.listPriceCents ? esc5(centsToInput(item.listPriceCents)) : ""}"></label>
       </div>
-      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc4(item?.notes || "")}"></label>
+      <label class="field"><span class="lbl">Notes</span><input name="notes" value="${esc5(item?.notes || "")}"></label>
       <button class="btn btn-primary btn-lg" type="submit">Save</button>
       ${id ? `<button type="button" class="btn btn-danger btn-lg" id="delete-stock" style="margin-top:8px">Delete from stock</button>` : ""}
     </form>`;
@@ -7992,21 +9165,21 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     const ym = state.statementMonth || months[0]?.ym || monthKey(todayISO());
     const stmt = buildMonthlyStatement(state.entries, state.shows, state.settings, ym);
     const rows = stmt.sold.map((r) => `<tr>
-      <td>${esc4(formatDate(r.date))}${r.timeHM ? "<br><span class='hint'>" + esc4(formatTimeHM(r.timeHM)) + "</span>" : ""}</td>
-      <td>${esc4(r.cardName)}${r.qty > 1 ? " \xD7" + r.qty : ""}<br><span class="hint">${esc4(lineBits(r, { withLanguage: false }).join(" \xB7 "))}</span></td>
+      <td>${esc5(formatDate(r.date))}${r.timeHM ? "<br><span class='hint'>" + esc5(formatTimeHM(r.timeHM)) + "</span>" : ""}</td>
+      <td>${esc5(r.cardName)}${r.qty > 1 ? " \xD7" + r.qty : ""}<br><span class="hint">${esc5(lineBits(r, { withLanguage: false }).join(" \xB7 "))}</span></td>
       <td class="num">${formatMoney(r.costCents)}</td>
       <td class="num">${formatMoney(r.soldPriceCents)}</td>
       <td class="num ${moneyClass(r.profitCents)}">${formatMoney(r.profitCents)}</td>
-      <td>${esc4(r.channelLabel)}${r.showName && r.showName !== "No show" ? "<br><span class='hint'>" + esc4(r.showName) + "</span>" : ""}</td>
-      <td>${esc4(r.paymentLabel || "")}</td>
+      <td>${esc5(r.channelLabel)}${r.showName && r.showName !== "No show" ? "<br><span class='hint'>" + esc5(r.showName) + "</span>" : ""}</td>
+      <td>${esc5(r.paymentLabel || "")}</td>
     </tr>`).join("");
     const expLines = stmt.totals.expenseParts.map(
-      (p) => `<div class="line"><span>${esc4(p.label)}</span><span>${formatMoney(p.cents)}</span></div>`
+      (p) => `<div class="line"><span>${esc5(p.label)}</span><span>${formatMoney(p.cents)}</span></div>`
     ).join("");
     return `<h1>Statements</h1>
     <p class="lede">A month of sales from the books on this device. Print or save as PDF from your browser.</p>
     <label class="field"><span class="lbl">Month</span>
-      <select id="stmt-month">${months.map((m) => `<option value="${m.ym}"${m.ym === ym ? " selected" : ""}>${esc4(m.label)}</option>`).join("")}</select>
+      <select id="stmt-month">${months.map((m) => `<option value="${m.ym}"${m.ym === ym ? " selected" : ""}>${esc5(m.label)}</option>`).join("")}</select>
     </label>
     <div class="stmt-actions no-print">
       <button type="button" class="btn btn-primary" id="stmt-print">Print / Save as PDF</button>
@@ -8015,7 +9188,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     </div>
     <article class="statement" id="statement">
       <h2 class="stmt-title">VendorFriendly monthly statement</h2>
-      <p>${esc4(stmt.monthLabel)} \xB7 Times in America/Chicago \xB7 USD</p>
+      <p>${esc5(stmt.monthLabel)} \xB7 Times in America/Chicago \xB7 USD</p>
       <table>
         <thead><tr><th>Date</th><th>Item</th><th class="num">Cost</th><th class="num">Sold</th><th class="num">Profit</th><th>Channel / show</th><th>Payment</th></tr></thead>
         <tbody>${rows || `<tr><td colspan="7">No sales this month.</td></tr>`}</tbody>
@@ -8080,11 +9253,11 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     return `<h1>Settings</h1>
     <form id="settings-form" class="card">
       <label class="field"><span class="lbl">Your email (kept on this device)</span>
-        <input name="userEmail" type="email" autocomplete="email" value="${esc4(s.userEmail || "")}" placeholder="you@example.com">
+        <input name="userEmail" type="email" autocomplete="email" value="${esc5(s.userEmail || "")}" placeholder="you@example.com">
       </label>
       <p class="hint">Used only to pre-fill \u201CEmail me this statement.\u201D VendorFriendly does not send mail itself in this version, and does not upload the address.</p>
       <label class="field"><span class="lbl">Opening cash in the drawer</span>
-        <input name="openingCash" type="text" inputmode="decimal" value="${esc4(centsToInput(s.openingCashCents || 0))}">
+        <input name="openingCash" type="text" inputmode="decimal" value="${esc5(centsToInput(s.openingCashCents || 0))}">
       </label>
       <p class="hint">Cash on hand starts here, then adds cash sales and trade cash in, and subtracts cash buys, trade cash you pay, and expenses.</p>
       <div class="grid-2">
@@ -8099,22 +9272,22 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       <h2>Your payment info</h2>
       <p class="hint">Shown as plain text on the sale screen so a customer can pay you. Stored only on this device. VendorFriendly does not process payments.</p>
       <label class="field"><span class="lbl">Cash App $cashtag</span>
-        <input name="cashAppTag" type="text" autocomplete="off" placeholder="$yourtag" value="${esc4(s.cashAppTag || "")}">
+        <input name="cashAppTag" type="text" autocomplete="off" placeholder="$yourtag" value="${esc5(s.cashAppTag || "")}">
       </label>
       <label class="field"><span class="lbl">Zelle email or phone</span>
-        <input name="zelleContact" type="text" autocomplete="off" value="${esc4(s.zelleContact || "")}">
+        <input name="zelleContact" type="text" autocomplete="off" value="${esc5(s.zelleContact || "")}">
       </label>
       <label class="field"><span class="lbl">PayPal.me link</span>
-        <input name="paypalMe" type="text" autocomplete="off" placeholder="https://paypal.me/yourname" value="${esc4(s.paypalMe || "")}">
+        <input name="paypalMe" type="text" autocomplete="off" placeholder="https://paypal.me/yourname" value="${esc5(s.paypalMe || "")}">
       </label>
       <h2>Card reader fees</h2>
       <p class="hint">Card sales are taken on a reader such as Square or PayPal Zettle. When you mark a sale as Card, VendorFriendly logs an estimated processing fee as an expense. These figures are an editable placeholder \u2014 match them to your reader.</p>
       <div class="grid-2">
         <label class="field"><span class="lbl">Fee percent (%)</span>
-          <input name="cardFeePct" type="text" inputmode="decimal" value="${esc4(String(s.cardFeePct ?? 2.6))}">
+          <input name="cardFeePct" type="text" inputmode="decimal" value="${esc5(String(s.cardFeePct ?? 2.6))}">
         </label>
         <label class="field"><span class="lbl">Flat fee ($)</span>
-          <input name="cardFeeFlat" type="text" inputmode="decimal" value="${esc4(centsToInput(s.cardFeeFlatCents ?? 10))}">
+          <input name="cardFeeFlat" type="text" inputmode="decimal" value="${esc5(centsToInput(s.cardFeeFlatCents ?? 10))}">
         </label>
       </div>
       <div class="toggle">
@@ -8125,9 +9298,9 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
         <button type="button" class="switch" id="tax-switch" role="switch" aria-checked="${s.collectSalesTax ? "true" : "false"}"><i></i></button>
       </div>
       <label class="field"><span class="lbl">Default sales tax rate (%)</span>
-        <input name="salesTaxRate" type="text" inputmode="decimal" value="${esc4(bpsToInput(s.salesTaxRateBps))}">
+        <input name="salesTaxRate" type="text" inputmode="decimal" value="${esc5(bpsToInput(s.salesTaxRateBps))}">
       </label>
-      <p class="hint">${esc4(s.taxRegionLabel)} \u2014 6.25% Texas state + 2% City of McAllen (combined 8.25%), matching the Texas Comptroller\u2019s October 2026 local rate tables.</p>
+      <p class="hint">${esc5(s.taxRegionLabel)} \u2014 6.25% Texas state + 2% City of McAllen (combined 8.25%), matching the Texas Comptroller\u2019s October 2026 local rate tables.</p>
       <div class="help">
         <p><strong>Texas sales tax.</strong> If you regularly sell trading cards, you generally need a sales tax permit from the Texas Comptroller of Public Accounts and should collect and remit tax. Sales you make on eBay or TCGplayer should be marked <em>platform-collected</em> \u2014 those marketplaces collect and remit the tax, so it is not owed by you. Confirm current rules with the Comptroller or an accountant.</p>
         <p><strong>Income tax.</strong> Texas has no state personal income tax. Business profit may still be subject to federal income tax and self-employment tax.</p>
@@ -8237,6 +9410,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
   function viewAbout() {
     return `<h1>About VendorFriendly</h1>
     <p>VendorFriendly is a free, installable bookkeeping tool for vendors and resellers who sell at card shows. It tracks sales, buys, trades, expenses, inventory, and profit. It was written from scratch and is not a copy of any other vendor app.</p>
+    <p class="hint">Card market prices come from TCGplayer data, refreshed daily through <a href="https://tcgcsv.com" target="_blank" rel="noopener noreferrer">tcgcsv.com</a> (thank you), with pokemontcg.io as a backup.</p>
     <p>Data is stored only in this browser on this device. It does not sync. Clearing site data, switching browsers, or using another phone will not show the same books \u2014 export a backup first.</p>
     <h2>Disclaimer</h2>
     <p>VendorFriendly is not affiliated with Nintendo, The Pok\xE9mon Company, TCGplayer, or any other company or app. Pok\xE9mon and Pok\xE9mon character names and images are trademarks and copyrights of their respective owners and are used here only to identify cards in your own records.</p>
@@ -8336,6 +9510,8 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       tab = "shows";
       view = viewShowDetail(p[1]);
       after = () => {
+        bindShows();
+        bindShowCosts(p[1]);
         $4("#start-this-show")?.addEventListener("click", async () => {
           await startShowMode(p[1]);
           await refresh();
@@ -8352,6 +9528,7 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
     } else if (p[0] === "shows") {
       tab = "shows";
       view = viewShows();
+      after = bindShows;
     } else if (p[0] === "ledger") {
       tab = "ledger";
       view = viewLedger();
@@ -8431,7 +9608,10 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
   async function init() {
     applyTheme(preferredTheme());
     $4("#theme-toggle")?.addEventListener("click", toggleTheme);
-    window.addEventListener("hashchange", render);
+    window.addEventListener("hashchange", () => {
+      if (dFromHash(location.hash) !== null) location.reload();
+      else render();
+    });
     await refresh();
     state.ready = true;
     render();
@@ -8442,7 +9622,9 @@ input[type="text"].slab-cert-input { font-size: 1.9rem; font-weight: 800; letter
       }
     }
   }
-  init();
+  var sharedShow = dFromHash(location.hash);
+  if (sharedShow !== null) mountShowSheet(sharedShow);
+  else init();
   window.__vendorfriendly = {
     state,
     refresh,

@@ -1,6 +1,7 @@
 /* VendorFriendly service worker — versioned cache, offline-first shell. */
-const CACHE = "vendorfriendly-pwa-v6";
+const CACHE = "vendorfriendly-pwa-v7";
 const OCR_CACHE = "vendorfriendly-ocr-v1"; // scanner library from jsdelivr; survives app cache bumps
+const PRICES_CACHE = "vendorfriendly-prices-v1"; // prices/*.json: network-first, last copy kept for offline
 const ASSETS = [
   "./",
   "./index.html",
@@ -35,7 +36,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE && key !== OCR_CACHE).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key !== CACHE && key !== OCR_CACHE && key !== PRICES_CACHE).map((key) => caches.delete(key)))
     ).then(() => self.clients.claim())
   );
 });
@@ -63,6 +64,19 @@ self.addEventListener("fetch", (event) => {
   }
   // Everything else cross-origin (pokemontcg.io, card images) stays on the network only.
   if (url.origin !== location.origin) return;
+
+  // Daily TCGplayer price files: always try the network first so prices are fresh, keep the last copy for offline.
+  if (/\/prices\/[A-Za-z0-9_-]+\.json$/.test(url.pathname)) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) { const copy = res.clone(); caches.open(PRICES_CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
+          return res;
+        })
+        .catch(() => caches.open(PRICES_CACHE).then((c) => c.match(req)).then((hit) => hit || Response.error()))
+    );
+    return;
+  }
 
   // Navigations: network-first, fall back to the cached app shell.
   if (req.mode === "navigate") {
