@@ -1,5 +1,5 @@
 /* VendorFriendly service worker — versioned cache, offline-first shell. */
-const CACHE = "vendorfriendly-pwa-v10";
+const CACHE = "vendorfriendly-pwa-v11";
 const OCR_CACHE = "vendorfriendly-ocr-v1"; // scanner library from jsdelivr; survives app cache bumps
 const PRICES_CACHE = "vendorfriendly-prices-v1"; // prices/*.json: network-first, last copy kept for offline
 const ASSETS = [
@@ -46,8 +46,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  // Account sign-in and sync talk to Supabase: never cached, never answered by the worker (the app handles offline itself).
-  if (/\.supabase\.(co|in)$/.test(url.hostname) || /\/(auth|rest)\/v1\//.test(url.pathname)) return;
+  // Account sign-in, sync and the Ask chat (/functions/v1) talk to Supabase: never cached, never answered by the worker (the app handles offline itself).
+  if (/\.supabase\.(co|in)$/.test(url.hostname) || /\/(auth|rest|functions)\/v1\//.test(url.pathname)) return;
   // The card scanner library (tesseract.js + wasm + English data) comes from jsdelivr at pinned
   // versions: cache-first, so scanning keeps working offline after the first use.
   if (url.hostname === "cdn.jsdelivr.net") {
