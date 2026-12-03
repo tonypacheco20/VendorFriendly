@@ -927,6 +927,15 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   .batch-screen .scan-body, .batch-screen .bs-foot { max-width: 720px; width: 100%; margin-left: auto; margin-right: auto; }
 }
 
+/* batch review: verification progress */
+.bs-verify { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line, #3a3a3a); border-radius: 12px; }
+.bs-verify-count { margin: 0 0 6px; }
+.bs-progress { height: 8px; border-radius: 999px; background: rgba(127,127,127,.25); overflow: hidden; }
+.bs-progress > i { display: block; height: 100%; background: var(--ok, #2e9d5b); transition: width .2s; }
+.bs-foot-note .chip { margin-left: 6px; }
+.list-note { display: block; margin-top: 4px; }
+.bs-backup { margin: 6px 0; padding: 6px 10px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.12)); }
+
   </style>
   <script>
   (function () {
@@ -1346,7 +1355,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       cardFeeFlatCents: 10,
       // Stats tab goals (cents, 0 = no goal). Plain settings, so they sync with the account like every other setting.
       goalNetCents: 0,
-      goalSpendCents: 0
+      goalSpendCents: 0,
+      // Scanner / add forms: start the listed price at the TCGplayer market price rounded up to the next whole dollar.
+      roundListUp: true
     };
   }
   function clampDealPct(n) {
@@ -1520,7 +1531,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     "1stEditionHolofoil": { finish: "holo", print: "1st" },
     "1stEditionNormal": { finish: "nonholo", print: "1st" },
     unlimitedHolofoil: { finish: "holo", print: "unlimited" },
-    unlimitedNormal: { finish: "nonholo", print: "unlimited" }
+    unlimitedNormal: { finish: "nonholo", print: "unlimited" },
+    shadowlessHolofoil: { finish: "holo", print: "shadowless" },
+    shadowlessNormal: { finish: "nonholo", print: "shadowless" }
   };
   var HOLO_RARITY = /holo|illustration|ultra|secret|rainbow|amazing|radiant|shiny|\bV\b|VMAX|VSTAR|\bEX\b|\bGX\b|LEGEND|prime|break|star|hyper|double rare|ace spec|mega/i;
   function priceKeys(card) {
@@ -1606,6 +1619,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     if (finish === "reverse") want.push("reverseHolofoil");
     else if (print === "1st") want.push("1stEdition" + base);
     else if (print === "unlimited") want.push("unlimited" + base);
+    else if (print === "shadowless") want.push("shadowless" + base);
     if (finish === "holo") want.push("holofoil");
     if (finish === "nonholo") want.push("normal");
     if (finish === "reverse") want.push("reverseHolofoil");
@@ -1617,6 +1631,28 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const f = CONDITION_FACTORS[condition] ?? 1;
     if (!(marketCents > 0)) return 0;
     return f === 1 ? marketCents : Math.max(5, Math.round(marketCents * f / 5) * 5);
+  }
+  var ROUND_LIST_UP = true;
+  function setRoundListUp(on) {
+    ROUND_LIST_UP = on !== false;
+  }
+  function roundListUp() {
+    return ROUND_LIST_UP;
+  }
+  function roundUpDollarCents(cents) {
+    const c = Math.round(Number(cents) || 0);
+    return c > 0 ? Math.ceil(c / 100) * 100 : 0;
+  }
+  function suggestedListCents(marketCents, condition = "NM", round = ROUND_LIST_UP) {
+    const adj = conditionAdjustedCents(marketCents, condition);
+    return round ? roundUpDollarCents(adj) : adj;
+  }
+  function suggestedListNote(marketCents, condition = "NM", round = ROUND_LIST_UP, fmt2 = (c) => "$" + (c % 100 ? (c / 100).toFixed(2) : String(c / 100))) {
+    const adj = conditionAdjustedCents(marketCents, condition);
+    const sug = round ? roundUpDollarCents(adj) : adj;
+    const label = condition && condition !== "NM" ? ` (${condition})` : "";
+    if (!sug) return "";
+    return sug === adj ? `Market ${fmt2(adj)}${label}` : `Market ${fmt2(adj)}${label}, rounded up to ${fmt2(sug)}`;
   }
   var toCents = (v) => {
     const n = Number(v);
@@ -1915,11 +1951,11 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     else if (/HOLO|FOIL/.test(t)) finish = "holo";
     return composeVariant(finish, print);
   }
-  function parseLabelWords(words, size) {
-    const W = size.width || Math.max(...words.map((w) => w.x1), 1);
+  function parseLabelWords(words2, size) {
+    const W = size.width || Math.max(...words2.map((w) => w.x1), 1);
     const out = { year: "", set: "", name: "", number: "", variety: "", grade: "", qualifier: "", gradeLabel: "", certs: [], warnings: [] };
     const KEEP_SHORT = /^(EX|GX|EV|DP|HP|XY|SM|BW|V|OF|NO|DE|LA|EL|MR|TM|\d+)$/i;
-    const ws = words.filter((w) => String(w.text || "").trim() && (w.conf == null || w.conf >= 25)).map((w) => {
+    const ws = words2.filter((w) => String(w.text || "").trim() && (w.conf == null || w.conf >= 25)).map((w) => {
       const t = String(w.text).replace(/[^A-Za-z0-9#&]/g, "");
       return { ...w, _short: !(t.length > 2 || KEEP_SHORT.test(t) || t.startsWith("#")), _t: t };
     }).filter((w) => w._t).map((w) => ({ ...w, text: String(w.text).trim(), cy: (w.y0 + w.y1) / 2, cx: (w.x0 + w.x1) / 2, h: w.y1 - w.y0 }));
@@ -2255,7 +2291,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
   }
   function emptyData() {
-    return { shows: [], entries: [], inventory: [], settings: defaultSettings() };
+    return { shows: [], entries: [], inventory: [], corrections: [], settings: defaultSettings() };
   }
   var INVENTORY_DEFAULTS = {
     variant: "",
@@ -2312,6 +2348,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       return { ...s, dateStart, dateEnd, date: dateStart };
     });
     d.entries = Array.isArray(d.entries) ? d.entries : [];
+    d.corrections = (Array.isArray(d.corrections) ? d.corrections : []).filter((c) => c && c.id && c.apiId);
     d.inventory = (Array.isArray(d.inventory) ? d.inventory : []).map((i) => ({
       ...INVENTORY_DEFAULTS,
       ...i,
@@ -2472,19 +2509,19 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       if (typeof indexedDB === "undefined") return makeLsDriver(scope);
       try {
         const db2 = await openIdb(dbNameFor(scope));
-        const cache2 = { data: await migrateFromLs(db2, scope) };
+        const cache3 = { data: await migrateFromLs(db2, scope) };
         const mirror = makeLsDriver(scope);
         return {
           async load() {
             const fresh = await idbGet(db2, "data");
-            cache2.data = normalize(fresh || cache2.data || emptyData());
-            return cache2.data;
+            cache3.data = normalize(fresh || cache3.data || emptyData());
+            return cache3.data;
           },
           async saveAll(data) {
-            cache2.data = normalize(data);
-            await idbSet(db2, "data", cache2.data);
+            cache3.data = normalize(data);
+            await idbSet(db2, "data", cache3.data);
             try {
-              await mirror.saveAll(cache2.data);
+              await mirror.saveAll(cache3.data);
             } catch {
             }
           },
@@ -2540,7 +2577,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     if (scope === currentScope) snap = null;
   }
   var snap = null;
-  var SNAP_STORES = ["shows", "entries", "inventory"];
+  var SNAP_STORES = ["shows", "entries", "inventory", "corrections"];
   function recordJsonMap(data) {
     const m = /* @__PURE__ */ new Map();
     for (const store2 of SNAP_STORES) for (const r of data[store2] || []) if (r && r.id != null) m.set(store2 + "/" + r.id, JSON.stringify(r));
@@ -2781,6 +2818,28 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     await saveData(data);
     return record;
   }
+  async function putCorrection(entry) {
+    const data = await loadData();
+    const list = data.corrections || (data.corrections = []);
+    const now = nowIso();
+    const rec = { ...entry, updatedAt: now, createdAt: entry.createdAt || now };
+    const i = list.findIndex((x) => x.id === rec.id);
+    if (i >= 0) list[i] = rec;
+    else list.push(rec);
+    data.corrections = list.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, 400);
+    await saveData(data);
+    return rec;
+  }
+  async function deleteCorrection(id) {
+    const data = await loadData();
+    data.corrections = (data.corrections || []).filter((x) => x.id !== id);
+    await saveData(data);
+  }
+  async function clearCorrections() {
+    const data = await loadData();
+    data.corrections = [];
+    await saveData(data);
+  }
   async function deleteInventoryItem(id) {
     const data = await loadData();
     data.inventory = data.inventory.filter((x) => x.id !== id);
@@ -2801,7 +2860,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     await saveData(data);
     return data;
   }
-  async function mergeImport({ shows = [], entries = [], inventory = [], settings } = {}) {
+  async function mergeImport({ shows = [], entries = [], inventory = [], corrections = [], settings } = {}) {
     const data = await loadData();
     const showIdMap = {};
     const usedShow = new Set(data.shows.map((s) => s.id));
@@ -2864,6 +2923,10 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         createdAt: item.createdAt || nowIso(),
         updatedAt: nowIso()
       });
+    }
+    if (Array.isArray(corrections) && corrections.length) {
+      const have = new Set((data.corrections || []).map((c) => c.id));
+      data.corrections = [...data.corrections || [], ...corrections.filter((c) => c && c.id && c.apiId && !have.has(c.id))].slice(0, 400);
     }
     if (settings && typeof settings === "object") {
       const { lastShowId, showModeId, ...rest } = settings;
@@ -3001,14 +3064,23 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         push({ number: p + dn, total: String(Number(dt2)), prefix: p, printed: p + dn + "/" + p + dt2 + "?", kind: "fraction", score: 2.7 });
       }
     }
-    const promo = /\b(SWSH|SVP|SMP|XYP|BWP|HGSS|SM|XY|BW|DP|NP|PR)\s*(?:EN\s*)?[- ]?\s*([0-9OoIl|SB]{1,3}\d?)\b/gi;
+    const S_ = "[S5$]";
+    const promo = new RegExp("(?<![A-Za-z0-9])(SWSH|SVP|SMP|XYP|BWP|HGSS|SM|XY|BW|DP|NP|PR|" + S_ + "W" + S_ + "H|" + S_ + "[MN]|" + S_ + "V[PR]|[XK][YV]|[B8]W|[D0O]P|HG" + S_ + S_ + ")\\s*(?:EN\\s*)?[- ]?\\s*([0-9OoIl|SB]{1,3}\\d?)(?![0-9A-Za-z])", "gi");
+    const PREFIX_FIX = { SWSH: /^[S5$]W[S5$]H$/, SM: /^[S5$][MN]$/, SVP: /^[S5$]V[PR]$/, XY: /^[XK][YV]$/, BW: /^[B8]W$/, DP: /^[D0O]P$/, HGSS: /^HG[S5$][S5$]$/ };
     while (m = promo.exec(src)) {
-      const prefix = m[1].toUpperCase();
+      let prefix = m[1].toUpperCase();
+      let fuzzy = false;
+      for (const [good, re] of Object.entries(PREFIX_FIX)) if (re.test(prefix)) {
+        if (prefix !== good) fuzzy = true;
+        prefix = good;
+        break;
+      }
       const digits = fixDigits(m[2]);
       if (!/^\d{1,4}$/.test(digits)) continue;
       if (!/[0-9]/.test(m[2]) && digits.length < 2) continue;
+      if (fuzzy && digits.length < 2) continue;
       const printed = prefix + digits;
-      push({ number: apiNumber(prefix, digits), total: "", prefix, printed, kind: "promo", score: 2 });
+      push({ number: apiNumber(prefix, digits), total: "", prefix, printed, kind: "promo", score: fuzzy ? 1.8 : 2 });
     }
     if (!out.some((h) => h.kind === "fraction")) {
       for (const run of digitRuns(src, 5, 9)) {
@@ -3052,9 +3124,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       if (/\bevolves\b|\bput\b.*\bon\b|\bprize\b|\bdiscard\b/i.test(rawLine)) continue;
       let line = rawLine.replace(/[|_~=<>{}\[\]\\\/@#$%^*+"“”`´]/g, " ").replace(/\b\d{1,3}\s*H\s?P\b/gi, " ").replace(/\bH\s?P\s*\d{1,3}\b/gi, " ").replace(/\b(basic|stage\s*[12l]|restored|mega|break)\b/gi, " ").replace(/\b(pok[eé]mon|pokémon)\b/gi, " ").replace(/\s+/g, " ").trim();
       if (!line) continue;
-      const words = line.split(" ").map(cleanNameWord).filter(Boolean);
+      const words2 = line.split(" ").map(cleanNameWord).filter(Boolean);
       const kept = [];
-      for (const w of words) {
+      for (const w of words2) {
         const lower = w.toLowerCase();
         if (SUFFIXES.has(lower) || /[A-Za-z]{2,}/.test(w)) kept.push(w);
         else if (/^[Vv]$/.test(w)) kept.push("V");
@@ -3065,10 +3137,10 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       while (kept.length > 1 && kept[kept.length - 1].length <= 3 && !SUFFIXES.has(kept[kept.length - 1].toLowerCase()) && /^[A-Za-z]+$/.test(kept[kept.length - 1]) && !/^[A-Z][a-z]{2}$/.test(kept[kept.length - 1])) kept.pop();
       if (!kept.length) continue;
       const joined = kept.join(" ");
-      const letters = (joined.match(/[A-Za-z]/g) || []).length;
-      if (letters < 3) continue;
-      const alphaRatio = letters / Math.max(1, joined.replace(/\s/g, "").length);
-      const score = letters * alphaRatio - (STAGE_WORDS.test(kept[0]) && kept.length === 1 ? 5 : 0);
+      const letters2 = (joined.match(/[A-Za-z]/g) || []).length;
+      if (letters2 < 3) continue;
+      const alphaRatio = letters2 / Math.max(1, joined.replace(/\s/g, "").length);
+      const score = letters2 * alphaRatio - (STAGE_WORDS.test(kept[0]) && kept.length === 1 ? 5 : 0);
       if (score > best.score) best = { name: joined, words: kept, line: rawLine, score };
     }
     return { name: best.name, words: best.words, line: best.line };
@@ -3157,6 +3229,141 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     if (!t) return "English";
     const hit = LANGUAGES.find((l) => l.toLowerCase() === t.toLowerCase());
     return hit || t;
+  }
+
+  // js/corrections.js
+  var ART_THRESHOLD = 0.93;
+  var MAX_CORRECTIONS = 400;
+  var letters = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "");
+  var normNumber = (n) => String(n || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^([A-Z]*)0+(?=\d)/, "$1");
+  var normTotal = (t) => String(t || "").replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+  var isPromoNumber = (n) => /^[A-Z]{2,4}\d+$/.test(n);
+  function nameKey(name) {
+    const l = letters(name);
+    return l.length >= 4 ? l : "";
+  }
+  function readKey(r) {
+    const num3 = normNumber(r && r.number);
+    const nk = nameKey(r && r.name);
+    if (!num3 && !nk) return "";
+    return [num3, normTotal(r && r.total), nk].join("|");
+  }
+  function packSignature(desc) {
+    if (!desc || !desc.gray || !desc.hist) return null;
+    return {
+      g: Array.from(desc.gray, (v) => Math.max(-127, Math.min(127, Math.round(v * 32)))),
+      h: Array.from(desc.hist, (v) => Math.max(0, Math.min(255, Math.round(v * 255))))
+    };
+  }
+  function signatureSimilarity(a, b) {
+    if (!a || !b || !a.g || !b.g || a.g.length !== b.g.length) return 0;
+    let s = 0;
+    for (let i = 0; i < a.g.length; i++) s += a.g[i] / 32 * (b.g[i] / 32);
+    const corr = s / a.g.length;
+    let inter = 0;
+    for (let i = 0; i < a.h.length; i++) inter += Math.min(a.h[i], b.h[i]) / 255;
+    return 0.6 * Math.max(0, corr) + 0.4 * inter;
+  }
+  function readings(hints) {
+    const list = [{ number: hints.number, total: hints.total, name: hints.name }];
+    for (const a of hints.alts || []) list.push({ number: a.number, total: a.total, name: hints.name });
+    return list.filter((r) => readKey(r));
+  }
+  function makeEntry({ hints, sig = null, picked, finish = "", print = "", language = "English", extra = [], now = (/* @__PURE__ */ new Date()).toISOString(), id = "" }) {
+    if (!picked || !picked.apiId) return null;
+    const rs = readings(hints || {});
+    const primary = rs[0] || { number: "", total: "", name: "" };
+    const key = readKey(primary) || readKey({ number: picked.number, total: picked.printedTotal, name: picked.name });
+    const aliases = [];
+    for (const r of [...rs.slice(1), ...extra]) {
+      const k = readKey(r);
+      if (k && k !== key && !aliases.some((a) => a.key === k)) aliases.push({ key: k, number: normNumber(r.number), total: normTotal(r.total), name: nameKey(r.name) });
+    }
+    return {
+      id: id || "corr-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+      key,
+      number: normNumber(primary.number),
+      total: normTotal(primary.total),
+      name: nameKey(primary.name),
+      sig: sig || null,
+      aliases: aliases.slice(0, 6),
+      apiId: picked.apiId,
+      card: { name: picked.name || "", set: picked.set || "", number: picked.number || "", printedTotal: picked.printedTotal || "", imageUrl: picked.imageUrl || "" },
+      finish: finish || "",
+      print: print || "",
+      language: language || "English",
+      hits: 0,
+      createdAt: now,
+      updatedAt: now
+    };
+  }
+  function upsertEntry(list, entry) {
+    const out = list.slice();
+    if (!entry) return out;
+    let i = out.findIndex((e) => e.key === entry.key);
+    if (i < 0 && entry.sig) i = out.findIndex((e) => e.sig && signatureSimilarity(e.sig, entry.sig) >= 0.97);
+    if (i >= 0) {
+      const old = out[i];
+      out[i] = { ...old, ...entry, id: old.id, createdAt: old.createdAt, hits: old.hits || 0, sig: entry.sig || old.sig, aliases: mergeAliases(old.aliases, entry.aliases) };
+    } else out.push(entry);
+    out.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    return out.slice(0, MAX_CORRECTIONS);
+  }
+  function mergeAliases(a = [], b = []) {
+    const m = /* @__PURE__ */ new Map();
+    for (const x of [...a, ...b]) m.set(x.key, x);
+    return [...m.values()].slice(0, 8);
+  }
+  function conflicts(entry, num3, total) {
+    if (!num3 || !entry.number || !total || !entry.total) return false;
+    return !(entry.number === num3 && entry.total === total);
+  }
+  function findCorrection(list, hints, sig = null, { artThreshold = ART_THRESHOLD } = {}) {
+    if (!list || !list.length || !hints) return null;
+    const rs = readings(hints);
+    for (const r of rs) {
+      const k = readKey(r);
+      const e = k && list.find((x) => x.key === k);
+      if (e) return { entry: e, how: "exact" };
+    }
+    if (sig) {
+      const num3 = normNumber(hints.number);
+      const total = normTotal(hints.total);
+      let best = null;
+      for (const e of list) {
+        if (!e.sig) continue;
+        const sim = signatureSimilarity(e.sig, sig);
+        if (sim >= artThreshold && (!best || sim > best.sim) && !conflicts(e, num3, total)) best = { e, sim };
+      }
+      if (best) return { entry: best.e, how: "art", similarity: +best.sim.toFixed(3) };
+    }
+    for (const r of rs) {
+      const num3 = normNumber(r.number);
+      const total = normTotal(r.total);
+      const nk = nameKey(r.name);
+      if (!num3) continue;
+      for (const e of list) {
+        for (const a of [{ number: e.number, total: e.total, name: e.name }, ...e.aliases || []]) {
+          if (a.number !== num3) continue;
+          if (a.total && total && a.total !== total) continue;
+          const nameOk = a.name && nk ? nameSimilarity(a.name, nk) >= 0.6 : false;
+          const totalOk = !!a.total && a.total === total;
+          if (isPromoNumber(num3) || nameOk || totalOk && (!a.name || !nk)) return { entry: e, how: "alias" };
+        }
+      }
+    }
+    return null;
+  }
+  function describeEntry(e) {
+    const c = e.card || {};
+    return [c.name || e.apiId, c.set, c.number ? "#" + c.number : ""].filter(Boolean).join(" \xB7 ");
+  }
+  var LIVE = [];
+  function setCorrections(list) {
+    LIVE = Array.isArray(list) ? list : [];
+  }
+  function getCorrections() {
+    return LIVE;
   }
 
   // js/prices.js
@@ -3260,8 +3467,16 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     }
     return out;
   }
-  function applyProduct(card, row, index, group, urlBase) {
+  function applyProduct(card, row, index, group, urlBase, shadowRow) {
     const prices = toTcgPrices(row[4]);
+    if (shadowRow) {
+      for (const [k, v] of Object.entries(toTcgPrices(shadowRow[4]))) {
+        if (k.startsWith("1stEdition")) {
+          if (!prices[k]) prices[k] = v;
+        } else if (k === "unlimitedHolofoil") prices.shadowlessHolofoil = v;
+        else if (k === "unlimitedNormal") prices.shadowlessNormal = v;
+      }
+    }
     if (!Object.keys(prices).length) return card;
     return {
       ...card,
@@ -3396,6 +3611,17 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       if (hit && (!best || hit.score > best.score)) best = { ...hit, group: data };
       if (best && best.score >= 1) break;
     }
+    if (best && best.group && index && Array.isArray(index.groups)) {
+      const sib = index.groups.find((g) => g.n === String(best.group.n) + " (Shadowless)");
+      if (sib) {
+        try {
+          const data = await loadGroup(sib.id, index, opts);
+          const hit = data && matchProduct(card, data);
+          if (hit) best.shadowRow = hit.row;
+        } catch {
+        }
+      }
+    }
     return best;
   }
   async function enrichCards(cards, opts = {}) {
@@ -3411,10 +3637,204 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const out = [];
     for (const c of list) {
       try {
-        const hit = c && c.number && c.set ? await findProduct(c, index, opts) : null;
-        out.push(hit ? applyProduct(c, hit.row, index, hit.group, index.product) : c);
+        const hit = c && c.number && c.set && c.tcgSourceId !== PRICES_SOURCE_ID ? await findProduct(c, index, opts) : null;
+        out.push(hit ? applyProduct(c, hit.row, index, hit.group, index.product, hit.shadowRow) : c);
       } catch {
         out.push(c);
+      }
+    }
+    return out;
+  }
+
+  // js/catalogfallback.js
+  var FALLBACK_ID_PREFIX = "tcgcsv-";
+  var IMG = "https://product-images.tcgplayer.com/fit-in/";
+  var PROMO_GROUPS = [
+    [/^SM Promos$/i, "smp"],
+    [/^SWSH: .*Promo/i, "swshp"],
+    [/^XY Promos$/i, "xyp"],
+    [/^Black and White Promos$/i, "bwp"],
+    [/^Diamond and Pearl Promos$/i, "dpp"],
+    [/^HGSS Promos$/i, "hsp"],
+    [/^SV: .*Promo Cards$/i, "svp"],
+    [/^Nintendo Promos$/i, "np"]
+  ];
+  var RARITY = { "Holo Rare": "Rare Holo", "Ultra Rare": "Rare Ultra", "Secret Rare": "Rare Secret", "Rainbow Rare": "Rare Rainbow", "Shiny Holo Rare": "Rare Shiny", "Shiny Rare": "Rare Shiny" };
+  var NOT_POKEMON = /\b(NBA|WNBA|NFL|MLB|NHL|MLS|FIFA|UFC|WWE|baseball|basketball|football|hockey|soccer|racing|nascar|golf|magic: the gathering|yu-?gi-?oh|lorcana|one piece card|digimon|dragon ball|flesh and blood|weiss schwarz|cardfight|star wars|marvel|disney)\b/i;
+  function looksNonPokemon(...parts) {
+    return NOT_POKEMON.test(parts.filter(Boolean).join(" | "));
+  }
+  function displayName(raw) {
+    let t = String(raw || "").replace(/\s*\([^)]*\)/g, "").replace(/\s*\[[^\]]*\]/g, "").trim();
+    t = t.replace(/\s+-\s+[A-Za-z]{0,5}\d+[A-Za-z]?\/[A-Za-z]{0,5}\d+.*$/, "").replace(/\s+-$/, "").trim();
+    for (let i = 0; i < 3; i++) {
+      const n = t.replace(/\s+-\s+(?:[A-Za-z]{0,5}\d+[A-Za-z]?(?:\/[A-Za-z]{0,5}\d+)?)\s*$/, "").trim();
+      if (n === t) break;
+      t = n;
+    }
+    return t.replace(/\s+/g, " ").trim();
+  }
+  function modeTotal(rows) {
+    const n = /* @__PURE__ */ new Map();
+    for (const r of rows) {
+      if (!/^\d+\/\d+$/.test(String(r[2] || ""))) continue;
+      const t = totalPart(r[2]);
+      if (t) n.set(t, (n.get(t) || 0) + 1);
+    }
+    let best = 0, bc = 0;
+    for (const [t, c] of n) if (c > bc) {
+      best = t;
+      bc = c;
+    }
+    return best;
+  }
+  function groupCards(group, meta, index, shadowGroup) {
+    if (looksNonPokemon(meta.n)) return [];
+    const setId = (PROMO_GROUPS.find(([re]) => re.test(meta.n)) || [])[1] || "tc" + meta.id;
+    const total = modeTotal(group.c);
+    const date = String(meta.p || "").replace(/-/g, "/");
+    const out = [];
+    const plain = new Set(group.c.filter((r) => !/\(|\[/.test(String(r[1]))).map((r) => displayName(r[1]).toLowerCase() + "|" + numPart(r[2])));
+    for (const row of group.c) {
+      const name = displayName(row[1]);
+      if (!name || !row[2]) continue;
+      if (/\(|\[/.test(String(row[1])) && plain.has(name.toLowerCase() + "|" + numPart(row[2]))) continue;
+      const num3 = numPart(row[2]);
+      const base = {
+        apiId: FALLBACK_ID_PREFIX + row[0],
+        name,
+        number: num3,
+        rarity: RARITY[row[3]] || row[3] || "",
+        set: meta.n,
+        setId,
+        imageUrl: IMG + "200x279/" + row[0] + ".jpg",
+        imageLarge: IMG + "437x437/" + row[0] + ".jpg",
+        printedTotal: /^\d+\/\d+$/.test(String(row[2])) ? total || totalPart(row[2]) : /^\d+$/.test(num3) ? total : 0,
+        series: "",
+        releaseDate: date,
+        ptcgoCode: meta.a || "",
+        tcgUrl: "",
+        tcgPrices: null,
+        tcgUpdatedAt: "",
+        fromFallback: true
+      };
+      let sh;
+      if (shadowGroup) sh = shadowGroup.c.find((r) => numPart(r[2]) === num3 && displayName(r[1]).toLowerCase() === name.toLowerCase() && !/\(|\[/.test(String(r[1])));
+      out.push(applyProduct(base, row, index, group, index.product, sh));
+    }
+    return out;
+  }
+  var cache = null;
+  var loading = null;
+  var TTL_FULL = 6 * 3600 * 1e3;
+  var TTL_PARTIAL = 3 * 60 * 1e3;
+  async function loadFallbackCards(opts = {}) {
+    const now = Date.now();
+    if (cache && now - cache.at < (cache.partial ? TTL_PARTIAL : TTL_FULL)) return cache.cards;
+    if (loading) return loading;
+    loading = (async () => {
+      const index = await loadIndex(opts);
+      if (!index || !Array.isArray(index.groups) || !index.groups.length) throw new Error("no price index");
+      const metas = index.groups.slice();
+      const cards = [];
+      const loaded = /* @__PURE__ */ new Map();
+      let failed = 0, next = 0;
+      const worker = async () => {
+        while (next < metas.length) {
+          const meta = metas[next++];
+          try {
+            const g = await loadGroup(meta.id, index, opts);
+            if (g) loaded.set(meta.id, g);
+            else failed++;
+          } catch {
+            failed++;
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: 8 }, worker));
+      for (const meta of metas) {
+        const g = loaded.get(meta.id);
+        if (!g) continue;
+        const sib = metas.find((m) => m.n === meta.n + " (Shadowless)");
+        cards.push(...groupCards(g, meta, index, sib && loaded.get(sib.id)));
+      }
+      if (!cards.length) throw new Error("no price files");
+      cards.sort((a, b) => String(b.releaseDate).localeCompare(String(a.releaseDate)) || a.setId.localeCompare(b.setId) || (parseInt(String(a.number).replace(/\D/g, "")) || 0) - (parseInt(String(b.number).replace(/\D/g, "")) || 0));
+      cache = { at: Date.now(), cards, partial: failed > 0 };
+      return cards;
+    })().finally(() => {
+      loading = null;
+    });
+    return loading;
+  }
+  var sameNum = (a, b) => numPart(a) === numPart(b);
+  var words = (s) => String(s || "").toLowerCase().replace(/[’']/g, "'").split(/[^a-z0-9']+/).filter(Boolean);
+  function termFn(field, raw) {
+    const v = raw.replace(/^"|"$/g, "");
+    if (field === "number") return (c) => sameNum(c.number, v);
+    if (field === "set.printedTotal") return (c) => Number(c.printedTotal) === Number(v);
+    if (field === "id") return (c) => c.apiId === v;
+    if (field === "set.id") return (c) => c.setId === v;
+    if (field === "set.name") return (c) => c.set.toLowerCase() === v.toLowerCase();
+    if (field === "name") {
+      const star = v.endsWith("*");
+      const q = words(v.replace(/\*$/, ""));
+      if (!q.length) return () => false;
+      return (c) => {
+        const w = words(c.name);
+        for (let i = 0; i + q.length <= w.length; i++) {
+          let ok = true;
+          for (let j = 0; j < q.length; j++) {
+            const last = j === q.length - 1;
+            if (!(last && star ? w[i + j].startsWith(q[j]) : w[i + j] === q[j])) {
+              ok = false;
+              break;
+            }
+          }
+          if (ok) return true;
+        }
+        return false;
+      };
+    }
+    return () => false;
+  }
+  function parseQuery(q) {
+    const toks = String(q || "").match(/\(|\)|\bOR\b|[\w.]+:(?:"[^"]*"|[^\s)]+)/g) || [];
+    let i = 0;
+    const atom = () => {
+      const t = toks[i++];
+      if (t === "(") {
+        const f = or();
+        if (toks[i] === ")") i++;
+        return f;
+      }
+      const m = /^([\w.]+):(.*)$/.exec(t || "");
+      return m ? termFn(m[1], m[2]) : () => false;
+    };
+    const and = () => {
+      const fs = [atom()];
+      while (i < toks.length && toks[i] !== "OR" && toks[i] !== ")") fs.push(atom());
+      return (c) => fs.every((f) => f(c));
+    };
+    const or = () => {
+      const fs = [and()];
+      while (toks[i] === "OR") {
+        i++;
+        fs.push(and());
+      }
+      return (c) => fs.some((f) => f(c));
+    };
+    return toks.length ? or() : () => false;
+  }
+  async function localQuery(q, { pageSize = 12, newest = false, opts } = {}) {
+    const cards = await loadFallbackCards(opts);
+    const pred = parseQuery(q);
+    const out = [];
+    const list = newest ? cards : cards.slice().sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)) || a.setId.localeCompare(b.setId));
+    for (const c of list) {
+      if (pred(c)) {
+        out.push(c);
+        if (out.length >= pageSize) break;
       }
     }
     return out;
@@ -3423,7 +3843,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   // js/artmatch.js
   var GW = 12;
   var GH = 16;
-  var cache = /* @__PURE__ */ new Map();
+  var cache2 = /* @__PURE__ */ new Map();
   function mk(w, h) {
     const c = document.createElement("canvas");
     c.width = w;
@@ -3502,7 +3922,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   }
   async function catalogDescriptor(url, timeoutMs) {
     if (!url) return null;
-    if (cache.has(url)) return cache.get(url);
+    if (cache2.has(url)) return cache2.get(url);
     const p = loadImage(url, timeoutMs).then((img) => {
       if (!img || !img.naturalWidth) return null;
       try {
@@ -3511,9 +3931,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         return null;
       }
     });
-    cache.set(url, p);
+    cache2.set(url, p);
     const out = await p;
-    if (!out) cache.delete(url);
+    if (!out) cache2.delete(url);
     return out;
   }
   var ART = { weight: 0.3, top: 8, timeoutMs: 4e3 };
@@ -3564,6 +3984,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   }
   function normalizeCard(apiCard) {
     if (!apiCard) return null;
+    if (looksNonPokemon(apiCard.set && apiCard.set.name, apiCard.set && apiCard.set.series, apiCard.rarity)) return null;
     return {
       apiId: apiCard.id || "",
       name: apiCard.name || "",
@@ -3586,8 +4007,17 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const query = buildCardQuery(raw);
     if (!query) return { cards: [], error: null, rateLimited: false, offline: false };
     const url = API + "?q=" + encodeURIComponent(query) + "&pageSize=" + encodeURIComponent(String(pageSize)) + "&select=" + encodeURIComponent(SELECT);
+    if (apiIsDown()) {
+      const local = await localSearch(query, pageSize, signal);
+      if (local) return local;
+    }
     try {
       const res = await fetchWithRetry(url, { signal });
+      if (res.status === 429 || res.status >= 500) {
+        markApiDown();
+        const local = await localSearch(query, pageSize, signal);
+        if (local) return local;
+      }
       if (res.status === 429) {
         return {
           cards: [],
@@ -3609,6 +4039,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       return { cards, error: null, rateLimited: false, offline: false };
     } catch (err) {
       if (err && err.name === "AbortError") throw err;
+      markApiDown();
+      const local = await localSearch(query, pageSize, signal);
+      if (local) return local;
       const offline = typeof navigator !== "undefined" && navigator.onLine === false;
       return {
         cards: [],
@@ -3647,7 +4080,54 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     if (last instanceof Error) throw last;
     return last;
   }
+  var apiState = { downUntil: 0, lastFallbackAt: 0 };
+  var API_DOWN_MS = 2 * 60 * 1e3;
+  function markApiDown() {
+    apiState.downUntil = Date.now() + API_DOWN_MS;
+  }
+  function apiIsDown() {
+    return Date.now() < apiState.downUntil;
+  }
+  function usingBackupCatalog() {
+    return apiIsDown() && apiState.lastFallbackAt > 0 && Date.now() - apiState.lastFallbackAt < API_DOWN_MS;
+  }
+  var BACKUP_NOTE = "The card catalog is down, so this is the built-in card list (names, numbers, prices). Pictures and rarity names may differ.";
+  async function localSearch(query, pageSize, signal) {
+    try {
+      if (signal && signal.aborted) throw new DOMException("Aborted", "AbortError");
+      const cards = await localQuery(query, { pageSize });
+      apiState.lastFallbackAt = Date.now();
+      return { cards, error: null, rateLimited: false, offline: false, fallback: true, note: BACKUP_NOTE };
+    } catch (err) {
+      if (err && err.name === "AbortError") throw err;
+      return null;
+    }
+  }
   async function queryCards(q, { signal, pageSize = 12, newest = false } = {}) {
+    if (apiIsDown()) {
+      try {
+        const c = await localQuery(q, { pageSize, newest });
+        apiState.lastFallbackAt = Date.now();
+        return c;
+      } catch {
+      }
+    }
+    try {
+      return await queryApi(q, { signal, pageSize, newest });
+    } catch (err) {
+      if (err && err.name === "AbortError") throw err;
+      if (err.status && err.status < 500 && err.status !== 429) throw err;
+      markApiDown();
+      try {
+        const c = await localQuery(q, { pageSize, newest });
+        apiState.lastFallbackAt = Date.now();
+        return c;
+      } catch {
+        throw err;
+      }
+    }
+  }
+  async function queryApi(q, { signal, pageSize = 12, newest = false } = {}) {
     const url = API + "?q=" + encodeURIComponent(q) + "&pageSize=" + pageSize + (newest ? "&orderBy=" + encodeURIComponent("-set.releaseDate") : "") + "&select=" + encodeURIComponent(SELECT);
     const res = await fetchWithRetry(url, { signal });
     if (!res.ok) {
@@ -3658,7 +4138,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const body = await res.json();
     return (body.data || []).map(normalizeCard).filter(Boolean);
   }
-  async function scanLookup(hints, { signal, card } = {}) {
+  async function scanLookup(hints, { signal, card, sig } = {}) {
     const tried = [];
     const deadline = Date.now() + 4e4;
     const pool = /* @__PURE__ */ new Map();
@@ -3687,8 +4167,19 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     for (const a of hints.alts || []) hyps.push(a);
     const nameTokens = nameSearchTokens(hints.name || "");
     for (const h of hyps) {
+      const pr = promoQueries(h.number);
+      if (!pr.length) continue;
+      for (const q of pr) {
+        await run(q, "promo", 12);
+        if ([...pool.values()].some((c) => c.via.includes("promo") && sameNumber(c.number, h.number))) break;
+      }
+      for (const c of pool.values()) if (c.via.includes("promo") && sameNumber(c.number, h.number)) c.promoHit = true;
+      if ([...pool.values()].some((c) => c.promoHit)) break;
+    }
+    for (const h of hyps) {
       const n = escapeLucene(h.number);
       if (!n) continue;
+      if (promoQueries(h.number).length && [...pool.values()].some((c) => c.promoHit)) break;
       if (/^(TG|GG)\d{1,3}$/i.test(n)) {
         await run('number:"' + n.toUpperCase() + '"', "gallery", 12);
       } else if (h.total) {
@@ -3733,7 +4224,57 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       } catch {
       }
     }
-    return { cards: ranked, error: ranked.length ? null : error, tried };
+    try {
+      ranked = await applyCorrection(ranked, hints, { card, sig, signal });
+    } catch (err) {
+      if (err && err.name === "AbortError") throw err;
+    }
+    return { cards: ranked, error: ranked.length ? null : error, tried, fallback: usingBackupCatalog() };
+  }
+  async function applyCorrection(ranked, hints, { card, sig, signal, list = getCorrections() } = {}) {
+    if (!list || !list.length) return ranked;
+    let s = sig || null;
+    if (!s && card) {
+      try {
+        s = packSignature(describe(card, card.width, card.height));
+      } catch {
+      }
+    }
+    const m = findCorrection(list, hints, s);
+    if (!m) return ranked;
+    const e = m.entry;
+    let hit = ranked.find((c) => c.apiId === e.apiId);
+    if (!hit) {
+      try {
+        const got = await queryCards('id:"' + String(e.apiId).replace(/[^A-Za-z0-9.\-]/g, "") + '"', { signal, pageSize: 1 });
+        if (got[0]) hit = (await enrichCards([got[0]]))[0] || got[0];
+      } catch (err) {
+        if (err && err.name === "AbortError") throw err;
+      }
+    }
+    if (!hit) hit = { apiId: e.apiId, name: e.card.name, set: e.card.set, number: e.card.number, printedTotal: e.card.printedTotal, imageUrl: e.card.imageUrl, rarity: "", releaseDate: "" };
+    const topScore = ranked.length ? ranked[0].score : 0;
+    const boosted = {
+      ...hit,
+      corrected: true,
+      correctionHow: m.how,
+      correctionId: e.id,
+      correctionVariant: { finish: e.finish, print: e.print, language: e.language },
+      numHit: hit.numHit ?? false,
+      nameSim: hit.nameSim ?? 0,
+      score: Math.max(hit.score || 0, topScore) + 0.05
+    };
+    return [boosted, ...ranked.filter((c) => c.apiId !== e.apiId)].slice(0, 12);
+  }
+  var PROMO_SETS = { SM: "smp", SWSH: "swshp", XY: "xyp", BW: "bwp", DP: "dpp", HGSS: "hsp", SVP: "svp", NP: "np" };
+  function promoQueries(number) {
+    const m = String(number || "").toUpperCase().match(/^(SWSH|SVP|SM|XY|BW|DP|HGSS|NP)0*(\d{1,4})$/);
+    if (!m) return [];
+    const set = PROMO_SETS[m[1]];
+    const d = String(Number(m[2]));
+    if (m[1] === "SVP" || m[1] === "NP") return ["set.id:" + set + ' number:"' + d + '"', "set.id:" + set + ' number:"' + d.padStart(3, "0") + '"'];
+    const pads = m[1] === "SWSH" ? [3, 2, 1] : [2, 3, 1];
+    return [...new Set(pads.map((w) => "set.id:" + set + ' number:"' + m[1] + d.padStart(w, "0") + '"'))];
   }
   function secretRareExpansions(h) {
     if (!h || !h.total || !/^\d{1,2}$/.test(String(h.number))) return [];
@@ -3772,11 +4313,11 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       const sim = name ? sims[i] : 0;
       const numSim = numHit ? 1 : read.reduce((m, h) => Math.max(m, numberSimilarity(c.number, h.number)), 0);
       const runHit = (hints.runs || []).some((r) => sameNumber(c.number, r) || Number(r) === Number(c.printedTotal));
-      let numEv = exactRead && totalHit ? 1 : exactExp ? 0.8 : numHit ? 0.7 : totalHit ? 0.35 + 0.4 * numSim : 0.3 * numSim;
+      let numEv = exactRead && totalHit ? 1 : exactExp ? 0.8 : c.promoHit && exactRead ? 0.95 : numHit ? 0.7 : totalHit ? 0.35 + 0.4 * numSim : 0.3 * numSim;
       if (!hyps.length) numEv = runHit ? 0.3 : 0;
       const nameEv = !name ? 0.5 : nameReliable ? sim : 0.5 + 0.3 * (sim - 0.5);
       const score = 0.5 * numEv + 0.5 * nameEv;
-      return { ...c, numHit, totalHit, nameSim: sim, score };
+      return { ...c, numHit, totalHit: totalHit || !!(c.promoHit && exactRead), nameSim: sim, score };
     }).sort((a, b) => b.score - a.score || (b.releaseDate || "").localeCompare(a.releaseDate || "")).slice(0, 12);
   }
   function numberSimilarity(a, b) {
@@ -3812,7 +4353,17 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   async function fetchMarketPrices(ids, { signal } = {}) {
     const byId = {};
     let error = null;
-    const uniq = [...new Set(ids.filter(Boolean))];
+    const all = [...new Set(ids.filter(Boolean))];
+    const own = all.filter((id) => String(id).startsWith(FALLBACK_ID_PREFIX));
+    const uniq = all.filter((id) => !String(id).startsWith(FALLBACK_ID_PREFIX));
+    if (own.length) {
+      try {
+        const q = own.map((id) => `id:"${String(id).replace(/[^A-Za-z0-9.-]/g, "")}"`).join(" OR ");
+        for (const c of await localQuery(q, { pageSize: own.length })) byId[c.apiId] = c;
+      } catch {
+        error = "Couldn\u2019t reach the price service. Check your connection and try again.";
+      }
+    }
     for (let i = 0; i < uniq.length; i += 25) {
       const chunk = uniq.slice(i, i + 25);
       const q = chunk.map((id) => `id:"${String(id).replace(/[^A-Za-z0-9.-]/g, "")}"`).join(" OR ");
@@ -3944,6 +4495,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         shows: data.shows || [],
         entries: data.entries || [],
         inventory: data.inventory || [],
+        corrections: data.corrections || [],
         settings: data.settings || {}
       },
       null,
@@ -3957,6 +4509,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       shows: raw.shows || [],
       entries: raw.entries || [],
       inventory: raw.inventory || [],
+      corrections: Array.isArray(raw.corrections) ? raw.corrections : [],
       settings: raw.settings || {}
     };
   }
@@ -4626,6 +5179,86 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     return out;
   }
 
+  // js/namewords.js
+  var NAME_WORDS = "'s aaron's aarune ability abomasnow abra absol academy acceleration accelgor accompanying ace acerola acerola's acro acuity adaman adjustments admin adventure adventurer adventurer's adversity advice aegislash aerodactyl aether agatha aggron aid aipom air alakazam alcremie all allister alolan alomomola alph altar altaria amarys amaura amber ambipom ambition amoonguss ampharos amplifier amulet analysis ancient and ange annihilape anorith anthea antique appeal appletun applin apricorn aqua aqua's araquanid arbok arboliva arc arcade arcanine arceus archaludon archen archeops archer archie archie's arctibax arctovish arctozolt area arena arezu ariados ariana ark arm armaldo armarouge armor armored aroma aromatic aromatisse aron arrokuda art artazon articuno arts arven arven's ash ash's aspertia assault assignment at attack atticus au audino aurora aurorus avalugg avery awakening axe axew az az's azelf azumarill azurill babiri backpack backtrack backup badge bag bagon ball balloon baltoy band banette bangle barb barbaracle barboach bargain barraskewda barrier barry basculegion basculin base basic basin basket bastiodon bath baton battle baxcalibur bayleef bea beach beartic beast beastite beautifly beauty bebe's bede beedrill beginning beheeyem beldum bell bellelba bellibolt bellossom bellsprout belt belt's bench bent bergmite berry bertha's bewear bianca bianca's bibarel bicycle bidoof big bike bill bill's billowing billy binacle binding birch birch's bird bisharp blacephalon black blacksmith blaine blaine's blanche blastoise blaziken blend blender blindside blipbug blissey blitzle blizzard bloodmoon blower blowtorch blue blue's blunder board bodybuilding bog boldore bolt boltund bomb bombirdier bonnet bonnie bonsly boomerang boost booster boots boss's bot bother bouffalant boulder bounce boundary bounsweet box boxed boy brace braixen brambleghast bramblin brandon brassius brave bravery braviary brawly break breeder breeder's breloom briar bridge brigette brilliant briney's bringer brionne brock brock's broken bronzong bronzor brooklet bros bruno brush brute bruxish brycen bubble bubbly buck's bucket buddy budew buff buffer bug buizel bulbasaur bulu bundle buneary bunnelby buried burmy burned burnet burning bursting butterfree buzzwole cacnea cacturne caf\xE9 cage caitlin calamitous call calyrex camerupt camo camping canari canceling candela candice candy cap capacious cape capsakid capsule captivating capture capturing cara carbink card care caretaker carkol carmine carnivine carracosta carrier cart carvanha cas cascoon cassiopeia cassius castaway castform castle catcher catching caterpie cave cedric celadon celebi celesteela celio's cemetery center centiskorch cerulean ceruledge cessation cetitan cetoddle challenge champion's champions championship chance chandelure channeler chansey chaos chaotic charcadet charge charisma charity charizard charjabug charm charmander charmeleon charon's chatot chatter cheer cheerleader's cheese cheren cheren's cherish cherrim cherubi cheryl chesnaught chespin chestplate chewtle chi chien chikorita chili chill chimchar chimecho chinchou chingling chip choice choy cilan cinccino cinderace cinnabar ciphermaniac's circhester circle circulator city clamperl clauncher clavell claw clawitzer claws clay claydol cleansing clefable clefairy cleffa clemont clemont's clive cloak clobbopus clodsire cloud clover cloyster club coach coalossal coat coating cobalion codebreaking cofagrigus coin colbur collapsed collection collector cologne colorless colress colress's combee combusken comes comfey command communication community compassion compressor computer concordia conductive conkeldurr conservation conspiracy conspirator contest contribution control conviction cook cool copperajah copycat core cornerstone coronet corphish corsola corviknight corvisquire cosmoem cosmog cottonee counter counterattack court cover cozmo's crabominable crabrawler cradily cram cramorant cranidos crasher crawdaunt cream cress cresselia crisis crispin croagunk crobat crocalor croconaw cross crossceiver crown crushing crustle cryogonal crystal cubchoo cube cubone cufant cup cups curry curse cursed cursola custom cutiefly cycling cyclizar cyclone cyllene cyndaquil cynthia cynthia's cyrano cyrus cyrus's dachsbun daisy's damage dan dana dancer dangerous dark darkness darkrai darmanitan dartrix darumaka dashing dawn decidueye dedenne deduction deeds deerling defender defense defiance deino delcatty delibird delinquent delivery delphox deluxe dendra deoxys department desert detective determination devolution devotion devoured dew dewgong dewott dewpider dex dhelmise dialga diancie diantha dice diffuser digger diggersby digging diglett dimension dipplin disaster discovery distortion ditto dive dizzying doctor dodrio doduo dojo doll dolliv dome dondozo donphan door dottler doublade double dowsing dracovish dracozolt dragalge dragapult dragon dragonair dragonite dragonium drake's drakloak drampa drapion drasna dratini draw drawer drawing drayton dream drednaw dreepy drifblim drifloon drilbur drill drizzile drone drop drowzee druddigon drum dual dubwool ducklett dudunsparce duel dugtrio dumbbells dunsparce duo duosion duraludon durant dusclops dusk dusknoir duskull dust duster dustox dwebble dyna ear earth earthen east echoing eco ecogym edge eelektrik eelektross eevee egg eiscue ekans eldegoss electabuzz electivire electric electrike electrocharger electrode electromagnetic electropower elekid elemental elesa elesa's elgyem elixir elm elm's emboar emcee's emergency emma emmet emolga employee empoleon enamorus encouragement eneporter energize energy engineer's enhanced enriching entei eri erika erika's error escape escavalier esp espathra espeon espurr eternatus ethan's ether evelyn evil eviolite evolution evosoda ex excadrill excavation excavator exchange exchanger exeggcute exeggutor exile exp exp.all expedition experiment expert exploration explorer's exploud extension eye faba face factory faded fairy falinks falkner falls familiar fan fanged fantina farewell farfetch'd farigiraf farmer fast favor fb fearow feather feebas feelings felicity's felt fennekin fennel feraligatr ferroseed ferrothorn fervor festival fezandipiti ff fidough field fields fieldworker fiery fighting fightingdarknessfairy final finder fini finizen finneon fire firebreather first fisherman fishing flaaffy flab\xE9b\xE9 flame flamigo flannery flapple flare flareon flash fletchinder fletchling flint flint's flip flittle float floatzel floette floragato floral florges flow flower fluffy fluorite flute flutter flygon flying flyinium focus fog fomantis food foongus force forest form forme forretress fortune fossil foundation fraxure fresh friend friends frigate frigibax frillish froakie frogadier from frontier froslass frosmoth frost frozen frying fuchsia fuecoco fuji full furfrou furisode furret fury fusion future gabite gain galactic galactic's galar galarian galette gallade galvantula gamble gambler game gapejaw garbage garbodor garchomp garden gardenia gardenia's gardevoir garganacl gas gastly gastrodon gate gaze gear geeta gemstone generator genesect gengar geodude ghetsis gholdengo giacomo giant gible gift gigalith gimmighoul giovanni giovanni's girafarig giratina girl gl glaceon glacia's gladion gladion's glalie glameow glass glasses glastrier gligar glimmet glimmora glimwood gliscor gloom gloria gloves goggles gogoat golbat gold goldeen golduck golem golett golisopod golurk gong good goodra goomy goop gordie gorebyss gossifleur gothita gothitelle gothorita gouging gourgeist grabber grafaiai granbull grand granite grant grapploct grass grassfirepsychicdarkness grassfirewater graveler gravity great greavard greedent greedy green's greninja grey grimer grimmsnarl grimsley grimsley's grisham grit grookey grotle groudon ground grounds grovyle growing growlithe grubbin grumpig grunt grusha guard guardian guidance gulpin gumshoos gurdurr gust gutsy guy guzma guzzlord gwynn gx gyarados gym haban hakamo hala hall hammer hand handheld handiwork hands handy handyis happiny hapu hard hariyama harlequin hassel hat hatenna hatterene hattrem hau haul haunter hawlucha haxorus head headquarters headset heal healer healing health hearth hearthflame heat heatmor heatran heavy heliolisk helioptile helix helmet help heracross herb herbal herbs herdier here hermit hero's hex hidden hideout hiding high hiker hilda hill hint hippopotas hippowdon hisui hisuian hitmonchan hitmonlee hitmontop ho hole holon holon's honchkrow honedge honey hood hooligans hoopa hoothoot hop hop's hope hoppip horn horror horsea hospitality houndoom houndour houndstone hq hugh huntail hunter hunting hustle hydrapple hydreigon hype hyper hypno hypnotizer hypnotoxic ice igglybuff ignition ilima illumise imakuni imakuni's impact impidimp imposter impostor impulse in incense incineroar incubator indeedee indigo infernape ingo initiative inkay inteleon interviewer's invention investigation invitation iono iono's irida iris iris's iron iscan island item ivysaur jacinthe jacq james jammer jamming jangmo janine janine's jasmine jasmine's jaw jellicent jelly jessie jet jett jigglypuff jim jirachi jolteon joltik jr jubilife judge juggler jugulis jumbo jumpluff jungle juniper junk justified jynx kabu kabuto kabutops kadabra kahili kakuna kamado kangaskhan karate karen karen's karrablast kartana kartenvoy katy kecleon keeper keldeo kiawe kid kieran kilowattrel kindler kindness kingambit kingdra kingler kirlia kit klang klara klawf kleavor klefki klink klinklang koffing kofu koga koga's koko komala kommo koraidon korrina korrina's krabby kricketot kricketune krokorok krookodile kubfu kukui kyogre kyurem lab label labs labyrinth lacey lady lairon lait lake lampent lana lana's lanakila lance lance's landorus lanette's lantern lanturn lapras larry larry's larvesta larvitar laser lass lass's last latias latios lavender laventon leaf leafeon leafy league leavanny leaves lechonk lecture ledian ledyba leftovers legacy legend legendary lele lens leon letter level levincia lickilicky lickitung liepard life light lightning lightningpsychicmetal lileep lillie lillie's lilligant lillipup link linoone lisia lisia's liss lithograph litleo litten litwick lively liza liza's lokix lombre looker looker's lopunny lorelei lost lotad loto loudred love low lt lu lucario lucian lucian's lucky ludicolo lugia lum lumineon luminous lumiose lunala lunatone lurantis lure lusamine luvdisc luxio luxray luxurious luxury lv.x lycanroc lysandre lysandre's mabosstiff machamp machinations machine machoke machop magby magcargo magearna magikarp magma magma's magmar magmortar magnemite magnetic magneton magnezone magnifier magnolia maids mail maintenance maker makuhita malamar malasada mallow mamoswine man manaphy mandibuzz mane manectric maniac mankey manners mantine mantyke map maractus march mareanie mareep marill market marley's marnie marnie's marowak mars marshadow marshtomp martial mary mary's maschiff mask masked masquerain master matic maushold mawile max maxie maxie's maximum medal meddling medical medicham meditite mega meganium megaphone megaton mela melmetal meloetta melony meltan memo memories memory mentor meowscarada meowstic meowth mesagoza mesprit metagross metal metang metapod meteor method mew mewtwo miasma mienfoo mienshao mightyena milcery milk milo milotic miltank mime mimikyu mina minccino mine minefield minion minior minun miracle mirage miraidon miriam mirror mischief misdreavus mismagius miss missing mission mist misty misty's mixed mochi mode module molayne moltres mom's monferno moo moomoo moon moone moonlight moonlit morelull morgan morgrem morpeko morty morty's moth mothim mount mountain mountains move mover mow mr mt mudbray mudkip mudsdale muk multi munchlax munkidori munna murkrow muscle musharna mustard mysterious mystery n's nacli naclstack naganadel nanu narrow natu nav naveen necrozma nemona nemona's neo nessa nest net network neutralization new nickit nidoking nidoqueen nidoran nidorina nidorino night nightly nighttime nihilego nincada ninetales ninja ninjask nita nitro no noctowl noibat noivern normal normalium norman nosepass nothingness nugget null numel nurse nurturing nuzleaf nymble o'nare oak oak's observations obstagoon occa octillery oddish of ogerpon ogre's oh oinkologne okidogi old oleana olivia olympia omanyte omastar on onix opal oracle oran oranguru orb orbeetle order orders ordinary oricorio origin ortega orthworm oshawott outing overqwil pachirisu pad padding paint pal palafin paldea paldean palkia palmer's palossand palpitoad pan pancham pangoro panic panpour pansage pansear pao paradise parallel paras parasect parasol park party pass passho passimian patch path patrat patrol pawmi pawmo pawmot pawniard payapa pc peak pearl pecharunt peeking pelipper penny peonia peony performance perfume perilous perrin perrserker persian personality petilil petrel pewter phanpy phantump pheromosa philippe philosophy phione phoebe phoebe's phone pichu pickaxe pickup picnic picnicker pidgeot pidgeotto pidgey pidove piece piercing piers pignite pikachu pikipek pillar piloswine pincurchin pineco pinsir piplup plan plant plants plasma plate plateau plume plumeria plusle pluspower po pod poffin point pointer poipole poison pok\xE9 pok\xE9dex pok\xE9gear pok\xE9mon pok\xE9nav pok\xE9stop policy politoed poliwag poliwhirl poliwrath poltchageist polteageist poncho ponyta poochyena pop popplio poppy porygon postwick pot potion pouch pow powder power powerful powerglass pp practice precious premier premium premonition pressure pride primal primarina prime primeape primordial prinplup prism pro probopass prof professor professor's project protection protective proton psychic psychic's psyduck puff pump pumpkaboo punch punishment punk pupitar purrloin purugly puzzle pyroar pyroduct pyukumuku quad quagsire quaquaval quarry quaxly quaxwell questions quick quilava quilladin quiz qwilfish raboot rabsca radar radiant radio raft rage raging raichu raifort raihan raikou rain rainbow rainy ralts rampardos random ranger rapid rapidash rare raticate rattata rayquaza react reboot recall receiver recon record recover recycle recycler red red's redeemable regenerative regice regidrago regieleki regigigas regirock registeel relic relicanth rellor remoraid removal remover repeat repel reporter request rescue research researcher reserved reset reshiram resistance resistant resolve resort restore retrieval retriever retro return returner reuniclus revavroom revenge reversal reverse revitalizer revive rhydon rhyhorn rhyperior ribbon ribombee rice rider rigid rika riley rillaboom rime ring ringer ringing riolu risky rival road roaring roark robe robo rock rocket rocket's rockruff rocky rod roggenrola roller rolycoly rookidee room root rope rosa rosa's rose roseanne's roselia roserade roto rotom rough rowan rowlet roxanne roxie roxie's royal rubber ruffian rufflet rugged ruin ruins run runerigus rust rusted ryme sableye sabrina sabrina's sacred sada sada's saffron sage's saguaro sail salamence salandit salazzle salesman salvatore samson samurott sandaconda sandile sandshrew sandslash sandwich sandy sandygast sash saucer sawk sawsbuck scale scarf scatterbug scenario sceptile scheme schemer schoolboy schoolgirl scientist scizor scolipede scoop scope scorbunny scorched scorn scott scouting scovillain scrafty scraggy scramble scrapper scream scroll scyther sea seadra seaking seal sealeo search seas seasoned secret see seedot seeker seel seer seismitoad sentret serena serperior servine set setup seviper sewaddle shadow shadowy shake shaman shard share sharpedo shauna shauntal shaymin shedinja shelgon shellder shellos shelmet shelter shielbert shield shieldon shiftry shiinotic shining shinx shocks shoes shop shopping shovel show shrine shroodle shroomish shuckle shuppet sidney sidney's siebold sight sightseer sigilyph signal silcoon silent silicobra silvally silver simipour simisage simisear single sinistcha sinistea sinnoh sirfetch'd sisters sitrus sizzlipede skarmory skater skaters' skates skeledirge skiddo skies skill skiploom skitty skorupi skrelp skull skuntank skwovet sky skyarrow skyla slaking slakoth slash sleep sliggoo slither slowbro slowking slowpoke slugma slumbering slurpuff smeargle smoke smoliv smoochum sneak sneasel sneasler snivy snom snorlax snorunt snover snow snowpoint snowy snubbull sobble solgaleo solid solosis solrock sonia sophocles sordward sp space spark sparkle sparkling spearow special spectrier speed spell spewpa spheal sphere spicy spidops spikemuth spiky spinarak spinda spinner spiral spirit spiritomb splash spoink spongy spoon spray sprigatito spritzee sprout squad squawkabilly squirtle stadium staff stakataka stamp stand stantler star staraptor staravia stark starly starmie startling staryu stealthy steel steelix steenee steven steven's stick sticker stone stone's stonjourner store storm stormy stoutland strange strategy strength stretcher strike strong struggle student studio stufful stump stunfisk stunky style substitute sudowoodo suggestion suicune summit sun sunflora sunkern sunne sunny sunyshore super supereffective superior surfer surfing surge surge's surprise surskit survival suspicious swablu swadloon swalot swampert swanna swatter sweet swell swellow swinub swirlix swirls switch switcher switching swoobat swoop sword sycamore sylveon syndicate system tablet tackle tactics tadbulb tag tail taillow talon talonflame tandemaus tangela tangle tangrowth tapu target tarountula tarragon tasty tate tatsugiri tauros teal team teammates tears teaser technical techno teddiursa telepathic teleporter telescopic temple tenacity tentacool tentacruel tepig tera terapagos terrakion test the theory therapeutic thick thievul third thorns thorton thought throh thunder thundurus thwackey ticket tickling tidal tierno timburr time timepiece timer tin ting tinkatink tinkaton tinkatuff tirtouga tm to toedscool toedscruel togedemaru togekiss togepi togetic tomb tome tool torch torchic torkoal tormenting tornadus torracat torterra totodile toucannon toughness towel tower town toxapex toxel toxicroak toxtricity toy tracker trader trainer trainers' training tranquility tranquill transceiver transfer transformation transparent trap trapinch trash traveling treads treasure treaty tree treecko trekking tremendous trench trevenant trevor triad trick trickery tricky trigger trimmer triple trolley tropical tropius trubbish trumbeak trump trumpet trust ts tsareena tulip turbo turffield turn turo turo's turtonator turtwig tusk tv twin twins twist tyme tympole tynamo type typhlosion tyranitar tyrantrum tyrogue tyrunt ub ultimate ultra umbreon underdepths underground undersea unfair unfezant unidentified uniform union unit unown up upper urbain urn ursaluna ursaring urshifu uxie vacuum valiant valley vanillish vanillite vanilluxe vaporeon varoom veluza vengeful venipede venomoth venonat venture venusaur vermilion vespiquen vessel vest vibrava victini victory victreebel vigor vigoroth vikavolt vileplume village vip virbank viridian virizion visit vital vitality vivillon vmax volbeat volcanion volcano volcarona volkner volkner's volo voltaic voltorb volunteers vs vstar vullaby vulpix wager wailmer wailord wait waitress wake walking wall wallace walls wally wally's walrein warmth warp wartortle wash wasteland watchog watchtower water waterlightningfightingmetal waters wattrel wave waves way weakness weavile weeding weedle weepinbell weezing weight wela welcoming welder wellspring west whimsicott whirlipede whiscash whismur whistle white whitney wicke wide wigglytuff wiglett will willpower wimpod wind windstorm windup wing wings wingull winona wish wishful wishiwashi wit with wo wobbuffet wonder wondrous woobat wooloo wooper worker world wormadam wp wrath wugtrio wurmple wynaut wyndon wyrdeer xatu xerneas xerosic xerosic's xtransceiver xurkitree yamask yamper yanma yanmega yell yell's youngster yu yungoos yveltal zacian zamazenta zangoose zapdos zarude zebstrika zekrom zeraora zero zigzagoon zinnia zinnia's zisu zone zoroark zorua zubat zweilous zygarde";
+
+  // js/namecheck.js
+  var VOCAB = null;
+  var BY_LEN = null;
+  function load() {
+    if (VOCAB) return;
+    VOCAB = new Set(NAME_WORDS.split(" "));
+    BY_LEN = /* @__PURE__ */ new Map();
+    for (const w of VOCAB) {
+      const k = w.length;
+      if (!BY_LEN.has(k)) BY_LEN.set(k, []);
+      BY_LEN.get(k).push(w);
+    }
+  }
+  var SUFFIX = /* @__PURE__ */ new Set(["ex", "gx", "v", "vmax", "vstar", "vunion", "break", "prime", "star", "tag", "team", "lv", "x", "basic", "mega", "the", "of", "and", "s"]);
+  function normWord(w) {
+    return String(w || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z']/g, "").replace(/^'+|'+$/g, "");
+  }
+  function nearestWord(tok) {
+    load();
+    const t = normWord(tok);
+    if (!t) return { word: "", sim: 0 };
+    if (VOCAB.has(t)) return { word: t, sim: 1 };
+    let best = { word: "", sim: 0 };
+    for (let len = Math.max(2, t.length - 2); len <= t.length + 2; len++) {
+      for (const w of BY_LEN.get(len) || []) {
+        if (Math.abs(w.length - t.length) > 2) continue;
+        const d = levenshtein(t, w);
+        const sim = 1 - d / Math.max(t.length, w.length);
+        if (sim > best.sim) best = { word: w, sim };
+      }
+    }
+    return best;
+  }
+  function checkName(text, { conf = 0 } = {}) {
+    const raw = String(text || "").trim();
+    const toks = raw.split(/[\s\-]+/).filter((t) => normWord(t));
+    if (!toks.length) return { plausible: false, name: "", score: 0 };
+    let total = 0;
+    let good = 0;
+    let strong = 0;
+    const fixed = [];
+    for (const tok of toks) {
+      const n = normWord(tok);
+      if (n.length <= 2 && !/^(ex|gx|v)$/.test(n)) {
+        fixed.push(tok);
+        continue;
+      }
+      total += n.length;
+      const near = nearestWord(tok);
+      const need = n.length <= 4 ? 0.99 : n.length <= 6 ? 0.8 : 0.7;
+      if (near.sim >= need) {
+        good += n.length * near.sim;
+        if (n.length >= 4 && !SUFFIX.has(n)) strong++;
+        const w = near.sim === 1 ? tok : /^[A-Z]/.test(tok) || tok === tok.toUpperCase() ? near.word.replace(/^./, (c) => c.toUpperCase()) : near.word;
+        fixed.push(w);
+      } else fixed.push(tok);
+    }
+    const score = total ? good / total : 0;
+    let plausible = score >= 0.6 && (strong >= 1 || toks.every((t) => SUFFIX.has(normWord(t))));
+    if (!plausible && conf >= 75 && toks.length <= 3 && toks.every((t) => /^[A-Z][a-z'’.\-é]{3,}$/.test(t) || /^(ex|GX|V|VMAX|VSTAR)$/i.test(t))) plausible = true;
+    return { plausible, name: plausible ? fixed.join(" ") : "", score: +score.toFixed(2) };
+  }
+  function salvageName(text, { conf = 0 } = {}) {
+    const toks = String(text || "").split(/[\s]+/).filter((t) => normWord(t));
+    let best = null;
+    for (let i = 0; i < toks.length; i++) {
+      for (let len = 1; len <= 3 && i + len <= toks.length; len++) {
+        const part = toks.slice(i, i + len);
+        const key = part.filter((t) => normWord(t).length >= 5);
+        if (!key.length || !part.filter((t) => normWord(t).length >= 3).every((t) => nearestWord(t).sim >= 0.85)) continue;
+        const c = checkName(part.join(" "), { conf: 0 });
+        if (c.plausible && c.score >= 0.8 && (!best || c.score * part.join("").length > best.score * best.len)) best = { ...c, len: part.join("").length };
+      }
+    }
+    return best ? { plausible: true, name: best.name, score: best.score } : { plausible: false, name: "", score: 0 };
+  }
+
   // js/ocr.js
   var CDN = "https://cdn.jsdelivr.net/npm/";
   var OCR_URLS = {
@@ -4941,17 +5574,17 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     return c.toDataURL("image/jpeg", quality);
   }
   var NUM_WHITELIST = "0123456789/ABCDEFGHIJKLMNOPQRSTUVWXYZ ";
-  async function recognize(worker, canvas, { psm = "6", whitelist = "", words = false } = {}) {
+  async function recognize(worker, canvas, { psm = "6", whitelist = "", words: words2 = false } = {}) {
     await worker.setParameters({
       tessedit_pageseg_mode: String(psm),
       tessedit_char_whitelist: whitelist,
       user_defined_dpi: "300",
       preserve_interword_spaces: "1"
     });
-    const res = await worker.recognize(canvas, {}, words ? { text: true, blocks: true } : { text: true });
+    const res = await worker.recognize(canvas, {}, words2 ? { text: true, blocks: true } : { text: true });
     const data = res.data || {};
     const list = [];
-    if (words) {
+    if (words2) {
       for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) for (const w of l.words || []) list.push({ text: w.text, conf: w.confidence, x0: w.bbox && w.bbox.x0, y0: w.bbox && w.bbox.y0, x1: w.bbox && w.bbox.x1, y1: w.bbox && w.bbox.y1 });
     }
     return { text: String(data.text || ""), conf: Number(data.confidence) || 0, words: list };
@@ -4959,6 +5592,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   var REGIONS = {
     nameLine: [0.04, 0.025, 0.74, 0.12],
     nameTall: [0.03, 0.015, 0.78, 0.14],
+    nameWide: [0.02, 0, 0.82, 0.17],
     bottom: [0.02, 0.92, 0.98, 0.995],
     bottomLeft: [0.02, 0.92, 0.55, 0.995],
     bottomRight: [0.45, 0.92, 0.98, 0.995],
@@ -5048,25 +5682,57 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       }
       step("Reading the name\u2026");
       const cands = [];
-      for (const [rect, inv, ps] of [[REGIONS.nameLine, false, "7"], [REGIONS.nameLine, true, "7"], [REGIONS.nameTall, false, "6"], [REGIONS.nameTall, true, "6"]]) {
+      const seen = /* @__PURE__ */ new Set();
+      const tryName = async (label, rect, o, ps) => {
+        const r = await recognize(worker, prepRegion(card2, rect, { targetH: o.targetH || 150, invert: !!o.inv, mode: o.mode || "gray", maxScale: 6 }), { psm: ps });
+        const found = [];
+        for (const line of [r.text, ...String(r.text).split(/\r?\n/)]) {
+          const p = parseName(line);
+          if (!p.name || seen.has(label + p.name)) continue;
+          seen.add(label + p.name);
+          let chk = checkName(p.name, { conf: r.conf });
+          if (!chk.plausible) chk = salvageName(line);
+          if (chk.plausible) {
+            found.push(chk.name);
+            cands.push({ name: chk.name, words: chk.name.split(" "), conf: r.conf, raw: r.text, score: chk.score });
+          } else junk.push({ name: p.name, words: p.words, conf: r.conf, raw: r.text });
+        }
+        debug.passes.push({ label: "name-" + label, text: r.text.trim().slice(0, 60), conf: Math.round(r.conf), found });
+      };
+      const junk = [];
+      const FIRST = [["a", REGIONS.nameLine, {}, "7"], ["b", REGIONS.nameLine, { inv: true }, "7"], ["c", REGIONS.nameTall, {}, "6"], ["d", REGIONS.nameTall, { inv: true }, "6"]];
+      const MORE = [
+        ["e", REGIONS.nameLine, { targetH: 230, mode: "adaptive" }, "7"],
+        ["f", REGIONS.nameWide, { targetH: 260 }, "6"],
+        ["g", REGIONS.nameLine, { targetH: 230, mode: "dark" }, "7"],
+        ["h", REGIONS.nameWide, { targetH: 260, inv: true }, "6"],
+        ["i", REGIONS.nameLine, { targetH: 320 }, "7"]
+      ];
+      const good = () => cands.some((c) => c.conf >= 55 || c.score >= 0.95);
+      for (const [label, rect, o, ps] of FIRST) {
         if (stop()) break;
-        const r = await recognize(worker, prepRegion(card2, rect, { targetH: 150, invert: inv }), { psm: ps });
-        const p = parseName(r.text);
-        debug.passes.push({ label: "name" + (inv ? "-inv" : "") + "-p" + ps, text: r.text.trim().slice(0, 60), conf: Math.round(r.conf), found: p.name ? [p.name] : [] });
-        if (p.name) cands.push({ name: p.name, words: p.words, conf: r.conf, raw: r.text });
-        if (cands.some((c) => c.conf >= 70)) break;
+        await tryName(label, rect, o, ps);
+        if (good()) break;
+      }
+      if (!cands.length) {
+        for (const [label, rect, o, ps] of fast ? MORE.slice(0, 2) : MORE) {
+          if (stop()) break;
+          await tryName(label, rect, o, ps);
+          if (cands.length) break;
+        }
       }
       const key = (c) => c.name.toLowerCase().replace(/[^a-z]/g, "");
       let name2 = { name: "", words: [], conf: 0, raw: "" };
       let bestScore = -1;
       for (const c of cands) {
         const votes = cands.filter((o) => key(o) === key(c) || key(c).length > 4 && key(o).includes(key(c).slice(0, 5))).length;
-        const sc = c.conf + 25 * (votes - 1) + Math.min(10, key(c).length);
+        const sc = c.conf + 25 * (votes - 1) + Math.min(10, key(c).length) + 30 * (c.score || 0);
         if (sc > bestScore) {
           bestScore = sc;
           name2 = c;
         }
       }
+      if (!name2.name && junk.length) name2 = { name: "", words: [], conf: 0, raw: junk.sort((x, y) => y.conf - x.conf)[0].raw, junk: junk[0].name };
       return { nums: nums2, name: name2, runs: runs2 };
     };
     const hypotheses = [{ canvas, label: "as-is" }];
@@ -5078,6 +5744,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       } catch {
       }
       const crops = found.map((c, i) => ({ canvas: cropCard(canvas, c, { pad: 0.03 }), label: "edges#" + (i + 1), cand: c }));
+      if (found[0]) crops.splice(1, 0, { canvas: cropCard(canvas, found[0], { pad: 0.1 }), label: "edges#1-loose", cand: found[0] });
       if (aspect > 0.66 && aspect < 0.77) hypotheses.push(...crops);
       else hypotheses.unshift(...crops);
     }
@@ -5086,19 +5753,36 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     let name = { name: "", words: [], conf: 0, raw: "" };
     let runs = [];
     let card = canvas;
+    const quality = (g) => (g.nums.some((h) => h.kind === "fraction" && h.score >= 3 || h.kind === "promo") ? 2 : g.nums.length ? 1 : 0) + (g.name.name ? 2 : 0);
+    let bestQ = -1;
+    let bestNums = [];
+    let bestName = null;
+    let bestRuns = [];
     for (const hyp of hypotheses) {
       if (stop()) break;
       debug.tried = hyp.label;
       const got = await attempt(hyp.canvas);
-      const first = hyp === hypotheses[0];
-      if (first || got.nums.length || !nums.length && got.name.name && got.name.conf > name.conf + 5) {
+      const q = quality(got);
+      if (!bestNums.length && got.nums.length) {
+        bestNums = got.nums;
+        bestRuns = got.runs;
+      }
+      if (!bestName && got.name.name) bestName = got.name;
+      if (q > bestQ) {
+        bestQ = q;
         nums = got.nums;
         name = got.name;
         runs = got.runs;
         card = hyp.canvas;
+        debug.chosen = hyp.label;
       }
-      if (got.nums.length) break;
+      if (q >= 4 || bestNums.length && bestName) break;
     }
+    if (!nums.length && bestNums.length) {
+      nums = bestNums;
+      runs = bestRuns;
+    }
+    if (!name.name && bestName) name = bestName;
     canvas = card;
     if (!nums.length && !fast && !stop()) {
       step("Reading the whole card\u2026");
@@ -5108,8 +5792,11 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       nums = hy;
       runs = digitRuns(full.text, 2, 4);
       if (!name.name) {
-        const p = parseName(full.text.split("\n").slice(0, 6).join("\n"));
-        if (p.name) name = { name: p.name, words: p.words, conf: full.conf, raw: p.line };
+        const top = full.text.split("\n").slice(0, 8).join("\n");
+        const p = parseName(top);
+        let chk = p.name ? checkName(p.name, { conf: full.conf }) : { plausible: false };
+        if (!chk.plausible) chk = salvageName(top);
+        if (chk.plausible) name = { name: chk.name, words: chk.name.split(" "), conf: full.conf, raw: p.line || top };
       }
     }
     if (!nums.length && !name.name && !fast && !stop()) {
@@ -5394,6 +6081,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     }
     async function processImage(source, fallback) {
       const myId = ++st.scanId;
+      st.origHints = null;
       st.step = "working";
       st.progress = 0.02;
       st.status = "Loading scanner\u2026";
@@ -5452,18 +6140,28 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       const hints = hintsFromReading(r, overrides);
       let out;
       try {
-        out = await scanLookup(hints, { card: r.card });
+        out = await scanLookup(hints, { card: r.card, sig: st.sig || void 0 });
       } catch (err) {
         if (st.cancelled || myId !== st.scanId) return;
         out = { cards: [], error: "Lookup failed." };
       }
       if (st.cancelled || myId !== st.scanId) return;
+      if (!st.origHints) {
+        st.origHints = hints;
+        st.autoId = out.cards[0] ? out.cards[0].apiId : "-";
+        try {
+          st.sig = r.card ? packSignature(describe(r.card, r.card.width, r.card.height)) : null;
+        } catch {
+          st.sig = null;
+        }
+      }
+      st.lastHints = hints;
       st.allCards = out.cards;
       st.showAll = false;
       st.cards = out.cards.slice(0, 5);
       st.lookupError = out.error || "";
       const top = st.cards[0];
-      st.nonEnglish = looksNonEnglish({
+      st.nonEnglish = !(top && top.promoHit && top.numHit) && looksNonEnglish({
         nameText: r.name,
         nameConfidence: r.nameConf,
         wordCount: (r.nameWords || []).length,
@@ -5489,6 +6187,12 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       const opt = variantOptions(card, { edition: ed });
       st.finish = opt.defaultFinish;
       st.print = opt.defaultPrint;
+      if (card.corrected && card.correctionVariant) {
+        const cv = card.correctionVariant;
+        if (cv.finish && opt.finishes.includes(cv.finish)) st.finish = cv.finish;
+        if (cv.print && opt.prints.includes(cv.print)) st.print = cv.print;
+        if (cv.language) st.language = cv.language;
+      }
       st.touchedPrint = false;
       st.editionNote = "";
       st.step = "confirm";
@@ -5562,12 +6266,12 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     function viewResults() {
       const r = st.reading;
       const n = r.number;
-      const read = `<div class="scan-read">
+      const read = `${usingBackupCatalog() ? `<p class="hint bs-backup" role="status">${esc(BACKUP_NOTE)}</p>` : ""}<div class="scan-read">
         ${st.thumb ? `<img class="scan-preview sm" alt="Your photo" src="${esc(st.thumb)}">` : ""}
         <div>
           <p class="lbl" style="margin:0">We read</p>
-          <p style="margin:2px 0"><strong>${n ? esc(n.printed) : "no number"}</strong> \xB7 <strong>${r.name ? esc(r.name) : "no name"}</strong></p>
-          <p class="hint" style="margin:0">${n ? "Fix either one if it\u2019s off, then search again." : "Couldn\u2019t read the number. That is usually blur or glare: retake closer and steady, or type it in and search."}</p>
+          <p style="margin:2px 0"><strong>${n ? esc(n.printed) : "no number"}</strong> \xB7 <strong>${r.name ? esc(r.name) : n ? "name unreadable" : "no name"}</strong></p>
+          <p class="hint" style="margin:0">${n ? r.name ? "Fix either one if it\u2019s off, then search again." : "The name was not clear (glare or a sleeve), so the number is doing the work. Type the name if you want to narrow it down." : "Couldn\u2019t read the number. That is usually blur or glare: retake closer and steady, or type it in and search."}</p>
         </div>
       </div>
       <form class="scan-fix" data-form="fix">
@@ -5633,7 +6337,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       const prints = PRINTS.filter((p) => opt.prints.includes(p.id));
       const variant = composeVariant(st.finish, st.print);
       const ref = tcgReference(c, st.finish, st.print);
-      if (!st.listTouched) st.list = ref.marketCents && !isStalePrice(ref.updatedAt) ? centsToInput(conditionAdjustedCents(ref.marketCents, st.condition)) : "";
+      if (!st.listTouched) st.list = ref.marketCents && !isStalePrice(ref.updatedAt) ? centsToInput(suggestedListCents(ref.marketCents, st.condition)) : "";
       const img = safeImg(c.imageLarge || c.imageUrl);
       const chips = (items, current, attr, label) => `<div class="chip-row" role="group" aria-label="${label}">${items.map((i) => `<button type="button" class="chip${current === i.id ? " on" : ""}" data-${attr}="${i.id}" aria-pressed="${current === i.id}">${esc(i.label)}</button>`).join("")}</div>`;
       const printsHtml = prints.length ? `<p class="lbl">Print</p>
@@ -5667,7 +6371,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           ${costRow}
           <div class="scan-price" data-market="${ref.marketCents || 0}">${priceHtml(ref)}</div>
           <label class="field"><span class="lbl">Your listed price (each): you set this, it is not the market price</span><input name="list" type="text" inputmode="decimal" placeholder="0.00" value="${esc(st.list)}"></label>
-          <p class="hint scan-list-note">${!ref.marketCents ? "No TCGplayer price found: enter your own." : isStalePrice(ref.updatedAt) ? `The TCGplayer price is old, so it was not filled in. <button type="button" class="chip" data-act="use-market">Use ${esc(formatMoney(conditionAdjustedCents(ref.marketCents, st.condition)))} anyway</button>` : `Started at the TCGplayer market price (${esc(asOfLabel(ref.updatedAt))}). Change it to what you want to charge.`}</p>
+          <p class="hint scan-list-note">${!ref.marketCents ? "No TCGplayer price found: enter your own." : isStalePrice(ref.updatedAt) ? `The TCGplayer price is old, so it was not filled in. <button type="button" class="chip" data-act="use-market">Use ${esc(formatMoney(suggestedListCents(ref.marketCents, st.condition)))} anyway</button>` : `${esc(suggestedListNote(ref.marketCents, st.condition, roundListUp(), formatMoney))} (${esc(asOfLabel(ref.updatedAt))}). Change it to what you want to charge.`}</p>
           <button class="btn btn-primary btn-lg" type="submit">${mode === "save" ? "Add to stock" : "Use this card"}</button>
         </form>
         <div class="scan-actions"><button type="button" class="btn" data-act="back-results">Back to matches</button></div>
@@ -5749,7 +6453,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         case "use-market": {
           formState();
           const rf = tcgReference(st.picked, st.finish, st.print);
-          st.list = centsToInput(conditionAdjustedCents(rf.marketCents, st.condition));
+          st.list = centsToInput(suggestedListCents(rf.marketCents, st.condition));
           st.listTouched = true;
           return render2();
         }
@@ -5803,7 +6507,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         const box2 = $(".scan-price", root);
         if (box2) box2.innerHTML = priceHtml(ref);
         if (!st.listTouched) {
-          st.list = ref.marketCents && !isStalePrice(ref.updatedAt) ? centsToInput(conditionAdjustedCents(ref.marketCents, st.condition)) : "";
+          st.list = ref.marketCents && !isStalePrice(ref.updatedAt) ? centsToInput(suggestedListCents(ref.marketCents, st.condition)) : "";
           const inp = $('#scan-confirm [name="list"]', root);
           if (inp) inp.value = st.list;
         }
@@ -5855,8 +6559,17 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           tcgplayerPriceKey: ref.priceKey,
           tcgplayerUpdatedAt: String(ref.updatedAt || "").slice(0, 10),
           tcgplayerSource: ref.marketCents ? ref.sourceId : "",
-          listPriceCents: parseMoneyToCents(st.list)
+          listPriceCents: parseMoneyToCents(st.list),
+          card: c
         };
+        if (opts.onLearn && st.origHints && c.apiId && c.apiId !== st.autoId) {
+          const extra = st.lastHints && st.lastHints !== st.origHints ? [{ number: st.lastHints.number, total: st.lastHints.total, name: st.lastHints.name }] : [];
+          const entry = makeEntry({ hints: st.origHints, sig: st.sig || null, picked: c, finish: st.finish, print: st.print, language: st.language, extra });
+          try {
+            entry && opts.onLearn(entry);
+          } catch {
+          }
+        }
         if (mode === "save") {
           data.qty = Math.max(1, Number(st.qty) || 1);
           data.costCents = parseMoneyToCents(st.cost);
@@ -6019,6 +6732,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const reasons = [];
     const top = cards && cards[0];
     if (!top) return { level: "none", reasons: ["No catalog match"] };
+    if (top.corrected) {
+      return { level: top.correctionHow === "alias" ? "medium" : "high", reasons: ["Matched from your earlier correction"] };
+    }
     const second = cards[1];
     const margin = second ? top.score - second.score : 1;
     const agreeAll = vote.reads > 1 && vote.numberVotes >= Math.min(2, vote.reads);
@@ -6032,9 +6748,18 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       reasons.push("Several cards match");
     }
     if (!top.numHit) reasons.push("Number not matched");
-    else if (!top.totalHit) reasons.push("Set size not matched");
+    else if (!top.totalHit && !top.promoHit) reasons.push("Set size not matched");
     if (top.nameSim < 0.7) reasons.push("Name unclear");
     if (vote.reads > 1 && vote.numberVotes < 2) reasons.push("Reads disagreed");
+    if (top.promoHit && top.numHit) {
+      const rivals = cards.slice(1).filter((c) => c.promoHit && c.numHit).length;
+      if (!rivals) {
+        if (level === "low") level = "medium";
+        if (top.nameSim < 0.7) reasons.push("Matched by promo number");
+        const i = reasons.indexOf("Several cards match");
+        if (i >= 0) reasons.splice(i, 1);
+      }
+    }
     if (top.artSim != null) {
       const others = cards.slice(1, 8).map((c) => c.artSim).filter((v) => v != null);
       const bestOther = others.length ? Math.max(...others) : 0;
@@ -6060,6 +6785,37 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   }
   function needsCheck(it) {
     return it.status !== "ready" || !it.confirmed && it.level !== "high";
+  }
+  function verifyStats(session) {
+    const items = session.items || [];
+    const matched = items.filter((x) => x.status === "ready" && x.card);
+    const verified = matched.filter((x) => x.confirmed);
+    const unverified = matched.filter((x) => !x.confirmed);
+    return {
+      total: matched.length,
+      verified: verified.length,
+      unverified: unverified.length,
+      good: unverified.filter((x) => x.level === "high").length,
+      // marked "Good match", ready for Verify all
+      unmatched: items.filter((x) => x.status !== "reading" && !(x.status === "ready" && x.card)).length,
+      qtyAll: matched.reduce((n, x) => n + Math.max(1, Number(x.qty) || 1), 0)
+    };
+  }
+  function verifyAllGood(session) {
+    let n = 0;
+    for (const x of session.items || []) {
+      if (x.status === "ready" && x.card && !x.confirmed && x.level === "high") {
+        x.confirmed = true;
+        n++;
+      }
+    }
+    return n;
+  }
+  function nextUnverified(session, afterId = "") {
+    const list = sortForReview(session.items || []).filter((x) => x.status === "ready" && x.card && !x.confirmed);
+    if (!list.length) return null;
+    const i = list.findIndex((x) => x.id === afterId);
+    return i >= 0 ? list[(i + 1) % list.length] : list[0];
   }
   var SESSION_KEY = "vendorfriendly-scan-session";
   var CARD_DROP = /* @__PURE__ */ new Set(["imageLarge", "via"]);
@@ -6122,7 +6878,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   function itemListCents(it) {
     if (it.listCents != null && it.listCents !== "") return Math.max(0, Number(it.listCents) || 0);
     const p = itemPrice(it);
-    return p.marketCents && !p.stale ? p.adjustedCents : 0;
+    return p.marketCents && !p.stale ? suggestedListCents(p.marketCents, it.condition || "NM") : 0;
   }
   function itemCostCents(it, { costMode = "none", buyRatePct = 70 } = {}) {
     if (it.costCents != null && it.costCents !== "") return Math.max(0, Number(it.costCents) || 0);
@@ -6560,7 +7316,14 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         save();
         return;
       }
-      if (card) cardPictures.set(it.id, smallCopy(card));
+      if (card) {
+        const small = smallCopy(card);
+        cardPictures.set(it.id, small);
+        try {
+          if (small) it.sig = packSignature(describe(small, small.width, small.height));
+        } catch {
+        }
+      }
       await lookupItem(it);
       if (!stop() && it.card && supportsFirstEdition(it.card) && (it.edition || "none") === "none" && card) {
         try {
@@ -6595,14 +7358,14 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     async function lookupItem(it) {
       let out;
       try {
-        out = await scanLookup(it.hints, { card: cardPictures.get(it.id) });
+        out = await scanLookup(it.hints, { card: cardPictures.get(it.id), sig: it.sig });
       } catch {
         out = { cards: [], error: "Lookup failed." };
       }
       if (!itemById(it.id)) return;
       const cards = (out.cards || []).slice(0, 6);
       const top = cards[0];
-      const nonEnglish = looksNonEnglish({
+      const nonEnglish = !(top && top.promoHit && top.numHit) && looksNonEnglish({
         nameText: it.hints.name,
         nameConfidence: it.nameInfo ? it.nameInfo.conf : 100,
         wordCount: it.nameInfo ? it.nameInfo.words : 0,
@@ -6617,8 +7380,17 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       it.level = conf.level;
       it.reasons = conf.reasons;
       it.nonEnglish = nonEnglish;
-      if (top) Object.assign(it, applyCard(it, top, it.edition || "none"));
-      else {
+      if (!it.autoId) it.autoId = top ? top.apiId : "-";
+      if (top) {
+        Object.assign(it, applyCard(it, top, it.edition || "none"));
+        if (top.corrected && top.correctionVariant) {
+          const cv = top.correctionVariant;
+          const o = variantOptions(top, { edition: it.edition || "none" });
+          if (cv.finish && o.finishes.includes(cv.finish)) it.finish = cv.finish;
+          if (cv.print && o.prints.includes(cv.print)) it.print = cv.print;
+          if (cv.language) it.language = cv.language;
+        }
+      } else {
         it.status = "nomatch";
         it.card = null;
         it.error = it.lookupError || "No card in the catalog matched what we read.";
@@ -6709,7 +7481,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       if (it.status === "reading") return `<span class="bs-badge reading">Reading\u2026</span>`;
       if (it.status === "lost") return `<span class="bs-badge bad">Scan again</span>`;
       if (it.status !== "ready") return `<span class="bs-badge bad">No match</span>`;
-      if (it.confirmed) return `<span class="bs-badge good">Checked</span>`;
+      if (it.confirmed) return `<span class="bs-badge good">Verified \u2713</span>`;
       const lv = it.level || "low";
       return `<span class="bs-badge ${lv === "high" ? "good" : lv === "medium" ? "check" : "bad"}">${esc2(LEVEL_LABEL[lv])}</span>`;
     }
@@ -6734,13 +7506,16 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     function viewReview() {
       const items = sortForReview(session.items);
       const ready = session.items.filter((x) => x.status === "ready");
+      const vs = verifyStats(session);
       const check = session.items.filter((x) => needsCheck(x) && x.status !== "reading").length;
       const reading = session.items.filter((x) => x.status === "reading").length;
-      const qty = ready.reduce((n, x) => n + (Number(x.qty) || 1), 0);
       const mkt = ready.reduce((n, x) => n + itemPrice(x).adjustedCents * (Number(x.qty) || 1), 0);
       const listed = ready.reduce((n, x) => n + itemListCents(x) * (Number(x.qty) || 1), 0);
       const cost = ready.reduce((n, x) => n + itemCostCents(x, { costMode: session.costMode, buyRatePct }) * (Number(x.qty) || 1), 0);
       const left = session.items.length - ready.length - reading;
+      const allVerified = vs.total > 0 && vs.unverified === 0;
+      const canSave = !!vs.total && !reading;
+      const pct = vs.total ? Math.round(100 * vs.verified / vs.total) : 0;
       return `${header("Review cards")}
       <div class="scan-body bs-review">
         <div class="bs-sum" role="status">
@@ -6749,7 +7524,16 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           ${reading ? `<span>${reading} still reading\u2026</span>` : ""}
           ${mkt ? `<span>Market ${esc2(formatMoney(mkt))}</span>` : ""}
         </div>
-        ${session.items.length ? `<p class="hint" style="margin:6px 0 10px">Tap a card to check it, pick a different match, or change condition and qty. Cards marked <strong>Check</strong> or <strong>Not sure</strong> are at the top.</p>` : `<div class="scan-msg">No cards yet. Tap Scan more.</div>`}
+        ${usingBackupCatalog() ? `<p class="hint bs-backup" role="status">${esc2(BACKUP_NOTE)}</p>` : ""}
+        ${vs.total ? `<div class="bs-verify" data-verify>
+          <p class="bs-verify-count" id="bs-verified-count"><strong>${vs.verified} of ${vs.total} verified</strong></p>
+          <div class="bs-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${vs.total}" aria-valuenow="${vs.verified}" aria-label="Cards verified"><i style="width:${pct}%"></i></div>
+          <div class="row" style="margin-top:8px">
+            <button type="button" class="btn" data-act="verify-all"${vs.good ? "" : " disabled"}>Verify all ${vs.good || ""} good match${vs.good === 1 ? "" : "es"}</button>
+            <button type="button" class="btn btn-accent" data-act="next-unverified"${vs.unverified ? "" : " disabled"}>Next unverified</button>
+          </div>
+        </div>` : ""}
+        ${session.items.length ? `<p class="hint" style="margin:6px 0 10px">Check each card against your photo. Tap a card to open it and press <strong>Looks right</strong>, or pick the right match. <strong>Verify all</strong> only covers cards marked Good match.</p>` : `<div class="scan-msg">No cards yet. Tap Scan more.</div>`}
         <div class="bs-bulk">
           <label class="field"><span class="lbl">Set every card's condition</span>
             <select data-bulk="condition"><option value="">Choose\u2026</option>${CONDITIONS.map((x) => `<option value="${x.id}">${esc2(x.label)} (${x.id})</option>`).join("")}</select></label>
@@ -6763,7 +7547,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         <div class="bs-totals">${ready.length ? `<span>Listed ${esc2(formatMoney(listed))}</span>${cost ? `<span>Cost ${esc2(formatMoney(cost))}</span>` : ""}` : ""}</div>
       </div>
       <div class="bs-foot">
-        <button type="button" class="btn btn-primary btn-lg" data-act="add-all"${ready.length && !reading ? "" : " disabled"}>${reading ? "Reading " + reading + "\u2026" : ready.length ? `Add all ${qty} to stock` : "Nothing to add yet"}</button>
+        <button type="button" class="btn btn-primary btn-lg" data-act="add-all"${canSave && allVerified ? "" : " disabled"}>${reading ? "Reading " + reading + "\u2026" : vs.total ? `Save all ${vs.qtyAll} to inventory` : "Nothing to save yet"}</button>
+        ${canSave && !allVerified ? `<p class="hint bs-foot-note" style="margin:4px 0 0;text-align:center">Verify ${vs.unverified} more card${vs.unverified === 1 ? "" : "s"} to save.
+          <button type="button" class="chip" data-act="add-all" data-force="1">Save anyway (${vs.unverified} not verified)</button></p>` : ""}
         ${left > 0 && ready.length ? `<p class="hint" style="margin:4px 0 0;text-align:center">${left} without a match will stay here until you fix or remove them.</p>` : ""}
         <div class="bs-foot-row">
           <button type="button" class="btn" data-act="scan-more">Scan more</button>
@@ -6773,7 +7559,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     }
     function priceNote(it) {
       const p = itemPrice(it);
-      return p.marketCents ? `TCGplayer market (NM) ${esc2(formatMoney(p.marketCents))}${it.condition !== "NM" ? `, about ${esc2(formatMoney(p.adjustedCents))} for ${esc2(it.condition)}` : ""} \xB7 ${esc2(asOfLabel(p.ref.updatedAt))}${p.stale ? " (old, so the listed price is not filled in)" : ""}. Leave the listed price blank to use it.` : "No TCGplayer price for this card and finish: type your own listed price.";
+      if (!p.marketCents) return "No TCGplayer price for this card and finish: type your own listed price.";
+      const note = suggestedListNote(p.marketCents, it.condition || "NM", roundListUp(), formatMoney);
+      return `TCGplayer market (NM) ${esc2(formatMoney(p.marketCents))} \xB7 ${esc2(asOfLabel(p.ref.updatedAt))}${p.stale ? " (old, so the listed price is not filled in)" : `. ${esc2(note)}`}. Leave the listed price blank to use it, or type your own.`;
     }
     function updateEditNote() {
       const it = itemById(st.editId);
@@ -6799,7 +7587,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       const others = (it.cards || []).filter((x) => !c || x.apiId !== c.apiId);
       const opt = c ? variantOptions(c, { edition: it.edition || "none" }) : null;
       const chips = (items, current, attr, label) => `<div class="chip-row" role="group" aria-label="${label}">${items.map((i) => `<button type="button" class="chip${current === i.id ? " on" : ""}" data-${attr}="${i.id}" aria-pressed="${current === i.id}">${esc2(i.label)}</button>`).join("")}</div>`;
-      const read = it.read ? `We read <strong>${esc2(it.read.number || "no number")}</strong> \xB7 <strong>${esc2(it.read.name || "no name")}</strong>${it.read.reads > 1 ? ` (${it.read.numberVotes} of ${it.read.reads} reads agreed)` : ""}` : "";
+      const read = it.read ? `We read <strong>${esc2(it.read.number || "no number")}</strong> \xB7 <strong>${esc2(it.read.name || (it.read.number ? "name unreadable" : "no name"))}</strong>${it.read.reads > 1 ? ` (${it.read.numberVotes} of ${it.read.reads} reads agreed)` : ""}` : "";
       const candRow = (x, i, src) => {
         const im = safeImg2(x.imageUrl);
         const r = defaultReference(x);
@@ -6815,10 +7603,13 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           <figure>${t ? `<img alt="Your scan" src="${esc2(t)}">` : `<div class="thumb ph">No photo</div>`}<figcaption>Your scan</figcaption></figure>
           <figure>${img ? `<img alt="${esc2(c.name)}" src="${esc2(img)}">` : `<div class="thumb ph">${c ? "No image" : "No match"}</div>`}<figcaption>${c ? "Catalog" : "Pick below"}</figcaption></figure>
         </div>
-        ${c ? `<h3 class="bs-name">${esc2(c.name)}</h3><p class="hint" style="margin:2px 0">${esc2([cardLine(c), c.rarity].filter(Boolean).join(" \xB7 "))}</p>` : `<div class="scan-msg">${esc2(it.error || "No match yet. Search for the card below.")}</div>`}
+        ${(() => {
+        const v = verifyStats(session);
+        return v.total ? `<p class="hint bs-edit-progress" style="margin:0 0 6px">${v.verified} of ${v.total} verified</p>` : "";
+      })()}${c ? `<h3 class="bs-name">${esc2(c.name)}</h3><p class="hint" style="margin:2px 0">${esc2([cardLine(c), c.rarity].filter(Boolean).join(" \xB7 "))}</p>` : `<div class="scan-msg">${esc2(it.error || "No match yet. Search for the card below.")}</div>`}
         ${read ? `<p class="hint" style="margin:6px 0">${read}</p>` : ""}
         ${it.nonEnglish ? `<div class="help"><strong>Heads up:</strong> this may not be an English card. Matches come from the English catalog, so check name, set and number.</div>` : ""}
-        ${c ? `<div class="scan-actions" style="padding-left:0;padding-right:0"><button type="button" class="btn btn-primary btn-lg" data-act="confirm">${it.confirmed ? "Checked \u2713 Back to list" : "Looks right"}</button></div>` : ""}
+        ${c ? `<div class="scan-actions" style="padding-left:0;padding-right:0"><button type="button" class="btn btn-primary btn-lg" data-act="confirm">${it.confirmed ? "Verified \u2713 Next" : "Looks right \u2713 Verify"}</button></div>` : ""}
         ${c ? `
         <p class="lbl">Finish</p>${chips(FINISHES.filter((f) => opt.finishes.includes(f.id)), it.finish, "finish", "Finish")}
         ${opt.prints.length ? `<p class="lbl">Print</p>${chips(PRINTS.filter((x) => opt.prints.includes(x.id)), it.print, "print", "Print")}` : ""}
@@ -6877,6 +7668,27 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       render2();
       root.scrollTop = 0;
     }
+    function openEdit(id) {
+      st.editId = id;
+      st.search = { q: "", busy: false, cards: [], error: "" };
+      const x = itemById(st.editId);
+      if (x && !x.card && x.read) st.search.q = [x.read.name, x.read.number].filter(Boolean).join(" ");
+      st.view = "edit";
+      render2();
+      root.scrollTop = 0;
+    }
+    function learnFrom(it, why) {
+      if (!opts.onLearn || !it || !it.card || !it.hints) return;
+      const byHand = why === "pick" || it.learnedKey;
+      if (!byHand) return;
+      const entry = makeEntry({ hints: it.hints, sig: it.sig || null, picked: it.card, finish: it.finish, print: it.print, language: it.language });
+      if (!entry) return;
+      it.learnedKey = entry.key;
+      try {
+        opts.onLearn(entry);
+      } catch {
+      }
+    }
     function readItemForm() {
       const it = itemById(st.editId);
       const f = $2('[data-form="item"]', root);
@@ -6888,31 +7700,25 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       it.listCents = f.list.value.trim() === "" ? null : parseMoneyToCents(f.list.value);
       it.language = normalizeLanguage(f.language.value);
       save();
+      if (it.learnedKey) learnFrom(it, "variant");
     }
     root.addEventListener("click", async (e) => {
       const t = e.target.closest("button");
       if (!t) return;
       const it = itemById(st.editId);
-      if (t.dataset.edit) {
-        st.editId = t.dataset.edit;
-        st.search = { q: "", busy: false, cards: [], error: "" };
-        const x = itemById(st.editId);
-        if (x && !x.card && x.read) st.search.q = [x.read.name, x.read.number].filter(Boolean).join(" ");
-        st.view = "edit";
-        render2();
-        root.scrollTop = 0;
-        return;
-      }
+      if (t.dataset.edit) return openEdit(t.dataset.edit);
       if (t.dataset.finish && it) {
         readItemForm();
         it.finish = t.dataset.finish;
         save();
+        learnFrom(it, "variant");
         return renderKeepScroll();
       }
       if (t.dataset.print && it) {
         readItemForm();
         it.print = it.print === t.dataset.print ? "" : t.dataset.print;
         save();
+        learnFrom(it, "variant");
         return renderKeepScroll();
       }
       if (t.dataset.pickc && it) {
@@ -6925,6 +7731,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         it.confirmed = true;
         it.error = "";
         save();
+        if (it.autoId !== card.apiId) learnFrom(it, "pick");
         st.search.cards = [];
         render2();
         root.scrollTop = 0;
@@ -6978,13 +7785,28 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           readItemForm();
           st.view = "review";
           return render2();
-        case "confirm":
+        case "confirm": {
           if (!it) return;
           readItemForm();
           it.confirmed = true;
           save();
+          learnFrom(it, "confirm");
+          const nx = nextUnverified(session, it.id);
+          if (nx) return openEdit(nx.id);
           st.view = "review";
           return render2();
+        }
+        case "verify-all": {
+          const n = verifyAllGood(session);
+          save();
+          if (n) status(`${n} good match${n === 1 ? "" : "es"} verified.`, "ok");
+          return renderKeepScroll();
+        }
+        case "next-unverified": {
+          const nx = nextUnverified(session, "");
+          if (nx) return openEdit(nx.id);
+          return;
+        }
         case "remove":
           if (!it) return;
           session.items = session.items.filter((x) => x !== it);
@@ -7006,17 +7828,18 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         case "add-all": {
           const reading = session.items.some((x) => x.status === "reading");
           if (reading) return;
-          const unsure = session.items.filter((x) => x.status === "ready" && needsCheck(x)).length;
-          if (unsure && !confirm(`${unsure} card${unsure === 1 ? " is" : "s are"} marked to check. Add ${unsure === 1 ? "it" : "them"} anyway?`)) return;
+          const vs = verifyStats(session);
+          if (vs.unverified && !t.dataset.force) return;
+          if (vs.unverified && !confirm(`${vs.unverified} card${vs.unverified === 1 ? " is" : "s are"} not verified yet. Save ${vs.unverified === 1 ? "it" : "them"} to inventory anyway?`)) return;
           const { lines, ids } = sessionLines(session, { buyRatePct });
           if (!lines.length) return;
           t.disabled = true;
-          t.textContent = "Adding\u2026";
+          t.textContent = "Saving\u2026";
           try {
             await (opts.onAddAll && opts.onAddAll(lines));
           } catch (err) {
             t.disabled = false;
-            t.textContent = "Add all to stock";
+            t.textContent = "Save all to inventory";
             return alert("Could not add the cards: " + (err && err.message || "unknown error"));
           }
           session.items = session.items.filter((x) => !ids.includes(x.id));
@@ -7732,38 +8555,38 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   }
   async function wordsOf(worker, p, psm, whitelist = "") {
     const r = await recognize(worker, p.canvas, { psm, whitelist, words: true });
-    const words = r.words.filter((w) => w.x0 != null && String(w.text).trim()).map((w) => {
+    const words2 = r.words.filter((w) => w.x0 != null && String(w.text).trim()).map((w) => {
       const [x0, y0] = p.map(w.x0, w.y0);
       const [x1, y1] = p.map(w.x1, w.y1);
       return { text: w.text, conf: w.conf, x0, y0, x1, y1 };
     });
-    return { words, text: r.text, conf: r.conf };
+    return { words: words2, text: r.text, conf: r.conf };
   }
-  function certTokens(words) {
+  function certTokens(words2) {
     const toks = [];
     const used = /* @__PURE__ */ new Set();
     const digitsOf = (w) => {
       const raw = String(w.text).replace(/[^0-9A-Za-z|]/g, "");
       if (!raw) return "";
       const d = fixDigits2(raw);
-      const letters = raw.replace(/[0-9OoIl|SB]/g, "");
-      return letters.length || d.length < raw.length - 1 ? "" : d;
+      const letters2 = raw.replace(/[0-9OoIl|SB]/g, "");
+      return letters2.length || d.length < raw.length - 1 ? "" : d;
     };
-    words.forEach((w, i) => {
+    words2.forEach((w, i) => {
       const d = digitsOf(w);
       if (d.length >= 7 && d.length <= 10) {
         toks.push({ digits: d, x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, conf: w.conf, joined: false });
         used.add(i);
       }
     });
-    for (let i = 0; i < words.length; i++) {
+    for (let i = 0; i < words2.length; i++) {
       if (used.has(i)) continue;
-      const a = words[i];
+      const a = words2[i];
       const da = digitsOf(a);
       if (da.length < 3) continue;
-      for (let j = 0; j < words.length; j++) {
+      for (let j = 0; j < words2.length; j++) {
         if (j === i || used.has(j)) continue;
-        const b = words[j];
+        const b = words2[j];
         const db2 = digitsOf(b);
         const h = Math.max(a.y1 - a.y0, b.y1 - b.y0);
         if (db2.length < 3 || b.x0 < a.x1 - h * 0.2 || b.x0 - a.x1 > h * 1.6 || Math.abs((a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2) > h * 0.5) continue;
@@ -7836,7 +8659,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const y0 = y1 - 15.5 * cw;
     return [Math.max(0, x0), Math.max(0, y0), Math.min(W, x1), Math.min(H, y1)];
   }
-  function anchorRects(words, toks, W, H, frames = []) {
+  function anchorRects(words2, toks, W, H, frames = []) {
     const out = [];
     const add = (rect) => {
       const r = [Math.max(0, rect[0]), Math.max(0, rect[1]), Math.min(W, rect[2]), Math.min(H, rect[3])];
@@ -7845,7 +8668,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       if (!dup) out.push(r);
     };
     const cands = [];
-    for (const w of words) {
+    for (const w of words2) {
       const t = String(w.text).replace(/[^0-9A-Za-z]/g, "");
       const cw = (w.x1 - w.x0) / Math.max(1, t.length);
       if (/^(19[89]\d|20[0-3]\d)$/.test(t) && w.conf >= 55 && cw >= 4) {
@@ -9185,7 +10008,7 @@ ${xref}
     const doFetch = fetchImpl || ((...a) => fetch(...a));
     let session = null;
     let refreshing = null;
-    const load = () => {
+    const load2 = () => {
       try {
         return JSON.parse(storage.getItem(SESSION_KEY2) || "null");
       } catch {
@@ -9199,7 +10022,7 @@ ${xref}
       } catch {
       }
     };
-    session = load();
+    session = load2();
     async function request(path, { method = "GET", body, token, headers = {} } = {}) {
       let res;
       try {
@@ -9351,7 +10174,8 @@ ${xref}
   }
 
   // js/sync.js
-  var STORES = ["shows", "entries", "inventory"];
+  var STORES = ["shows", "entries", "inventory", "corrections"];
+  var BOOK_STORES = ["shows", "entries", "inventory"];
   var LOCAL_ONLY_SETTINGS = ["showModeId"];
   var EPOCH = "1970-01-01T00:00:00.000Z";
   var LOOKBACK_MS = 2 * 60 * 1e3;
@@ -9467,7 +10291,7 @@ ${xref}
     return ops;
   }
   function countRecords(data) {
-    return STORES.reduce((n, s) => n + (data && data[s] || []).length, 0);
+    return BOOK_STORES.reduce((n, s) => n + (data && data[s] || []).length, 0);
   }
   function createSync({ cloud: cloud2, local, now = () => Date.now(), setTimer = (f, t) => setTimeout(f, t), clearTimer = (h) => clearTimeout(h), onApplied = () => {
   }, onStatus = () => {
@@ -10283,10 +11107,10 @@ ${xref}
   }
   var PRIVACY_HTML = `<h3 style="margin-top:0">What is stored in your account</h3>
   <ul class="hint priv-list">
-    <li><strong>Stored:</strong> your shows, sales, buys, trades, expenses and show costs, your stock (with the costs and prices you typed), and your settings (tax rate, card fee, payment handles, opening cash).</li>
+    <li><strong>Stored:</strong> your shows, sales, buys, trades, expenses and show costs, your stock (with the costs and prices you typed), and your settings (tax rate, card fee, payment handles, opening cash). Also stored: the scan corrections you make (what the scanner saw, the card you chose, and a tiny artwork signature of a few hundred numbers, so a repeat scan finds the right card; never a photo). You can see or clear them in Settings.</li>
     <li><strong>Your email</strong> is used only to sign you in with a one-time code.</li>
     <li><strong>Ask tab (Professor):</strong> the questions you type there are sent to an AI service (Google Gemini) to write the answer. Only a daily message count is kept in your account, not the text of your chats. The chat stays on this device until you tap New chat or sign out. If you rename Professor, the new name is sent with your question so it knows what to call itself; its name and picture are kept only on this device, never uploaded.</li>
-    <li><strong>Not stored:</strong> your PSA API token (it stays on this device), card photos you scan (read on the device; a batch scan keeps small thumbnails on this device only until you add or discard the cards), and which show is running right now.</li>
+    <li><strong>Not stored:</strong> your PSA API token (it stays on this device), card photos you scan (read on the device and never uploaded; a batch scan keeps small thumbnails on this device only until you add or discard the cards), and which show is running right now.</li>
     <li>Only you, when signed in, can read or change your records (row-level security in the database). Shared show links contain only the fields you choose to share and are not tied to your account.</li>
     <li>Your data is also kept on each device so the app is fast and works offline.</li>
   </ul>`;
@@ -10675,9 +11499,9 @@ ${xref}
     }
     return out.trim();
   }
-  var displayName = (name) => cleanName(name) || DEFAULT_NAME;
+  var displayName2 = (name) => cleanName(name) || DEFAULT_NAME;
   function shortName(name, max = 12) {
-    const chars = Array.from(displayName(name));
+    const chars = Array.from(displayName2(name));
     return chars.length <= max ? chars.join("") : chars.slice(0, max - 1).join("").trimEnd() + "\u2026";
   }
   function isAvatarUrl(s) {
@@ -10902,7 +11726,7 @@ ${xref}
     }
     profile = store2 ? loadProfile(store2, uid2) : normalizeProfile(null);
   }
-  var botName = () => displayName(profile.name);
+  var botName = () => displayName2(profile.name);
   var askPlaceholder = (name) => {
     const n = shortName(name, 10);
     return "Ask " + n + (n.endsWith("\u2026") ? "" : "\u2026");
@@ -11504,6 +12328,9 @@ ${xref}
     state.entries = data.entries;
     state.inventory = data.inventory;
     state.settings = { ...defaultSettings(), ...data.settings };
+    setRoundListUp(state.settings.roundListUp);
+    state.corrections = data.corrections || [];
+    setCorrections(state.corrections);
   }
   function parseRoute() {
     const raw = (location.hash || "#/").replace(/^#/, "") || "/";
@@ -11899,9 +12726,11 @@ ${xref}
   }
   function cardLookupField(prefix, values = {}) {
     const img = safeImg3(values.imageUrl);
+    const group = prefix === "s_" && !values.id;
     return `<div class="card-lookup" data-prefix="${esc10(prefix)}">
     <button type="button" class="btn btn-accent scan-open" data-scan style="width:100%;margin-bottom:12px">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg>Scan card</button>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg>${group ? "Scan cards (group)" : "Scan card"}</button>
+    ${group ? `<p class="hint" style="margin:-4px 0 10px;text-align:center">Scan many cards, check each one, then save them all. <button type="button" class="chip" data-scan-one>One card at a time</button></p>` : ""}
     <label class="field search"><span class="lbl">Card name or number</span>
       <input type="search" name="${prefix}cardName" autocomplete="off" placeholder="Name or number" value="${esc10(values.cardName || "")}">
       <div class="lookup-results" hidden></div>
@@ -12010,10 +12839,16 @@ ${xref}
     openScanner({
       root: scannerHost(),
       mode: "fill",
+      onLearn: learnCorrection,
       onFill: (d) => {
         fillCardBox(box2, prefix, d);
+        if (d.card) box2._card = d.card;
         const list = box2.closest("form")?.querySelector(`[name="${prefix}list"]`);
-        if (list && !list.value.trim() && d.listPriceCents) list.value = centsToInput(d.listPriceCents);
+        if (list && d.listPriceCents && (list.dataset.edited !== "1" || !list.value.trim())) {
+          list.value = centsToInput(d.listPriceCents);
+          list.dataset.edited = "0";
+          showListNote(box2, prefix);
+        } else refillList(box2, prefix);
         toast(d.tcgplayerMarketCents ? "Card filled in with the TCGplayer market price. Check it, then save." : "Card filled in. Check it, then save.");
       },
       onManual: (p) => {
@@ -12023,13 +12858,71 @@ ${xref}
       }
     });
   }
+  function showListNote(box2, prefix) {
+    const form = box2.closest("form");
+    const listEl = form && form.querySelector(`[name="${prefix}list"]`);
+    if (!listEl) return;
+    const label = listEl.closest("label");
+    let note = label && label.querySelector(".list-note");
+    if (!note && label) {
+      note = document.createElement("small");
+      note.className = "hint list-note";
+      label.appendChild(note);
+    }
+    if (!note) return;
+    const cents = Number(form[prefix + "tcgCents"]?.value) || 0;
+    const at = form[prefix + "tcgAt"]?.value || "";
+    const cond = form[prefix + "condition"]?.value || "NM";
+    if (!cents || listEl.dataset.edited === "1" || isStalePrice(at)) {
+      note.textContent = "";
+      note.hidden = true;
+      return;
+    }
+    note.hidden = false;
+    note.textContent = suggestedListNote(cents, cond, roundListUp(), formatMoney) + ". You can change it.";
+  }
+  function refillList(box2, prefix) {
+    const form = box2.closest("form");
+    const listEl = form && form.querySelector(`[name="${prefix}list"]`);
+    if (!listEl) return;
+    if (listEl.dataset.edited !== "1") {
+      const cents = Number(form[prefix + "tcgCents"]?.value) || 0;
+      const at = form[prefix + "tcgAt"]?.value || "";
+      if (cents && !isStalePrice(at)) {
+        listEl.value = centsToInput(suggestedListCents(cents, form[prefix + "condition"]?.value || "NM"));
+        listEl.dataset.auto = "1";
+      }
+    }
+    showListNote(box2, prefix);
+  }
   function bindLookups(root = document) {
     $$(".card-lookup", root).forEach((box2) => {
-      $7("[data-scan]", box2)?.addEventListener("click", () => startScanFor(box2, box2.dataset.prefix || ""));
+      const groupScan = !!$7("[data-scan-one]", box2);
+      $7("[data-scan]", box2)?.addEventListener("click", () => groupScan ? openBatchScan("scan") : startScanFor(box2, box2.dataset.prefix || ""));
+      $7("[data-scan-one]", box2)?.addEventListener("click", () => startScanFor(box2, box2.dataset.prefix || ""));
       const input = $7('input[type="search"]', box2);
       const results = $7(".lookup-results", box2);
       const msg = $7(".lookup-msg", box2);
       const prefix = box2.dataset.prefix || "";
+      const formEl = box2.closest("form");
+      const listField = formEl && formEl.querySelector(`[name="${prefix}list"]`);
+      if (listField) {
+        if (listField.value.trim()) listField.dataset.edited = "1";
+        listField.addEventListener("input", () => {
+          listField.dataset.edited = listField.value.trim() ? "1" : "0";
+          showListNote(box2, prefix);
+        });
+      }
+      box2.addEventListener("change", (ev) => {
+        const n = ev.target && ev.target.name;
+        if (n === prefix + "variant" && box2._card) {
+          const sv = ev.target.value ? splitVariant(ev.target.value) : null;
+          const ref = sv && (sv.finish || sv.print) ? tcgReference(box2._card, sv.finish, sv.print) : defaultReference(box2._card);
+          setHidden(box2, prefix, { tcgCents: ref.marketCents || "", tcgKey: ref.priceKey || "", tcgAt: String(ref.updatedAt || "").slice(0, 10), tcgSrc: ref.marketCents ? ref.sourceId : "" });
+          showTcgPrice(box2, ref.marketCents, ref.updatedAt, ref.sourceId);
+          refillList(box2, prefix);
+        } else if (n === prefix + "condition" || n === prefix + "language" || n === prefix + "variant") refillList(box2, prefix);
+      });
       const apply = (card) => {
         $7(`[name="${prefix}cardName"]`, box2).value = card.name || "";
         $7(`[name="${prefix}set"]`, box2).value = card.set || "";
@@ -12041,8 +12934,8 @@ ${xref}
         const ref = sv && (sv.finish || sv.print) ? tcgReference(card, sv.finish, sv.print) : defaultReference(card);
         setHidden(box2, prefix, { apiId: card.apiId || "", tcgUrl: card.tcgUrl || "", tcgCents: ref.marketCents || "", tcgKey: ref.priceKey || "", tcgAt: String(ref.updatedAt || "").slice(0, 10), tcgSrc: ref.marketCents ? ref.sourceId : "" });
         showTcgPrice(box2, ref.marketCents, ref.updatedAt, ref.sourceId);
-        const listEl = box2.closest("form")?.querySelector(`[name="${prefix}list"]`);
-        if (listEl && !listEl.value.trim() && ref.marketCents && !isStalePrice(ref.updatedAt)) listEl.value = centsToInput(conditionAdjustedCents(ref.marketCents, ($7(`[name="${prefix}condition"]`, box2) || {}).value || "NM"));
+        box2._card = card;
+        refillList(box2, prefix);
         const wrap = $7(".tcg-link-wrap", box2);
         const a = $7(".tcg-link", box2);
         if (a) a.href = tcgplayerSearchUrl({ cardName: card.name, set: card.set, cardNumber: card.number });
@@ -12072,6 +12965,10 @@ ${xref}
             msg.textContent = "No catalog match. Enter set and rarity yourself.";
           }
           return;
+        }
+        if (msg && out.fallback) {
+          msg.hidden = false;
+          msg.textContent = out.note || "";
         }
         results.hidden = false;
         results.innerHTML = out.cards.map((c, i) => {
@@ -13024,16 +13921,29 @@ ${xref}
     $7("#scan-stock")?.addEventListener("click", () => openBatchScan("scan"));
     $7("#scan-resume")?.addEventListener("click", () => openBatchScan("review"));
   }
+  async function learnCorrection(entry) {
+    if (!entry) return;
+    const next = upsertEntry(state.corrections || [], entry);
+    const rec = next.find((e) => e.updatedAt === entry.updatedAt) || entry;
+    state.corrections = next;
+    setCorrections(next);
+    try {
+      await putCorrection(rec);
+    } catch {
+    }
+  }
   function openBatchScan(view) {
     openBatchScanner({
       root: scannerHost(),
       view,
       buyRatePct: state.settings.buyRatePct,
+      onLearn: learnCorrection,
       onAddAll: async (lines) => {
         await addInventoryLines(lines.map((d) => ({ ...d, listPriceCents: d.listPriceCents || 0 })));
         await refresh();
         const n = lines.reduce((a, d) => a + (Number(d.qty) || 1), 0);
-        toast(n === 1 ? "1 card added to stock." : n + " cards added to stock.");
+        toast(n === 1 ? "1 card saved to inventory." : n + " cards saved to inventory.");
+        if ((location.hash || "").startsWith("#/stock/new")) location.hash = "#/stock";
       },
       onSingle: openSingleScan,
       onClose: () => {
@@ -13046,6 +13956,7 @@ ${xref}
       openScanner({
         root: scannerHost(),
         mode: "save",
+        onLearn: learnCorrection,
         onSave: async (d) => {
           await addInventoryLines([{ ...d, listPriceCents: d.listPriceCents || 0 }]);
           await refresh();
@@ -13267,11 +14178,23 @@ ${xref}
     };
     go();
   }
+  function correctionsCardHtml() {
+    const list = state.corrections || [];
+    const rows = list.map((e) => `<li data-corr="${esc10(e.id)}"><span>${esc10(describeEntry(e))}${e.finish || e.print ? ` <span class="hint">\xB7 ${esc10(composeVariant(e.finish, e.print))}</span>` : ""}<br><span class="hint">Scanner saw \u201C${esc10([e.number ? e.number + (e.total ? "/" + e.total : "") : "", e.name].filter(Boolean).join(" \xB7 ") || "?")}\u201D</span></span> <button type="button" class="btn" data-corr-del="${esc10(e.id)}">Remove</button></li>`).join("");
+    return `<div class="card" id="corr-card">
+    <h2 style="margin-top:0">Learned scan corrections</h2>
+    <p class="hint">When you fix a scan (pick a different card, or search and choose one), VendorFriendly remembers what the scanner saw and the card you chose, so the next time it goes straight to the right match. It keeps the number and name it read, the card you picked and a tiny artwork signature (a few hundred numbers, not a photo). They are stored on this device${signedInEmail() ? " and in your account, so your other devices learn them too" : " (sign in to also keep them in your account)"}. Photos are never uploaded.</p>
+    <p id="corr-count"><strong>${list.length}</strong> learned correction${list.length === 1 ? "" : "s"}.</p>
+    ${list.length ? `<details id="corr-details"><summary>View</summary><ul class="priv-list" id="corr-list" style="list-style:none;padding:0">${rows}</ul></details>
+    <button type="button" class="btn btn-danger" id="corr-clear" style="margin-top:8px">Clear all learned corrections</button>` : ""}
+  </div>`;
+  }
   function viewSettings() {
     const s = state.settings;
     return `<h1>Settings</h1>
     <div id="account-slot"></div>
     ${settingsHtml()}
+    ${correctionsCardHtml()}
     <form id="settings-form" class="card">
       <label class="field"><span class="lbl">Your email for statements</span>
         <input name="userEmail" type="email" autocomplete="email" value="${esc10(s.userEmail || "")}" placeholder="you@example.com">
@@ -13301,6 +14224,14 @@ ${xref}
       <label class="field"><span class="lbl">PayPal.me link</span>
         <input name="paypalMe" type="text" autocomplete="off" placeholder="https://paypal.me/yourname" value="${esc10(s.paypalMe || "")}">
       </label>
+      <h2>Scanning &amp; prices</h2>
+      <div class="toggle">
+        <div>
+          <strong>Round listed price up to the next dollar</strong>
+          <p class="hint" style="margin:4px 0 0">When a TCGplayer market price is known, the listed price starts at that price rounded up (for example $64.90 becomes $65). You can always type your own price.</p>
+        </div>
+        <button type="button" class="switch" id="round-switch" role="switch" aria-checked="${s.roundListUp !== false ? "true" : "false"}"><i></i></button>
+      </div>
       <h2>Card reader fees</h2>
       <p class="hint">Card sales are taken on a reader such as Square or PayPal Zettle. When you mark a sale as Card, VendorFriendly logs an estimated processing fee as an expense. These figures are an editable placeholder \u2014 match them to your reader.</p>
       <div class="grid-2">
@@ -13341,6 +14272,24 @@ ${xref}
     });
     bindSettings();
     bindTokenSettings(toast, () => render());
+    $7("#corr-clear")?.addEventListener("click", async () => {
+      if (!confirm("Forget all learned scan corrections? Scans go back to the scanner's own choice.")) return;
+      await clearCorrections();
+      await refresh();
+      toast("Learned corrections cleared.");
+      render();
+    });
+    $7("#corr-list")?.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-corr-del]");
+      if (!b) return;
+      await deleteCorrection(b.dataset.corrDel);
+      await refresh();
+      render();
+      const d = $7("#corr-details");
+      if (d) d.open = true;
+    });
+    const rsw = $7("#round-switch");
+    rsw?.addEventListener("click", () => rsw.setAttribute("aria-checked", rsw.getAttribute("aria-checked") !== "true" ? "true" : "false"));
     const sw = $7("#tax-switch");
     sw?.addEventListener("click", () => {
       const on = sw.getAttribute("aria-checked") !== "true";
@@ -13352,6 +14301,7 @@ ${xref}
       await saveSettings({
         userEmail: f.userEmail.value.trim(),
         collectSalesTax: $7("#tax-switch").getAttribute("aria-checked") === "true",
+        roundListUp: $7("#round-switch").getAttribute("aria-checked") === "true",
         salesTaxRateBps: parseRateToBps(f.salesTaxRate.value) || TAX_RATE_MCALLEN_BPS,
         openingCashCents: parseMoneyToCents(f.openingCash.value),
         buyRatePct: clampDealPct(f.buyRate.value),
