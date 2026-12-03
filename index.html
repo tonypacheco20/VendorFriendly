@@ -777,8 +777,29 @@ body.ask-kbd .dock { display: none; }
   padding: 8px 12px 0;
   background: var(--paper);
 }
-.ask-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 0 0 auto; }
-.ask-title h1 { font-size: 1.35rem; margin: 0; line-height: 1.15; }
+.ask-head { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.ask-title { flex: 1 1 auto; min-width: 0; }
+.ask-title h1 { font-size: 1.35rem; margin: 0; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask-av { flex: 0 0 auto; width: var(--av, 30px); height: var(--av, 30px); border-radius: 50%; overflow: hidden; display: inline-block; vertical-align: middle; border: 1px solid var(--line); background: var(--surface-2); }
+.ask-av img, .ask-av .av-svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+.av-bg { fill: #b31b1b; }
+[data-theme="dark"] .av-bg { fill: #a3231d; }
+#ask-head-av { display: inline-flex; flex: 0 0 auto; }
+.ask-edit {
+  appearance: none; flex: 0 0 auto; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; padding: 0;
+}
+.ask-edit:hover { border-color: var(--red); color: var(--red); }
+.ask-edit:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.ask-new { flex: 0 0 auto; }
+.ask-sheet { width: min(100%, 520px); margin: 0 auto; }
+.ask-sheet [hidden] { display: none !important; }
+.ps-pic { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.ps-pic-btns { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 160px; min-width: 0; }
+.ps-pic-btns .btn { min-height: 40px; padding: 6px 12px; }
+.ps-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.ps-err { margin: 6px 0 0; font-size: 0.9rem; }
+.ask-sheet .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .ask-left { margin: 0; min-height: 1.1em; font-size: 0.78rem; color: var(--muted); }
 .ask-new { min-height: 36px; padding: 4px 12px; font-size: 0.85rem; }
 .ask-msgs {
@@ -786,12 +807,13 @@ body.ask-kbd .dock { display: none; }
   padding: 10px 2px 8px; display: flex; flex-direction: column; gap: 10px;
 }
 .ask-msg { display: flex; }
+.ask-msg.bot { align-items: flex-start; gap: 8px; }
 .ask-msg.user { justify-content: flex-end; }
 .ask-msg .bubble {
   max-width: 88%; padding: 9px 13px; border-radius: 18px; font-size: 0.95rem; line-height: 1.45;
   overflow-wrap: anywhere; word-break: break-word;
 }
-.ask-msg.bot .bubble { background: var(--ask-bot-bg); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+.ask-msg.bot .bubble { max-width: min(88%, calc(100% - 40px)); background: var(--ask-bot-bg); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
 .ask-msg.user .bubble { background: var(--ask-user-bg); color: var(--ask-user-fg); border-bottom-right-radius: 6px; white-space: pre-wrap; }
 .ask-msg .bubble > :first-child { margin-top: 0; }
 .ask-msg .bubble > :last-child { margin-bottom: 0; }
@@ -4303,10 +4325,10 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     y1 = Math.max(0, Math.min(I.h, y1));
     return I.i[y1 * s + x1] - I.i[y0 * s + x1] - I.i[y1 * s + x0] + I.i[y0 * s + x0];
   }
-  function peaks(profile, count, minDist) {
+  function peaks(profile2, count, minDist) {
     const idx = [];
-    for (let i = 2; i < profile.length - 2; i++) if (profile[i] >= profile[i - 1] && profile[i] >= profile[i + 1] && profile[i] > 0) idx.push(i);
-    idx.sort((a, b) => profile[b] - profile[a]);
+    for (let i = 2; i < profile2.length - 2; i++) if (profile2[i] >= profile2[i - 1] && profile2[i] >= profile2[i + 1] && profile2[i] > 0) idx.push(i);
+    idx.sort((a, b) => profile2[b] - profile2[a]);
     const out = [];
     for (const i of idx) {
       if (out.every((j) => Math.abs(i - j) >= minDist)) out.push(i);
@@ -8802,7 +8824,7 @@ ${xref}
   <ul class="hint priv-list">
     <li><strong>Stored:</strong> your shows, sales, buys, trades, expenses and show costs, your stock (with the costs and prices you typed), and your settings (tax rate, card fee, payment handles, opening cash).</li>
     <li><strong>Your email</strong> is used only to sign you in with a one-time code.</li>
-    <li><strong>Ask tab:</strong> the questions you type there are sent to an AI service (Google Gemini) to write the answer. Only a daily message count is kept in your account, not the text of your chats. The chat stays on this device until you tap New chat or sign out.</li>
+    <li><strong>Ask tab (Professor):</strong> the questions you type there are sent to an AI service (Google Gemini) to write the answer. Only a daily message count is kept in your account, not the text of your chats. The chat stays on this device until you tap New chat or sign out. If you rename Professor, the new name is sent with your question so it knows what to call itself; its name and picture are kept only on this device, never uploaded.</li>
     <li><strong>Not stored:</strong> your PSA API token (it stays on this device), card photos you scan (read on the device), and which show is running right now.</li>
     <li>Only you, when signed in, can read or change your records (row-level security in the database). Shared show links contain only the fields you choose to share and are not tied to your account.</li>
     <li>Your data is also kept on each device so the app is fast and works offline.</li>
@@ -9175,7 +9197,60 @@ ${xref}
     "Booth ideas for my next show",
     "Where can I check PSA cert numbers?"
   ];
-  function shapeRequest(messages) {
+  var DEFAULT_NAME = "Professor";
+  var MAX_NAME = 20;
+  var AVATAR_PX = 128;
+  var MAX_AVATAR_CHARS = 6e4;
+  var PROFILE_KEY = "vendorfriendly-professor";
+  var NAME_JUNK = /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202f\u2060-\u206f\ufeff]/g;
+  function cleanName(v, { cap = true } = {}) {
+    if (typeof v !== "string") return "";
+    const s = v.replace(NAME_JUNK, " ").replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+    if (!cap) return s;
+    let out = "";
+    for (const ch of s) {
+      if (out.length + ch.length > MAX_NAME) break;
+      out += ch;
+    }
+    return out.trim();
+  }
+  var displayName = (name) => cleanName(name) || DEFAULT_NAME;
+  function shortName(name, max = 12) {
+    const chars = Array.from(displayName(name));
+    return chars.length <= max ? chars.join("") : chars.slice(0, max - 1).join("").trimEnd() + "\u2026";
+  }
+  function isAvatarUrl(s) {
+    return typeof s === "string" && s.length <= MAX_AVATAR_CHARS && /^data:image\/(?:jpeg|webp|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(s);
+  }
+  function squareCrop(w, h) {
+    w = Math.max(0, Math.floor(Number(w) || 0));
+    h = Math.max(0, Math.floor(Number(h) || 0));
+    const size = Math.min(w, h);
+    return { sx: Math.floor((w - size) / 2), sy: Math.floor((h - size) / 2), size };
+  }
+  var profileKey = (uid2) => uid2 ? PROFILE_KEY + ":" + uid2 : PROFILE_KEY;
+  function normalizeProfile(raw) {
+    const name = cleanName(raw && raw.name);
+    return { name: name === DEFAULT_NAME ? "" : name, avatar: raw && isAvatarUrl(raw.avatar) ? raw.avatar : "" };
+  }
+  function loadProfile(storage, uid2) {
+    try {
+      return normalizeProfile(JSON.parse(storage.getItem(profileKey(uid2)) || "null"));
+    } catch {
+      return normalizeProfile(null);
+    }
+  }
+  function saveProfile(storage, uid2, profile2) {
+    const p = normalizeProfile(profile2);
+    try {
+      if (!p.name && !p.avatar) storage.removeItem(profileKey(uid2));
+      else storage.setItem(profileKey(uid2), JSON.stringify(p));
+      return p;
+    } catch {
+      return null;
+    }
+  }
+  function shapeRequest(messages, assistantName = "") {
     const out = [];
     for (const m of Array.isArray(messages) ? messages : []) {
       if (!m || m.role !== "user" && m.role !== "assistant" || typeof m.content !== "string") continue;
@@ -9184,7 +9259,8 @@ ${xref}
     }
     const recent = out.slice(-MAX_TURNS);
     while (recent.length && recent[0].role !== "user") recent.shift();
-    return { messages: recent };
+    const name = cleanName(assistantName);
+    return name && name !== DEFAULT_NAME ? { messages: recent, assistant_name: name } : { messages: recent };
   }
   var esc8 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var ENTITY_END = /&(amp|lt|gt|quot|#39);$/;
@@ -9286,7 +9362,7 @@ ${xref}
     return `${remaining} of ${limit} message${limit === 1 ? "" : "s"} left today`;
   }
   function describeFailure(res, now = Date.now()) {
-    if (res?.offline) return { text: "Ask needs an internet connection. Connect and try again.", retry: true, kind: "offline" };
+    if (res?.offline) return { text: "Professor needs an internet connection. Connect and try again.", retry: true, kind: "offline" };
     if (res?.network) return { text: "Couldn't reach the assistant. Check your connection and try again.", retry: true, kind: "network" };
     const e = res?.json?.error;
     if (e === "limit_reached") {
@@ -9311,6 +9387,8 @@ ${xref}
   // js/ask.js
   var STORE_KEY = "vendorfriendly-ask-chat";
   var MAX_KEPT = 40;
+  var profile = { name: "", avatar: "" };
+  var profileUid = null;
   var chat = { uid: "", messages: [], status: null, pending: false, error: null, draft: "", gen: 0, statusAt: 0 };
   var stopLayout = null;
   var $5 = (sel, root = document) => root.querySelector(sel);
@@ -9353,17 +9431,229 @@ ${xref}
       persist();
     }
   }
+  function loadProfileFor(uid2) {
+    if (profileUid === uid2) return;
+    profileUid = uid2;
+    let store2 = null;
+    try {
+      store2 = localStorage;
+    } catch {
+    }
+    profile = store2 ? loadProfile(store2, uid2) : normalizeProfile(null);
+  }
+  var botName = () => displayName(profile.name);
+  var askPlaceholder = (name) => {
+    const n = shortName(name, 10);
+    return "Ask " + n + (n.endsWith("\u2026") ? "" : "\u2026");
+  };
+  var DEFAULT_AVATAR = `<svg class="av-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" class="av-bg"/><path d="M19 30v9c0 5 26 5 26 0v-9" fill="#121014" stroke="#c9ccd1" stroke-width="1.5" stroke-linejoin="round"/><path d="M32 12 59 23 32 34 5 23Z" fill="#121014" stroke="#c9ccd1" stroke-width="1.5" stroke-linejoin="round"/><path d="M54 25v13" stroke="#ff8a1f" stroke-width="2.2" stroke-linecap="round"/><circle cx="54" cy="41" r="3" fill="#ff8a1f"/><g fill="none" stroke="#e6e8ec" stroke-width="2.2" stroke-linecap="round"><circle cx="24" cy="49" r="6"/><circle cx="40" cy="49" r="6"/><path d="M30 48.5c1.3-1 2.7-1 4 0"/></g></svg>`;
+  function avatarHtml(size = 30, avatar = profile.avatar) {
+    return `<span class="ask-av" style="--av:${size}px" aria-hidden="true">${isAvatarUrl(avatar) ? `<img src="${avatar}" alt="" width="${size}" height="${size}" draggable="false">` : DEFAULT_AVATAR}</span>`;
+  }
+  function applyProfile() {
+    const el = $5("#ask");
+    if (!el) return;
+    const name = botName();
+    const h = $5("#ask-name", el);
+    if (h) {
+      h.textContent = name;
+      h.title = name;
+    }
+    const av = $5("#ask-head-av", el);
+    if (av) av.innerHTML = avatarHtml(38);
+    el.setAttribute("aria-label", `${name} assistant`);
+    const edit = $5("#ask-edit", el);
+    if (edit) edit.setAttribute("aria-label", `Change ${name}'s name or picture`);
+    paint();
+  }
+  function saveProfile2(next) {
+    let store2 = null;
+    try {
+      store2 = localStorage;
+    } catch {
+    }
+    const saved = store2 ? saveProfile(store2, profileUid, next) : null;
+    profile = saved || normalizeProfile(next);
+    return !!saved;
+  }
+  var PENCIL_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+  async function fileToAvatar(file) {
+    if (!file || file.type && !/^image\//.test(file.type)) throw new Error("Choose a picture (JPEG, PNG or WebP).");
+    let src = null, w = 0, h = 0, close = () => {
+    };
+    try {
+      src = await createImageBitmap(file, { imageOrientation: "from-image" });
+      w = src.width;
+      h = src.height;
+      close = () => src.close && src.close();
+    } catch {
+      const url = URL.createObjectURL(file);
+      try {
+        src = await new Promise((ok, no) => {
+          const im = new Image();
+          im.onload = () => ok(im);
+          im.onerror = () => no(new Error("That file couldn't be read as a picture."));
+          im.src = url;
+        });
+        w = src.naturalWidth;
+        h = src.naturalHeight;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+    try {
+      if (!w || !h) throw new Error("That picture is empty.");
+      const { sx, sy, size } = squareCrop(w, h);
+      const c = document.createElement("canvas");
+      c.width = c.height = AVATAR_PX;
+      const g = c.getContext("2d");
+      g.fillStyle = "#ffffff";
+      g.fillRect(0, 0, c.width, c.height);
+      g.imageSmoothingQuality = "high";
+      g.drawImage(src, sx, sy, size, size, 0, 0, c.width, c.height);
+      const url = c.toDataURL("image/jpeg", 0.85);
+      if (!isAvatarUrl(url)) throw new Error("That picture couldn't be used. Try another one.");
+      return url;
+    } finally {
+      close();
+    }
+  }
+  function openProfileSheet(opener) {
+    if ($5("#ps-sheet")) return;
+    const draft = { name: profile.name, avatar: profile.avatar };
+    const back = document.createElement("div");
+    back.className = "sheet-backdrop";
+    back.id = "ps-back";
+    const sheet = document.createElement("div");
+    sheet.className = "sheet ask-sheet";
+    sheet.id = "ps-sheet";
+    sheet.setAttribute("role", "dialog");
+    sheet.setAttribute("aria-modal", "true");
+    sheet.setAttribute("aria-labelledby", "ps-h");
+    sheet.innerHTML = `<div class="sheet-handle"></div>
+    <h2 id="ps-h" style="margin-top:0">Customize your assistant</h2>
+    <div class="ps-pic">
+      <span id="ps-prev">${avatarHtml(84, draft.avatar)}</span>
+      <div class="ps-pic-btns">
+        <button type="button" class="btn" id="ps-choose">Choose photo</button>
+        <button type="button" class="btn" id="ps-camera">Take photo</button>
+        <button type="button" class="btn" id="ps-remove" ${draft.avatar ? "" : "hidden"}>Remove picture</button>
+      </div>
+      <input class="ps-file" id="ps-file" type="file" accept="image/*" tabindex="-1" aria-label="Choose a photo from your device">
+      <input class="ps-file" id="ps-cam" type="file" accept="image/*" capture="user" tabindex="-1" aria-label="Take a photo with the camera">
+    </div>
+    <label class="field"><span class="lbl">Name</span>
+      <input id="ps-name" type="text" maxlength="${MAX_NAME}" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${DEFAULT_NAME}" value="${esc8(draft.name)}"></label>
+    <p class="hint" style="margin:4px 0 8px">Up to ${MAX_NAME} characters. Leave it empty to go back to \u201C${DEFAULT_NAME}\u201D. The name and picture stay on this device.</p>
+    <p class="ask-err ps-err" id="ps-err" role="alert" hidden></p>
+    <div class="row" style="margin-top:10px">
+      <button type="button" class="btn btn-primary" id="ps-save">Save</button>
+      <button type="button" class="btn" id="ps-cancel">Cancel</button>
+      <button type="button" class="btn" id="ps-reset">Reset to default</button>
+    </div>`;
+    document.body.append(back, sheet);
+    const q = (s) => sheet.querySelector(s);
+    const input = q("#ps-name");
+    const refresh2 = () => {
+      q("#ps-prev").innerHTML = avatarHtml(84, draft.avatar);
+      q("#ps-remove").hidden = !draft.avatar;
+    };
+    const showErr = (m) => {
+      const e = q("#ps-err");
+      e.textContent = m || "";
+      e.hidden = !m;
+    };
+    const close = () => {
+      document.removeEventListener("keydown", onKey, true);
+      sheet.remove();
+      back.remove();
+      if (opener && opener.isConnected) opener.focus();
+    };
+    const focusables = () => [...sheet.querySelectorAll("button:not([hidden]):not(:disabled), input:not(.ps-file)")];
+    function onKey(e) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const f = focusables();
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      } else if (!sheet.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener("keydown", onKey, true);
+    back.addEventListener("click", close);
+    q("#ps-cancel").addEventListener("click", close);
+    q("#ps-choose").addEventListener("click", () => q("#ps-file").click());
+    q("#ps-camera").addEventListener("click", () => q("#ps-cam").click());
+    const picked = async (inp) => {
+      const f = inp.files && inp.files[0];
+      inp.value = "";
+      if (!f) return;
+      showErr("");
+      try {
+        draft.avatar = await fileToAvatar(f);
+        refresh2();
+      } catch (e) {
+        showErr(e && e.message ? e.message : "That picture couldn't be used.");
+      }
+    };
+    q("#ps-file").addEventListener("change", (e) => picked(e.target));
+    q("#ps-cam").addEventListener("change", (e) => picked(e.target));
+    q("#ps-remove").addEventListener("click", () => {
+      draft.avatar = "";
+      showErr("");
+      refresh2();
+      q("#ps-choose").focus();
+    });
+    q("#ps-reset").addEventListener("click", () => {
+      draft.name = "";
+      draft.avatar = "";
+      input.value = "";
+      showErr("");
+      refresh2();
+    });
+    const save = () => {
+      draft.name = cleanName(input.value);
+      const ok = saveProfile2({ name: draft.name, avatar: draft.avatar });
+      close();
+      applyProfile();
+      if (!ok) {
+        chat.error = { text: "Your changes are showing now, but this browser wouldn't store them, so they may reset when you close the app.", retry: false, kind: "storage" };
+        paint();
+      }
+    };
+    q("#ps-save").addEventListener("click", save);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        save();
+      }
+    });
+    input.focus();
+  }
   var SEND_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   function messagesHtml() {
     const out = [];
     if (!chat.messages.length) {
-      out.push(`<div class="ask-msg bot"><div class="bubble"><p>Hi! I'm <strong>Ask</strong>. I can help with vending strategy, general tax questions, creative ideas, and links for card vending, the Pok\xE9mon TCG and small business. What's on your mind?</p></div></div>
+      out.push(`<div class="ask-msg bot">${avatarHtml()}<div class="bubble"><p>Hi! I'm <strong>${esc8(botName())}</strong>. I can help with vending strategy, general tax questions, creative ideas, and links for card vending, the Pok\xE9mon TCG and small business. What's on your mind?</p></div></div>
       <div class="ask-chips" role="group" aria-label="Suggested questions">${SUGGESTIONS.map((q) => `<button type="button" class="ask-chip" data-chip="${esc8(q)}">${esc8(q)}</button>`).join("")}</div>`);
     }
     for (const m of chat.messages) {
-      out.push(m.role === "user" ? `<div class="ask-msg user"><div class="bubble">${esc8(m.content)}</div></div>` : `<div class="ask-msg bot"><div class="bubble">${renderMarkdown(m.content)}</div></div>`);
+      out.push(m.role === "user" ? `<div class="ask-msg user"><div class="bubble">${esc8(m.content)}</div></div>` : `<div class="ask-msg bot">${avatarHtml()}<div class="bubble">${renderMarkdown(m.content)}</div></div>`);
     }
-    if (chat.pending) out.push(`<div class="ask-msg bot" id="ask-typing" role="status" aria-label="Ask is typing"><div class="bubble"><span class="ask-dots"><i></i><i></i><i></i></span></div></div>`);
+    if (chat.pending) out.push(`<div class="ask-msg bot" id="ask-typing" role="status" aria-label="${esc8(botName())} is typing">${avatarHtml()}<div class="bubble"><span class="ask-dots"><i></i><i></i><i></i></span></div></div>`);
     if (chat.error) {
       out.push(`<div class="ask-err" role="alert"><p>${esc8(chat.error.text)}</p>${chat.error.retry ? `<button type="button" class="btn" id="ask-retry">Try again</button>` : ""}</div>`);
     }
@@ -9390,24 +9680,28 @@ ${xref}
   function viewHtml() {
     const st = askState();
     if (st === "off") {
-      return `<h1>Ask</h1><section class="card ask-gate"><h2 style="margin-top:0">Ask needs a VendorFriendly account</h2>
-      <p class="hint">Ask is a chat assistant for vending, taxes, and ideas. It works with your free account, and accounts aren't switched on in this copy of the app.</p></section>`;
+      return `<h1>${DEFAULT_NAME}</h1><section class="card ask-gate"><h2 style="margin-top:0">${DEFAULT_NAME} needs a VendorFriendly account</h2>
+      <p class="hint">${DEFAULT_NAME} is a chat assistant for vending, taxes, and ideas. It works with your free account, and accounts aren't switched on in this copy of the app.</p></section>`;
     }
     if (st === "signedout") {
-      return `<h1>Ask</h1><section class="card ask-gate"><h2 style="margin-top:0">Sign in to use Ask</h2>
-      <p class="hint">Ask is a chat assistant for vending strategy, general tax questions, and creative ideas. It's free with your account, and you get a daily message allowance.</p>
+      return `<h1>${DEFAULT_NAME}</h1><section class="card ask-gate"><h2 style="margin-top:0">Sign in to use ${DEFAULT_NAME}</h2>
+      <p class="hint">${DEFAULT_NAME} is a chat assistant for vending strategy, general tax questions, and creative ideas. It's free with your account, and you get a daily message allowance.</p>
       <button type="button" class="btn btn-primary btn-lg" id="ask-signin">Sign in</button></section>`;
     }
     adoptUser();
+    loadProfileFor(userId());
     const off = outOfMessages();
-    return `<section class="ask" id="ask" aria-label="Ask assistant">
+    const name = botName();
+    return `<section class="ask" id="ask" aria-label="${esc8(name)} assistant">
     <header class="ask-head">
-      <div class="ask-title"><h1>Ask</h1><p class="ask-left" id="ask-left" role="status">${esc8(leftText())}</p></div>
+      <span id="ask-head-av">${avatarHtml(38)}</span>
+      <div class="ask-title"><h1 id="ask-name" title="${esc8(name)}">${esc8(name)}</h1><p class="ask-left" id="ask-left" role="status">${esc8(leftText())}</p></div>
+      <button type="button" class="ask-edit" id="ask-edit" aria-label="Change ${esc8(name)}'s name or picture" title="Change name or picture">${PENCIL_ICON}</button>
       <button type="button" class="btn ask-new" id="ask-new" ${chat.messages.length ? "" : "hidden"}>New chat</button>
     </header>
     <div class="ask-msgs" id="ask-msgs" role="log" aria-live="polite" aria-label="Conversation">${messagesHtml()}</div>
     <form class="ask-composer" id="ask-form" autocomplete="off">
-      <textarea id="ask-input" rows="1" maxlength="${MAX_CHARS}" enterkeyhint="send" aria-label="Your question" placeholder="${off ? "No messages left today" : "Type your question\u2026"}" ${off ? "disabled" : ""}>${esc8(chat.draft)}</textarea>
+      <textarea id="ask-input" rows="1" maxlength="${MAX_CHARS}" enterkeyhint="send" aria-label="Your question" placeholder="${esc8(off ? "No messages left today" : askPlaceholder(name))}" ${off ? "disabled" : ""}>${esc8(chat.draft)}</textarea>
       <button type="submit" class="ask-send" id="ask-send" aria-label="Send" ${off ? "disabled" : ""}>${SEND_ICON}</button>
     </form>
     <p class="ask-note" id="ask-note">${esc8(DISCLAIMER)}</p>
@@ -9441,7 +9735,7 @@ ${xref}
     const input = $5("#ask-input");
     if (input) {
       input.disabled = off;
-      input.placeholder = off ? "No messages left today" : "Type your question\u2026";
+      input.placeholder = off ? "No messages left today" : askPlaceholder(botName());
     }
     const send2 = $5("#ask-send");
     if (send2) send2.disabled = off || chat.pending;
@@ -9497,7 +9791,7 @@ ${xref}
     const gen = chat.gen;
     persist();
     paint();
-    const res = await callFn(shapeRequest(chat.messages));
+    const res = await callFn(shapeRequest(chat.messages, profile.name));
     if (gen !== chat.gen) return;
     chat.pending = false;
     if (res.ok && typeof res.json?.reply === "string" && res.json.reply.trim()) {
@@ -9549,6 +9843,8 @@ ${xref}
     };
   }
   function leave() {
+    $5("#ps-sheet")?.remove();
+    $5("#ps-back")?.remove();
     if (stopLayout) stopLayout();
   }
   function bind() {
@@ -9575,6 +9871,7 @@ ${xref}
       e.preventDefault();
       send(input.value);
     });
+    $5("#ask-edit", el).addEventListener("click", (e) => openProfileSheet(e.currentTarget));
     $5("#ask-new", el).addEventListener("click", () => {
       reset({ keepUser: true });
       const box2 = $5("#ask-msgs", el);
