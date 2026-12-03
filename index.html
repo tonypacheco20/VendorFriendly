@@ -2472,19 +2472,19 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       if (typeof indexedDB === "undefined") return makeLsDriver(scope);
       try {
         const db2 = await openIdb(dbNameFor(scope));
-        const cache = { data: await migrateFromLs(db2, scope) };
+        const cache2 = { data: await migrateFromLs(db2, scope) };
         const mirror = makeLsDriver(scope);
         return {
           async load() {
             const fresh = await idbGet(db2, "data");
-            cache.data = normalize(fresh || cache.data || emptyData());
-            return cache.data;
+            cache2.data = normalize(fresh || cache2.data || emptyData());
+            return cache2.data;
           },
           async saveAll(data) {
-            cache.data = normalize(data);
-            await idbSet(db2, "data", cache.data);
+            cache2.data = normalize(data);
+            await idbSet(db2, "data", cache2.data);
             try {
-              await mirror.saveAll(cache.data);
+              await mirror.saveAll(cache2.data);
             } catch {
             }
           },
@@ -2919,6 +2919,8 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       }
     }
     if (isDigitish(tok)) return { prefix: "", digits: fixDigits(tok) };
+    const gm = tok.match(/^[A-Za-z]{1,3}?(TG|GG)([0-9OoIlSsBZzDQ|]{1,3})$/i);
+    if (gm && /[0-9]/.test(fixDigits(gm[2])) && /^\d+$/.test(fixDigits(gm[2]))) return { prefix: gm[1].toUpperCase(), digits: fixDigits(gm[2]) };
     const m = tok.match(/^([A-Za-z]{1,4}?)([0-9OoIl|]{1,4})$/);
     if (m && /^[A-Z]+$/.test(m[1].toUpperCase()) && !isDigitish(m[1])) return { prefix: m[1].toUpperCase(), digits: fixDigits(m[2]) };
     return null;
@@ -2989,11 +2991,12 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         }
       }
     }
-    const gal = /(?<![A-Za-z])[A-Z1I]G\s?([0-9OI]{1,2})\s*\/\s*[A-Z1I]?G?\s?([0-9OI]{2})(?![0-9])/g;
+    const gal = /[A-Z1I]G\s?([0-9OoIlSsBZzDQ]{2})\s*\/\s*[A-Z1I]?[A-Z1I]?G?\s?([0-9OoIlSsBZzDQ]{2,3})/g;
     while (m = gal.exec(src)) {
       if (out.some((h) => h.kind === "fraction" && (h.prefix === "TG" || h.prefix === "GG"))) break;
       const dn = fixDigits(m[1]).padStart(2, "0");
-      const dt2 = fixDigits(m[2]);
+      const dt2 = fixDigits(m[2]).slice(0, 2);
+      if (!/^\d{2}$/.test(dn)) continue;
       for (const p of ["TG", "GG"]) {
         push({ number: p + dn, total: String(Number(dt2)), prefix: p, printed: p + dn + "/" + p + dt2 + "?", kind: "fraction", score: 2.7 });
       }
@@ -3417,6 +3420,127 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     return out;
   }
 
+  // js/artmatch.js
+  var GW = 12;
+  var GH = 16;
+  var cache = /* @__PURE__ */ new Map();
+  function mk(w, h) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+  function describe(src, sw, sh) {
+    const x0 = sw * 0.07, y0 = sh * 0.05, w0 = sw * 0.86, h0 = sh * 0.9;
+    const mid = mk(48, 64);
+    const g = mid.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingQuality = "high";
+    g.drawImage(src, x0, y0, w0, h0, 0, 0, 48, 64);
+    const d = g.getImageData(0, 0, 48, 64).data;
+    let mr = 0, mg = 0, mb = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      mr += d[i];
+      mg += d[i + 1];
+      mb += d[i + 2];
+    }
+    const n = d.length / 4;
+    mr /= n;
+    mg /= n;
+    mb /= n;
+    const m = (mr + mg + mb) / 3 || 1;
+    const kr = m / (mr || 1), kg = m / (mg || 1), kb = m / (mb || 1);
+    const hist = new Float32Array(64);
+    const cells = new Float32Array(GW * GH);
+    const counts2 = new Float32Array(GW * GH);
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 48; x++) {
+        const i = (y * 48 + x) * 4;
+        const r = Math.min(255, d[i] * kr), gg = Math.min(255, d[i + 1] * kg), b = Math.min(255, d[i + 2] * kb);
+        hist[(r >> 6) * 16 + (gg >> 6) * 4 + (b >> 6)] += 1;
+        const c = Math.floor(y / 4) * GW + Math.floor(x / 4);
+        cells[c] += 0.299 * r + 0.587 * gg + 0.114 * b;
+        counts2[c] += 1;
+      }
+    }
+    for (let i = 0; i < hist.length; i++) hist[i] /= n;
+    let mean = 0;
+    for (let i = 0; i < cells.length; i++) {
+      cells[i] /= counts2[i];
+      mean += cells[i];
+    }
+    mean /= cells.length;
+    let v = 0;
+    for (let i = 0; i < cells.length; i++) v += (cells[i] - mean) ** 2;
+    const sd = Math.sqrt(v / cells.length) || 1;
+    for (let i = 0; i < cells.length; i++) cells[i] = (cells[i] - mean) / sd;
+    return { gray: cells, hist };
+  }
+  function similarity(a, b) {
+    if (!a || !b) return null;
+    let s = 0;
+    for (let i = 0; i < a.gray.length; i++) s += a.gray[i] * b.gray[i];
+    const corr = s / a.gray.length;
+    let inter = 0;
+    for (let i = 0; i < a.hist.length; i++) inter += Math.min(a.hist[i], b.hist[i]);
+    return 0.6 * Math.max(0, corr) + 0.4 * inter;
+  }
+  function loadImage(url, timeoutMs) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      const t = setTimeout(() => resolve(null), timeoutMs);
+      img.onload = () => {
+        clearTimeout(t);
+        resolve(img);
+      };
+      img.onerror = () => {
+        clearTimeout(t);
+        resolve(null);
+      };
+      img.src = url;
+    });
+  }
+  async function catalogDescriptor(url, timeoutMs) {
+    if (!url) return null;
+    if (cache.has(url)) return cache.get(url);
+    const p = loadImage(url, timeoutMs).then((img) => {
+      if (!img || !img.naturalWidth) return null;
+      try {
+        return describe(img, img.naturalWidth, img.naturalHeight);
+      } catch {
+        return null;
+      }
+    });
+    cache.set(url, p);
+    const out = await p;
+    if (!out) cache.delete(url);
+    return out;
+  }
+  var ART = { weight: 0.3, top: 8, timeoutMs: 4e3 };
+  async function artRerank(cards, cardCanvas, opts = {}) {
+    const o = { ...ART, ...opts };
+    if (!cards || cards.length < 1 || !cardCanvas || typeof document === "undefined") return cards;
+    let mine;
+    try {
+      mine = describe(cardCanvas, cardCanvas.width, cardCanvas.height);
+    } catch {
+      return cards;
+    }
+    const head = cards.slice(0, o.top);
+    const sims = await Promise.all(head.map((c) => catalogDescriptor(c.imageUrl, o.timeoutMs).then((d) => similarity(mine, d)).catch(() => null)));
+    const known = sims.filter((s) => s != null);
+    if (!known.length) return cards;
+    const avg = known.reduce((a, b) => a + b, 0) / known.length;
+    const scored = head.map((c, i) => {
+      const art = sims[i];
+      const baseScore = c.score;
+      const score = art == null ? baseScore : baseScore + o.weight * (art - avg);
+      return { ...c, baseScore, artSim: art, score };
+    });
+    scored.sort((a, b) => b.score - a.score || (b.releaseDate || "").localeCompare(a.releaseDate || ""));
+    return [...scored, ...cards.slice(o.top)];
+  }
+
   // js/cards.js
   var API = "https://api.pokemontcg.io/v2/cards";
   var PAGE_SIZE = 8;
@@ -3523,8 +3647,8 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     if (last instanceof Error) throw last;
     return last;
   }
-  async function queryCards(q, { signal, pageSize = 12 } = {}) {
-    const url = API + "?q=" + encodeURIComponent(q) + "&pageSize=" + pageSize + "&select=" + encodeURIComponent(SELECT);
+  async function queryCards(q, { signal, pageSize = 12, newest = false } = {}) {
+    const url = API + "?q=" + encodeURIComponent(q) + "&pageSize=" + pageSize + (newest ? "&orderBy=" + encodeURIComponent("-set.releaseDate") : "") + "&select=" + encodeURIComponent(SELECT);
     const res = await fetchWithRetry(url, { signal });
     if (!res.ok) {
       const e = new Error("catalog " + res.status);
@@ -3534,7 +3658,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const body = await res.json();
     return (body.data || []).map(normalizeCard).filter(Boolean);
   }
-  async function scanLookup(hints, { signal } = {}) {
+  async function scanLookup(hints, { signal, card } = {}) {
     const tried = [];
     const deadline = Date.now() + 4e4;
     const pool = /* @__PURE__ */ new Map();
@@ -3545,14 +3669,14 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         pool.set(c.apiId, { ...c, via: prev ? prev.via + "+" + tag : tag });
       }
     };
-    const run = async (q, tag, pageSize) => {
+    const run = async (q, tag, pageSize, newest = false) => {
       if (Date.now() > deadline) {
         error = error || "The card catalog is slow right now.";
         return;
       }
       tried.push(q);
       try {
-        add(await queryCards(q, { signal, pageSize }), tag);
+        add(await queryCards(q, { signal, pageSize, newest }), tag);
       } catch (err) {
         if (err && err.name === "AbortError") throw err;
         error = err.status === 429 ? "The card catalog is busy. Try again in a moment." : "Could not reach the card catalog.";
@@ -3565,7 +3689,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     for (const h of hyps) {
       const n = escapeLucene(h.number);
       if (!n) continue;
-      if (h.total) {
+      if (/^(TG|GG)\d{1,3}$/i.test(n)) {
+        await run('number:"' + n.toUpperCase() + '"', "gallery", 12);
+      } else if (h.total) {
         await run('number:"' + n + '" set.printedTotal:' + Number(h.total), "num+total", 12);
       } else {
         const extra = nameTokens[0] ? ' name:"' + escapeLucene(nameTokens[0]) + '*"' : "";
@@ -3573,11 +3699,18 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       }
       if ([...pool.values()].some((c) => c.via.includes("num"))) break;
     }
-    const strong = [...pool.values()].filter((c) => c.number && hyps.some((h) => sameNumber(c.number, h.number) && (!h.total || Number(c.printedTotal) === Number(h.total))));
-    const bestNameHit = strong.some((c) => nameSimilarity(c.name, hints.name || "") >= 0.7);
+    let strong = [...pool.values()].filter((c) => c.number && hyps.some((h) => sameNumber(c.number, h.number) && (!h.total || Number(c.printedTotal) === Number(h.total))));
+    let bestNameHit = strong.some((c) => nameSimilarity(c.name, hints.name || "") >= 0.7);
+    const expansions = secretRareExpansions(hyps[0]);
+    if (expansions.length && !bestNameHit) {
+      for (const e of expansions) await run('number:"' + e.number + '" set.printedTotal:' + Number(e.total), "secret", 12);
+      hyps.push(...expansions);
+      strong = [...pool.values()].filter((c) => c.number && hyps.some((h) => sameNumber(c.number, h.number) && (!h.total || Number(c.printedTotal) === Number(h.total))));
+      bestNameHit = strong.some((c) => nameSimilarity(c.name, hints.name || "") >= 0.7);
+    }
     if ((!strong.length || hints.name && !bestNameHit) && nameTokens.length) {
-      await run('name:"' + escapeLucene(nameTokens[0]) + '*"', "name", 24);
-      if (nameTokens[1] && pool.size < 3) await run('name:"' + escapeLucene(nameTokens[1]) + '*"', "name2", 24);
+      await run('name:"' + escapeLucene(nameTokens[0]) + '*"', "name", 36, true);
+      if (nameTokens[1] && pool.size < 3) await run('name:"' + escapeLucene(nameTokens[1]) + '*"', "name2", 24, true);
     }
     if (!strong.length && hyps.length && hints.number && pool.size === 0 && !nameTokens.length) {
       await run('number:"' + escapeLucene(hints.number) + '"', "num-only", 24);
@@ -3593,8 +3726,26 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         await run("set.printedTotal:" + t, "total", 250);
       }
     }
-    const ranked = await enrichCards(rankCandidates([...pool.values()], hints, hyps));
+    let ranked = await enrichCards(rankCandidates([...pool.values()], hints, hyps));
+    if (card && ranked.length > 1) {
+      try {
+        ranked = await artRerank(ranked, card);
+      } catch {
+      }
+    }
     return { cards: ranked, error: ranked.length ? null : error, tried };
+  }
+  function secretRareExpansions(h) {
+    if (!h || !h.total || !/^\d{1,2}$/.test(String(h.number))) return [];
+    const n = Number(h.number);
+    const t = Number(h.total);
+    if (!(t >= 60 && t <= 300)) return [];
+    const out = [];
+    for (const d of [100, 200]) {
+      const x = d + n;
+      if (x > t && x <= t + 130) out.push({ number: String(x), total: String(t), expanded: true });
+    }
+    return out;
   }
   function signalAborted(signal) {
     return !!(signal && signal.aborted);
@@ -3609,15 +3760,21 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   }
   function rankCandidates(cards, hints, hyps = []) {
     const name = hints.name || "";
-    return cards.map((c) => {
-      const numHit = hyps.some((h) => sameNumber(c.number, h.number));
-      const totalHit = hyps.some((h) => h.total && Number(c.printedTotal) === Number(h.total));
-      const sim = name ? nameSimilarity(c.name, name) : 0;
-      const numSim = numHit ? 1 : hyps.reduce((m, h) => Math.max(m, numberSimilarity(c.number, h.number)), 0);
+    const read = hyps.filter((h) => !h.expanded);
+    const expanded = hyps.filter((h) => h.expanded);
+    const sims = name ? cards.map((c) => nameSimilarity(c.name, name)) : [];
+    const nameReliable = !name || Math.max(0, ...sims) >= 0.45;
+    return cards.map((c, i) => {
+      const exactRead = read.some((h) => sameNumber(c.number, h.number));
+      const exactExp = !exactRead && expanded.some((h) => sameNumber(c.number, h.number) && Number(c.printedTotal) === Number(h.total));
+      const numHit = exactRead || exactExp;
+      const totalHit = hyps.some((h) => h.total && Number(c.printedTotal) === Number(h.total)) || /^(TG|GG)/i.test(c.number) && read.some((h) => sameNumber(c.number, h.number));
+      const sim = name ? sims[i] : 0;
+      const numSim = numHit ? 1 : read.reduce((m, h) => Math.max(m, numberSimilarity(c.number, h.number)), 0);
       const runHit = (hints.runs || []).some((r) => sameNumber(c.number, r) || Number(r) === Number(c.printedTotal));
-      let numEv = numHit && totalHit ? 1 : numHit ? 0.7 : totalHit ? 0.35 + 0.4 * numSim : 0.3 * numSim;
+      let numEv = exactRead && totalHit ? 1 : exactExp ? 0.8 : numHit ? 0.7 : totalHit ? 0.35 + 0.4 * numSim : 0.3 * numSim;
       if (!hyps.length) numEv = runHit ? 0.3 : 0;
-      const nameEv = name ? sim : 0.5;
+      const nameEv = !name ? 0.5 : nameReliable ? sim : 0.5 + 0.3 * (sim - 0.5);
       const score = 0.5 * numEv + 0.5 * nameEv;
       return { ...c, numHit, totalHit, nameSim: sim, score };
     }).sort((a, b) => b.score - a.score || (b.releaseDate || "").localeCompare(a.releaseDate || "")).slice(0, 12);
@@ -4319,7 +4476,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
 
   // js/cardfind.js
   var CARD_RATIO = 63 / 88;
-  function mk(w, h) {
+  function mk2(w, h) {
     const c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(w));
     c.height = Math.max(1, Math.round(h));
@@ -4327,7 +4484,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   }
   function grayOf(canvas, width) {
     const k = width / canvas.width;
-    const c = mk(width, canvas.height * k);
+    const c = mk2(width, canvas.height * k);
     const g = c.getContext("2d", { willReadFrequently: true });
     g.imageSmoothingQuality = "high";
     g.drawImage(canvas, 0, 0, c.width, c.height);
@@ -4450,7 +4607,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     return picked.map((c) => ({ x: c.xl / k, y: c.yt / k, w: (c.xr - c.xl) / k, h: (c.yb - c.yt) / k, angle: c.ang, score: +c.score.toFixed(2), ratio: +c.ratio.toFixed(3) }));
   }
   function cropCard(canvas, cand, { pad = 0.01, longSide = 1400 } = {}) {
-    const rot = mk(canvas.width, canvas.height);
+    const rot = mk2(canvas.width, canvas.height);
     const g = rot.getContext("2d");
     g.translate(canvas.width / 2, canvas.height / 2);
     g.rotate(cand.angle * Math.PI / 180);
@@ -4462,7 +4619,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const sw = Math.min(canvas.width - sx, cand.w + 2 * px);
     const sh = Math.min(canvas.height - sy, cand.h + 2 * py);
     const k = Math.min(1.5, longSide / sh);
-    const out = mk(sw * k, sh * k);
+    const out = mk2(sw * k, sh * k);
     const og = out.getContext("2d");
     og.imageSmoothingQuality = "high";
     og.drawImage(rot, sx, sy, sw, sh, 0, 0, out.width, out.height);
@@ -4822,6 +4979,12 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     { key: "L-gray-300", rect: [0.03, 0.915, 0.45, 0.975], th: 300, psm: "6", wl: true },
     { key: "B-adaptive", rect: [0.02, 0.9, 0.98, 0.995], th: 200, psm: "6", wl: true, mode: "adaptive" }
   ];
+  var SECRET_PASSES = [
+    { key: "SR-inv", rect: [0.08, 0.895, 0.42, 0.955], th: 140, psm: "7", inv: true },
+    { key: "SR-adaptive", rect: [0.08, 0.895, 0.42, 0.955], th: 140, psm: "7", mode: "adaptive" },
+    { key: "SR-wide-inv", rect: [0.03, 0.89, 0.5, 0.96], th: 170, psm: "7", inv: true },
+    { key: "SR-dark", rect: [0.08, 0.895, 0.42, 0.955], th: 200, psm: "7", mode: "dark" }
+  ];
   function bestHyps(list) {
     return list.slice().sort((a, b) => b.score - a.score);
   }
@@ -4870,6 +5033,18 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         noteNum(p.key, r);
         runs2.push(...digitRuns(r.text, 2, 4));
         if (strongNow()) break;
+      }
+      const top = bestHyps(nums2)[0];
+      if (top && top.kind === "fraction" && /^\d{2}$/.test(String(top.number)) && Number(top.total) >= 60 && !stop()) {
+        for (const p of fast ? SECRET_PASSES.slice(0, 2) : SECRET_PASSES) {
+          if (stop()) break;
+          const r = await recognize(worker, prepRegion(card2, p.rect, { targetH: p.th, mode: p.mode || "gray", invert: !!p.inv, maxScale: 8 }), { psm: p.psm, whitelist: NUM_WHITELIST });
+          const got = noteNum(p.key, r).filter((h) => h.kind === "fraction" && Number(h.total) === Number(top.total) && /^[12]\d{2}$/.test(String(h.number)) && String(h.number).slice(1) === String(top.number).padStart(2, "0"));
+          if (got.length) {
+            for (const h of got) h.score = top.score + 0.2;
+            break;
+          }
+        }
       }
       step("Reading the name\u2026");
       const cands = [];
@@ -5277,7 +5452,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       const hints = hintsFromReading(r, overrides);
       let out;
       try {
-        out = await scanLookup(hints);
+        out = await scanLookup(hints, { card: r.card });
       } catch (err) {
         if (st.cancelled || myId !== st.scanId) return;
         out = { cards: [], error: "Lookup failed." };
@@ -5860,6 +6035,18 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     else if (!top.totalHit) reasons.push("Set size not matched");
     if (top.nameSim < 0.7) reasons.push("Name unclear");
     if (vote.reads > 1 && vote.numberVotes < 2) reasons.push("Reads disagreed");
+    if (top.artSim != null) {
+      const others = cards.slice(1, 8).map((c) => c.artSim).filter((v) => v != null);
+      const bestOther = others.length ? Math.max(...others) : 0;
+      const reordered = cards.slice(1).some((c) => c.baseScore != null && top.baseScore != null && c.baseScore > top.baseScore + 1e-9);
+      if (top.artSim >= 0.75 && top.artSim - bestOther >= 0.3 && others.length && (top.numHit || top.totalHit || top.nameSim >= 0.45)) {
+        if (level === "low") level = "medium";
+        if (reordered) reasons.push("Picked by artwork");
+      } else if (top.artSim < 0.4 && bestOther >= top.artSim + 0.3) {
+        if (level === "high") level = "medium";
+        reasons.push("Artwork differs");
+      }
+    }
     if (nonEnglish) {
       level = "low";
       reasons.push("May not be English");
@@ -6373,6 +6560,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         save();
         return;
       }
+      if (card) cardPictures.set(it.id, smallCopy(card));
       await lookupItem(it);
       if (!stop() && it.card && supportsFirstEdition(it.card) && (it.edition || "none") === "none" && card) {
         try {
@@ -6390,10 +6578,24 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       const now = itemById(it.id) || session.items.find((x) => x.mergedFrom && x.mergedFrom.includes(it.id));
       if (now && now.card) status(`Added ${now.card.name}${now.qty > 1 ? " \xD7" + now.qty : ""}`, "ok");
     }
+    const cardPictures = /* @__PURE__ */ new Map();
+    function smallCopy(c) {
+      try {
+        const h = 200;
+        const w = Math.max(1, Math.round(c.width / c.height * h));
+        const out = document.createElement("canvas");
+        out.width = w;
+        out.height = h;
+        out.getContext("2d").drawImage(c, 0, 0, w, h);
+        return out;
+      } catch {
+        return null;
+      }
+    }
     async function lookupItem(it) {
       let out;
       try {
-        out = await scanLookup(it.hints);
+        out = await scanLookup(it.hints, { card: cardPictures.get(it.id) });
       } catch {
         out = { cards: [], error: "Lookup failed." };
       }
@@ -7428,7 +7630,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   }
 
   // js/labelfind.js
-  function mk2(w, h) {
+  function mk3(w, h) {
     const c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(w));
     c.height = Math.max(1, Math.round(h));
@@ -7438,7 +7640,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const k = Math.min(1, width / canvas.width);
     const w = Math.round(canvas.width * k);
     const h = Math.round(canvas.height * k);
-    const c = mk2(w, h);
+    const c = mk3(w, h);
     const g = c.getContext("2d", { willReadFrequently: true });
     g.imageSmoothingQuality = "high";
     g.drawImage(canvas, 0, 0, w, h);
@@ -10255,10 +10457,10 @@ ${xref}
   }
   function goalProgress(m, goals) {
     const g = goals || { netCents: 0, spendCents: 0 };
-    const mk3 = (value, goal) => ({ goalCents: goal, valueCents: value, pct: Math.round(Math.max(0, value) / goal * 100), fill: Math.max(0, Math.min(100, Math.max(0, value) / goal * 100)) });
+    const mk4 = (value, goal) => ({ goalCents: goal, valueCents: value, pct: Math.round(Math.max(0, value) / goal * 100), fill: Math.max(0, Math.min(100, Math.max(0, value) / goal * 100)) });
     return {
-      net: m && g.netCents > 0 ? mk3(m.netCents, g.netCents) : null,
-      spend: m && g.spendCents > 0 ? mk3(m.spendingCents, g.spendCents) : null
+      net: m && g.netCents > 0 ? mk4(m.netCents, g.netCents) : null,
+      spend: m && g.spendCents > 0 ? mk4(m.spendingCents, g.spendCents) : null
     };
   }
   function coachSoFar(m, goals) {
