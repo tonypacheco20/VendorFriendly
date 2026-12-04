@@ -1357,7 +1357,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       goalNetCents: 0,
       goalSpendCents: 0,
       // Scanner / add forms: start the listed price at the TCGplayer market price rounded up to the next whole dollar.
-      roundListUp: true
+      roundListUp: true,
+      // Share your scan corrections with the community pool, and use matches confirmed by other vendors.
+      shareCommunityCorrections: true
     };
   }
   function clampDealPct(n) {
@@ -1379,10 +1381,10 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const b = showEnd(show) || a;
     return !!(a && dateISO && dateISO >= a && dateISO <= b);
   }
-  function formatDateRange(start, end, timeZone = TZ) {
-    if (!start) return formatDate(end, timeZone);
-    if (!end || end === start) return formatDate(start, timeZone);
-    const [ys, ms2, ds] = start.split("-").map(Number);
+  function formatDateRange(start2, end, timeZone = TZ) {
+    if (!start2) return formatDate(end, timeZone);
+    if (!end || end === start2) return formatDate(start2, timeZone);
+    const [ys, ms2, ds] = start2.split("-").map(Number);
     const [ye, me, de] = end.split("-").map(Number);
     const a = new Date(Date.UTC(ys, ms2 - 1, ds, 12, 0, 0));
     const b = new Date(Date.UTC(ye, me - 1, de, 12, 0, 0));
@@ -1393,7 +1395,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     if (ys === ye) {
       return a.toLocaleDateString("en-US", { timeZone, month: "short", day: "numeric" }) + " \u2013 " + b.toLocaleDateString("en-US", { timeZone, month: "short", day: "numeric" }) + ", " + ye;
     }
-    return formatDate(start, timeZone) + " \u2013 " + formatDate(end, timeZone);
+    return formatDate(start2, timeZone) + " \u2013 " + formatDate(end, timeZone);
   }
   function formatShowDates(show, timeZone = TZ) {
     return formatDateRange(showStart(show), showEnd(show), timeZone);
@@ -2580,7 +2582,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   var SNAP_STORES = ["shows", "entries", "inventory", "corrections"];
   function recordJsonMap(data) {
     const m = /* @__PURE__ */ new Map();
-    for (const store2 of SNAP_STORES) for (const r of data[store2] || []) if (r && r.id != null) m.set(store2 + "/" + r.id, JSON.stringify(r));
+    for (const store3 of SNAP_STORES) for (const r of data[store3] || []) if (r && r.id != null) m.set(store3 + "/" + r.id, JSON.stringify(r));
     m.set("settings/settings", JSON.stringify(data.settings || {}));
     return m;
   }
@@ -2719,7 +2721,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     if (data.settings.showModeId === id) data.settings.showModeId = null;
     await saveData(data);
   }
-  async function putEntry(entry, opts = {}) {
+  async function putEntry(entry, opts2 = {}) {
     const data = await loadData();
     const now = nowIso();
     const record = {
@@ -2739,10 +2741,10 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     if (record.type === "sale" && !record.voided) {
       applyStockDelta(data, record.lines, -1, now);
     }
-    if (record.type === "buy" && opts.addToInventory && !prev) {
+    if (record.type === "buy" && opts2.addToInventory && !prev) {
       addLinesToInventory(data, record.lines, now);
     }
-    if (record.type === "trade" && opts.addToInventory && !prev) {
+    if (record.type === "trade" && opts2.addToInventory && !prev) {
       addLinesToInventory(data, record.received, now);
     }
     if (i >= 0) data.entries[i] = { ...prev, ...record, createdAt: prev.createdAt };
@@ -2935,6 +2937,36 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     await saveData(data);
     return data;
   }
+
+  // js/corrections.js
+  var corrections_exports = {};
+  __export(corrections_exports, {
+    ART_THRESHOLD: () => ART_THRESHOLD,
+    COMMUNITY_REASON: () => COMMUNITY_REASON,
+    CONSENSUS_MIN: () => CONSENSUS_MIN,
+    MAX_CORRECTIONS: () => MAX_CORRECTIONS,
+    REASON: () => REASON,
+    communityEnabled: () => communityEnabled,
+    consensusEntries: () => consensusEntries,
+    describeEntry: () => describeEntry,
+    entryFromPoolRow: () => entryFromPoolRow,
+    findCorrection: () => findCorrection,
+    getCommunityPool: () => getCommunityPool,
+    getCorrections: () => getCorrections,
+    makeEntry: () => makeEntry,
+    nameKey: () => nameKey,
+    normNumber: () => normNumber,
+    normTotal: () => normTotal,
+    packSignature: () => packSignature,
+    readKey: () => readKey,
+    resolveCorrection: () => resolveCorrection,
+    setCommunityEnabled: () => setCommunityEnabled,
+    setCommunityPool: () => setCommunityPool,
+    setCorrections: () => setCorrections,
+    signatureSimilarity: () => signatureSimilarity,
+    submissionPayload: () => submissionPayload,
+    upsertEntry: () => upsertEntry
+  });
 
   // js/scanparse.js
   var KNOWN_PREFIXES = [
@@ -3234,6 +3266,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   // js/corrections.js
   var ART_THRESHOLD = 0.93;
   var MAX_CORRECTIONS = 400;
+  var REASON = "Matched from your earlier correction";
   var letters = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "");
   var normNumber = (n) => String(n || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^([A-Z]*)0+(?=\d)/, "$1");
   var normTotal = (t) => String(t || "").replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
@@ -3364,6 +3397,335 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   }
   function getCorrections() {
     return LIVE;
+  }
+  var COMMUNITY_REASON = "Matched from a community correction";
+  var CONSENSUS_MIN = 3;
+  var COMMUNITY = [];
+  var SHARE = true;
+  function setCommunityPool(list) {
+    COMMUNITY = Array.isArray(list) ? list : [];
+  }
+  function getCommunityPool() {
+    return COMMUNITY;
+  }
+  function setCommunityEnabled(on) {
+    SHARE = on !== false;
+  }
+  function communityEnabled() {
+    return SHARE;
+  }
+  function resolveCorrection(ownList, hints, sig = null, { communityList, useCommunity, artThreshold = ART_THRESHOLD } = {}) {
+    const own = findCorrection(ownList, hints, sig, { artThreshold });
+    if (own) return { ...own, source: "own" };
+    const share = useCommunity === void 0 ? SHARE : !!useCommunity;
+    const pool = communityList === void 0 ? COMMUNITY : communityList;
+    if (share && pool && pool.length) {
+      const c = findCorrection(pool, hints, sig, { artThreshold });
+      if (c) return { ...c, source: "community" };
+    }
+    return null;
+  }
+  function modeOf(rows, key) {
+    const n = /* @__PURE__ */ new Map();
+    for (const r of rows) {
+      const v = r[key];
+      const k = v == null ? "" : String(v);
+      n.set(k, (n.get(k) || 0) + 1);
+    }
+    let best = "", bc = -1;
+    for (const [k, c] of n) if (c > bc || c === bc && k < best) {
+      best = k;
+      bc = c;
+    }
+    return best;
+  }
+  function mergeAliasesAll(rows) {
+    const m = /* @__PURE__ */ new Map();
+    for (const r of rows) for (const a of r.aliases || []) if (a && a.key && !m.has(a.key)) m.set(a.key, a);
+    return [...m.values()].slice(0, 8);
+  }
+  function consensusEntries(submissions, { min = CONSENSUS_MIN } = {}) {
+    const byKey = /* @__PURE__ */ new Map();
+    for (const s of submissions || []) {
+      if (!s || !s.key || !s.apiId || !s.userId) continue;
+      let g = byKey.get(s.key);
+      if (!g) {
+        g = /* @__PURE__ */ new Map();
+        byKey.set(s.key, g);
+      }
+      let rec = g.get(s.apiId);
+      if (!rec) {
+        rec = { users: /* @__PURE__ */ new Set(), rows: [] };
+        g.set(s.apiId, rec);
+      }
+      rec.users.add(String(s.userId));
+      rec.rows.push(s);
+    }
+    const out = [];
+    for (const [key, apis] of byKey) {
+      const ranked = [...apis.entries()].map(([apiId, rec]) => ({ apiId, n: rec.users.size, rows: rec.rows })).sort((a, b) => b.n - a.n || String(a.apiId).localeCompare(String(b.apiId)));
+      const top = ranked[0];
+      const second = ranked[1];
+      if (!top || top.n < min) continue;
+      if (second && second.n === top.n) continue;
+      const rows = top.rows.slice().sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+      const latest = rows[0] || {};
+      out.push({
+        id: "comm-" + key + "-" + top.apiId,
+        key,
+        number: modeOf(rows, "number"),
+        total: modeOf(rows, "total"),
+        name: modeOf(rows, "name"),
+        sig: (rows.find((r) => r.sig) || {}).sig || null,
+        aliases: mergeAliasesAll(rows),
+        apiId: top.apiId,
+        card: latest.card || {},
+        finish: modeOf(rows, "finish"),
+        print: modeOf(rows, "print"),
+        language: modeOf(rows, "language") || "English",
+        confirmCount: top.n,
+        community: true
+      });
+    }
+    return out;
+  }
+  function entryFromPoolRow(r) {
+    if (!r) return null;
+    const key = r.scan_key || r.key || "";
+    const apiId = r.api_id || r.apiId || "";
+    if (!key || !apiId) return null;
+    return {
+      id: r.id || "comm-" + key + "-" + apiId,
+      key,
+      number: r.number || "",
+      total: r.total || "",
+      name: r.name || "",
+      sig: r.sig || null,
+      aliases: Array.isArray(r.aliases) ? r.aliases : [],
+      apiId,
+      card: r.card || {},
+      finish: r.finish || "",
+      print: r.print || "",
+      language: r.language || "English",
+      confirmCount: r.confirm_count || r.confirmCount || 0,
+      community: true
+    };
+  }
+  function submissionPayload(entry) {
+    if (!entry || !entry.key || !entry.apiId) return null;
+    return {
+      p_key: String(entry.key).slice(0, 80),
+      p_number: String(entry.number || "").slice(0, 40),
+      p_total: String(entry.total || "").slice(0, 20),
+      p_name: String(entry.name || "").slice(0, 40),
+      p_sig: entry.sig || null,
+      p_aliases: Array.isArray(entry.aliases) ? entry.aliases.slice(0, 8) : [],
+      p_api_id: String(entry.apiId).slice(0, 80),
+      p_card: {
+        name: String(entry.card?.name || "").slice(0, 80),
+        set: String(entry.card?.set || "").slice(0, 80),
+        number: String(entry.card?.number || "").slice(0, 20),
+        printedTotal: entry.card?.printedTotal ?? "",
+        imageUrl: String(entry.card?.imageUrl || "").slice(0, 300)
+      },
+      p_finish: String(entry.finish || "").slice(0, 40),
+      p_print: String(entry.print || "").slice(0, 40),
+      p_language: String(entry.language || "English").slice(0, 40)
+    };
+  }
+
+  // js/community.js
+  var community_exports = {};
+  __export(community_exports, {
+    MAX_QUEUE: () => MAX_QUEUE,
+    REFRESH_MS: () => REFRESH_MS,
+    _resetForTests: () => _resetForTests,
+    enqueueOrSubmit: () => enqueueOrSubmit,
+    flushQueue: () => flushQueue,
+    loadCacheIntoLive: () => loadCacheIntoLive,
+    readCache: () => readCache,
+    readQueue: () => readQueue,
+    refreshIfStale: () => refreshIfStale,
+    start: () => start,
+    writeCache: () => writeCache
+  });
+  var POOL_KEY = "vendorfriendly-community-pool";
+  var QUEUE_PREFIX = "vendorfriendly-community-queue-";
+  var REFRESH_MS = 6 * 60 * 60 * 1e3;
+  var MAX_QUEUE = 100;
+  var opts = {
+    getCloud: () => null,
+    getEnabled: () => true,
+    getUserId: () => "",
+    storage: null,
+    now: () => Date.now()
+  };
+  var started = false;
+  var refreshing = null;
+  function store() {
+    return opts.storage || (typeof localStorage !== "undefined" ? localStorage : null);
+  }
+  function lsGet(k) {
+    try {
+      return store()?.getItem(k) ?? null;
+    } catch {
+      return null;
+    }
+  }
+  function lsSet(k, v) {
+    try {
+      store()?.setItem(k, v);
+    } catch {
+    }
+  }
+  function lsDel(k) {
+    try {
+      store()?.removeItem(k);
+    } catch {
+    }
+  }
+  function start(next = {}) {
+    opts = { ...opts, ...next };
+    started = true;
+    loadCacheIntoLive();
+    wire();
+  }
+  var wired = false;
+  function wire() {
+    if (wired || typeof window === "undefined") return;
+    wired = true;
+    const go = () => {
+      refreshIfStale().catch(() => {
+      });
+      flushQueue().catch(() => {
+      });
+    };
+    window.addEventListener("online", go);
+    window.addEventListener("focus", go);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") go();
+    });
+  }
+  function loadCacheIntoLive() {
+    const cached = readCache();
+    if (cached && cached.entries) setCommunityPool(cached.entries);
+    return cached;
+  }
+  function readCache() {
+    try {
+      const raw = JSON.parse(lsGet(POOL_KEY) || "null");
+      if (!raw || !Array.isArray(raw.entries)) return null;
+      return { fetchedAt: Number(raw.fetchedAt) || 0, entries: raw.entries.map(entryFromPoolRow).filter(Boolean) };
+    } catch {
+      return null;
+    }
+  }
+  function writeCache(entries, fetchedAt = opts.now()) {
+    const list = (entries || []).map((e) => e && e.community ? e : entryFromPoolRow(e)).filter(Boolean);
+    lsSet(POOL_KEY, JSON.stringify({ fetchedAt, entries: list }));
+    setCommunityPool(list);
+    return list;
+  }
+  function queueKey(uid2) {
+    return QUEUE_PREFIX + (uid2 || "anon");
+  }
+  function readQueue(uid2) {
+    try {
+      const q = JSON.parse(lsGet(queueKey(uid2)) || "[]");
+      return Array.isArray(q) ? q : [];
+    } catch {
+      return [];
+    }
+  }
+  function writeQueue(uid2, list) {
+    const q = (list || []).slice(0, MAX_QUEUE);
+    if (q.length) lsSet(queueKey(uid2), JSON.stringify(q));
+    else lsDel(queueKey(uid2));
+  }
+  async function enqueueOrSubmit(entry) {
+    if (!opts.getEnabled()) return { skipped: true };
+    const payload = submissionPayload(entry);
+    if (!payload) return { skipped: true };
+    const uid2 = opts.getUserId() || "";
+    const cloud2 = opts.getCloud && opts.getCloud();
+    if (cloud2 && cloud2.session && uid2) {
+      try {
+        await submitPayload(cloud2, payload);
+        return { sent: true };
+      } catch (err) {
+        if (err && err.name === "AbortError") throw err;
+        if (err && !err.network && /invalid|not_pokemon|validation/i.test(String(err.code || err.message || ""))) {
+          return { rejected: true };
+        }
+      }
+    }
+    const q = readQueue(uid2 || "anon").filter((p) => p.p_key !== payload.p_key);
+    q.push(payload);
+    writeQueue(uid2 || "anon", q);
+    return { queued: true };
+  }
+  async function submitPayload(cloud2, payload) {
+    return cloud2.rest("/rpc/vf_submit_community_correction", { method: "POST", body: payload });
+  }
+  async function flushQueue() {
+    if (!opts.getEnabled()) return { flushed: 0 };
+    const cloud2 = opts.getCloud && opts.getCloud();
+    const uid2 = opts.getUserId() || "";
+    if (!cloud2 || !cloud2.session || !uid2) return { flushed: 0 };
+    const pending = [...readQueue("anon"), ...readQueue(uid2)];
+    if (!pending.length) return { flushed: 0 };
+    const leftAnon = [];
+    const leftUser = [];
+    let flushed = 0;
+    const all = pending;
+    writeQueue("anon", []);
+    writeQueue(uid2, []);
+    for (const payload of all) {
+      try {
+        await submitPayload(cloud2, payload);
+        flushed++;
+      } catch (err) {
+        if (err && err.name === "AbortError") throw err;
+        if (err && !err.network && /invalid|not_pokemon|validation/i.test(String(err.code || err.message || ""))) continue;
+        leftUser.push(payload);
+      }
+    }
+    writeQueue(uid2, leftUser);
+    return { flushed, remaining: leftAnon.length + leftUser.length };
+  }
+  async function refreshIfStale({ maxAgeMs = REFRESH_MS, force = false } = {}) {
+    if (!opts.getEnabled() && !force) return readCache();
+    const cached = readCache();
+    if (!force && cached && opts.now() - cached.fetchedAt < maxAgeMs) {
+      setCommunityPool(cached.entries);
+      return cached;
+    }
+    if (refreshing) return refreshing;
+    refreshing = (async () => {
+      const cloud2 = opts.getCloud && opts.getCloud();
+      if (!cloud2 || !cloud2.configured) return cached;
+      try {
+        const rows = cloud2.session ? await cloud2.rest("/rpc/vf_community_corrections_pool", { method: "POST", body: {} }) : await cloud2.anonRest("/rpc/vf_community_corrections_pool", { method: "POST", body: {} });
+        const list = (Array.isArray(rows) ? rows : []).map(entryFromPoolRow).filter(Boolean);
+        writeCache(list, opts.now());
+        return { fetchedAt: opts.now(), entries: list };
+      } catch (err) {
+        if (err && err.name === "AbortError") throw err;
+        if (cached) setCommunityPool(cached.entries);
+        return cached;
+      } finally {
+        refreshing = null;
+      }
+    })();
+    return refreshing;
+  }
+  function _resetForTests() {
+    started = false;
+    wired = false;
+    refreshing = null;
+    opts = { getCloud: () => null, getEnabled: () => true, getUserId: () => "", storage: null, now: () => Date.now() };
+    setCommunityPool([]);
+    setCommunityEnabled(true);
   }
 
   // js/prices.js
@@ -3553,7 +3915,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       if (signal) signal.removeEventListener("abort", onAbort);
     }
   }
-  async function loadIndex(opts = {}) {
+  async function loadIndex(opts2 = {}) {
     const now = Date.now();
     const m = mem.get("index");
     if (m && now - m.at < INDEX_TTL_MS) return m.data;
@@ -3564,7 +3926,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         mem.set("index", { at: saved.at, data: saved.data });
         return saved.data;
       }
-      const data = await fetchJson("index.json", opts);
+      const data = await fetchJson("index.json", opts2);
       if (data && Array.isArray(data.groups)) {
         mem.set("index", { at: now, data });
         await idbPut({ k: "index", at: now, data });
@@ -3579,7 +3941,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     inflight.set("index", p);
     return p;
   }
-  async function loadGroup(id, index, opts = {}) {
+  async function loadGroup(id, index, opts2 = {}) {
     const k = "g" + id;
     const stamp = index && index.updated || "";
     const m = mem.get(k);
@@ -3591,7 +3953,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         mem.set(k, { u: stamp, data: saved.data });
         return saved.data;
       }
-      const data = await fetchJson(id + ".json", opts);
+      const data = await fetchJson(id + ".json", opts2);
       if (data && Array.isArray(data.c)) {
         mem.set(k, { u: stamp, data });
         await idbPut({ k, at: Date.now(), u: stamp, data });
@@ -3602,11 +3964,11 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     inflight.set(k, p);
     return p;
   }
-  async function findProduct(card, index, opts = {}) {
+  async function findProduct(card, index, opts2 = {}) {
     const groups = candidateGroups(card, index, 4);
     let best = null;
     for (const g of groups) {
-      const data = await loadGroup(g.id, index, opts);
+      const data = await loadGroup(g.id, index, opts2);
       const hit = data && matchProduct(card, data);
       if (hit && (!best || hit.score > best.score)) best = { ...hit, group: data };
       if (best && best.score >= 1) break;
@@ -3615,7 +3977,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       const sib = index.groups.find((g) => g.n === String(best.group.n) + " (Shadowless)");
       if (sib) {
         try {
-          const data = await loadGroup(sib.id, index, opts);
+          const data = await loadGroup(sib.id, index, opts2);
           const hit = data && matchProduct(card, data);
           if (hit) best.shadowRow = hit.row;
         } catch {
@@ -3624,12 +3986,12 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     }
     return best;
   }
-  async function enrichCards(cards, opts = {}) {
+  async function enrichCards(cards, opts2 = {}) {
     const list = Array.isArray(cards) ? cards : [];
     if (!list.length) return list;
     let index = null;
     try {
-      index = await loadIndex(opts);
+      index = await loadIndex(opts2);
     } catch {
       index = null;
     }
@@ -3637,7 +3999,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const out = [];
     for (const c of list) {
       try {
-        const hit = c && c.number && c.set && c.tcgSourceId !== PRICES_SOURCE_ID ? await findProduct(c, index, opts) : null;
+        const hit = c && c.number && c.set && c.tcgSourceId !== PRICES_SOURCE_ID ? await findProduct(c, index, opts2) : null;
         out.push(hit ? applyProduct(c, hit.row, index, hit.group, index.product, hit.shadowRow) : c);
       } catch {
         out.push(c);
@@ -3728,12 +4090,12 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   var loading = null;
   var TTL_FULL = 6 * 3600 * 1e3;
   var TTL_PARTIAL = 3 * 60 * 1e3;
-  async function loadFallbackCards(opts = {}) {
+  async function loadFallbackCards(opts2 = {}) {
     const now = Date.now();
     if (cache && now - cache.at < (cache.partial ? TTL_PARTIAL : TTL_FULL)) return cache.cards;
     if (loading) return loading;
     loading = (async () => {
-      const index = await loadIndex(opts);
+      const index = await loadIndex(opts2);
       if (!index || !Array.isArray(index.groups) || !index.groups.length) throw new Error("no price index");
       const metas = index.groups.slice();
       const cards = [];
@@ -3743,7 +4105,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         while (next < metas.length) {
           const meta = metas[next++];
           try {
-            const g = await loadGroup(meta.id, index, opts);
+            const g = await loadGroup(meta.id, index, opts2);
             if (g) loaded.set(meta.id, g);
             else failed++;
           } catch {
@@ -3826,8 +4188,8 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     };
     return toks.length ? or() : () => false;
   }
-  async function localQuery(q, { pageSize = 12, newest = false, opts } = {}) {
-    const cards = await loadFallbackCards(opts);
+  async function localQuery(q, { pageSize = 12, newest = false, opts: opts2 } = {}) {
+    const cards = await loadFallbackCards(opts2);
     const pred = parseQuery(q);
     const out = [];
     const list = newest ? cards : cards.slice().sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)) || a.setId.localeCompare(b.setId));
@@ -3937,8 +4299,8 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     return out;
   }
   var ART = { weight: 0.3, top: 8, timeoutMs: 4e3 };
-  async function artRerank(cards, cardCanvas, opts = {}) {
-    const o = { ...ART, ...opts };
+  async function artRerank(cards, cardCanvas, opts2 = {}) {
+    const o = { ...ART, ...opts2 };
     if (!cards || cards.length < 1 || !cardCanvas || typeof document === "undefined") return cards;
     let mine;
     try {
@@ -4231,8 +4593,11 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     }
     return { cards: ranked, error: ranked.length ? null : error, tried, fallback: usingBackupCatalog() };
   }
-  async function applyCorrection(ranked, hints, { card, sig, signal, list = getCorrections() } = {}) {
-    if (!list || !list.length) return ranked;
+  async function applyCorrection(ranked, hints, { card, sig, signal, list = getCorrections(), communityList, useCommunity } = {}) {
+    const own = list || [];
+    const community = communityList === void 0 ? getCommunityPool() : communityList;
+    const share = useCommunity === void 0 ? communityEnabled() : !!useCommunity;
+    if (!own.length && !(share && community && community.length)) return ranked;
     let s = sig || null;
     if (!s && card) {
       try {
@@ -4240,7 +4605,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       } catch {
       }
     }
-    const m = findCorrection(list, hints, s);
+    const m = resolveCorrection(own, hints, s, { communityList: community, useCommunity: share });
     if (!m) return ranked;
     const e = m.entry;
     let hit = ranked.find((c) => c.apiId === e.apiId);
@@ -4258,6 +4623,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       ...hit,
       corrected: true,
       correctionHow: m.how,
+      correctionSource: m.source || "own",
       correctionId: e.id,
       correctionVariant: { finish: e.finish, print: e.print, language: e.language },
       numHit: hit.numHit ?? false,
@@ -5955,10 +6321,10 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     }
     return "The camera couldn\u2019t start. Use Choose photo instead.";
   }
-  function openScanner(opts = {}) {
-    const host = opts.root || $("#overlay");
+  function openScanner(opts2 = {}) {
+    const host = opts2.root || $("#overlay");
     if (!host) return;
-    const mode = opts.mode === "fill" ? "fill" : "save";
+    const mode = opts2.mode === "fill" ? "fill" : "save";
     const st = {
       step: "capture",
       stream: null,
@@ -5998,7 +6364,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       stopCamera();
       document.removeEventListener("keydown", onKey);
       root.remove();
-      opts.onClose && opts.onClose();
+      opts2.onClose && opts2.onClose();
     }
     const onKey = (e) => {
       if (e.key === "Escape") close();
@@ -6494,7 +6860,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           };
           prefill.language = st.language;
           close();
-          return opts.onManual && opts.onManual(prefill);
+          return opts2.onManual && opts2.onManual(prefill);
         }
       }
     });
@@ -6562,11 +6928,11 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           listPriceCents: parseMoneyToCents(st.list),
           card: c
         };
-        if (opts.onLearn && st.origHints && c.apiId && c.apiId !== st.autoId) {
+        if (opts2.onLearn && st.origHints && c.apiId && c.apiId !== st.autoId) {
           const extra = st.lastHints && st.lastHints !== st.origHints ? [{ number: st.lastHints.number, total: st.lastHints.total, name: st.lastHints.name }] : [];
           const entry = makeEntry({ hints: st.origHints, sig: st.sig || null, picked: c, finish: st.finish, print: st.print, language: st.language, extra });
           try {
-            entry && opts.onLearn(entry);
+            entry && opts2.onLearn(entry);
           } catch {
           }
         }
@@ -6578,9 +6944,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         stopCamera();
         document.removeEventListener("keydown", onKey);
         root.remove();
-        if (mode === "save") opts.onSave && await opts.onSave(data);
-        else opts.onFill && opts.onFill(data);
-        opts.onClose && opts.onClose();
+        if (mode === "save") opts2.onSave && await opts2.onSave(data);
+        else opts2.onFill && opts2.onFill(data);
+        opts2.onClose && opts2.onClose();
       }
     });
     window.addEventListener("resize", layoutGuide);
@@ -6733,7 +7099,8 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const top = cards && cards[0];
     if (!top) return { level: "none", reasons: ["No catalog match"] };
     if (top.corrected) {
-      return { level: top.correctionHow === "alias" ? "medium" : "high", reasons: ["Matched from your earlier correction"] };
+      const reason = top.correctionSource === "community" ? "Matched from a community correction" : "Matched from your earlier correction";
+      return { level: top.correctionHow === "alias" ? "medium" : "high", reasons: [reason] };
     }
     const second = cards[1];
     const margin = second ? top.score - second.score : 1;
@@ -6885,7 +7252,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     if (costMode === "buy") return offerAtRate(itemPrice(it).adjustedCents, clampDealPct(buyRatePct));
     return 0;
   }
-  function itemToLine(it, opts = {}) {
+  function itemToLine(it, opts2 = {}) {
     const c = itemCard(it);
     if (!c) return null;
     const ref = tcgReference(c, it.finish, it.print);
@@ -6906,12 +7273,12 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       tcgplayerSource: ref.marketCents ? ref.sourceId : "",
       listPriceCents: itemListCents(it),
       qty: Math.max(1, Number(it.qty) || 1),
-      costCents: itemCostCents(it, opts)
+      costCents: itemCostCents(it, opts2)
     };
   }
-  function sessionLines(session, opts = {}) {
+  function sessionLines(session, opts2 = {}) {
     const ready = session.items.filter((it) => itemCard(it));
-    return { lines: ready.map((it) => itemToLine(it, { costMode: session.costMode, ...opts })), ids: ready.map((it) => it.id) };
+    return { lines: ready.map((it) => itemToLine(it, { costMode: session.costMode, ...opts2 })), ids: ready.map((it) => it.id) };
   }
   function applyCard(it, card, edition = "none") {
     const opt = variantOptions(card, { edition });
@@ -6941,13 +7308,13 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   function pendingCount(storage = globalThis.localStorage) {
     return sessionCount(loadSession(storage));
   }
-  function openBatchScanner(opts = {}) {
-    const host = opts.root || $2("#overlay");
+  function openBatchScanner(opts2 = {}) {
+    const host = opts2.root || $2("#overlay");
     if (!host) return;
     const storage = globalThis.localStorage;
     const session = loadSession(storage);
     const st = {
-      view: opts.view === "review" && session.items.length ? "review" : "scan",
+      view: opts2.view === "review" && session.items.length ? "review" : "scan",
       editId: "",
       stream: null,
       camError: "",
@@ -6971,7 +7338,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       wakeLock: null,
       grabbing: false
     };
-    const buyRatePct = clampDealPct(opts.buyRatePct ?? 70);
+    const buyRatePct = clampDealPct(opts2.buyRatePct ?? 70);
     const root = document.createElement("div");
     root.className = "scan-screen batch-screen";
     root.setAttribute("role", "dialog");
@@ -6999,7 +7366,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       } catch {
       }
       root.remove();
-      opts.onClose && opts.onClose();
+      opts2.onClose && opts2.onClose();
     }
     const onKey = (e) => {
       if (e.key !== "Escape") return;
@@ -7678,14 +8045,14 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       root.scrollTop = 0;
     }
     function learnFrom(it, why) {
-      if (!opts.onLearn || !it || !it.card || !it.hints) return;
+      if (!opts2.onLearn || !it || !it.card || !it.hints) return;
       const byHand = why === "pick" || it.learnedKey;
       if (!byHand) return;
       const entry = makeEntry({ hints: it.hints, sig: it.sig || null, picked: it.card, finish: it.finish, print: it.print, language: it.language });
       if (!entry) return;
       it.learnedKey = entry.key;
       try {
-        opts.onLearn(entry);
+        opts2.onLearn(entry);
       } catch {
       }
     }
@@ -7776,7 +8143,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           return;
         case "single":
           close();
-          return opts.onSingle && opts.onSingle();
+          return opts2.onSingle && opts2.onSingle();
         case "done":
           return goReview();
         case "scan-more":
@@ -7836,7 +8203,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           t.disabled = true;
           t.textContent = "Saving\u2026";
           try {
-            await (opts.onAddAll && opts.onAddAll(lines));
+            await (opts2.onAddAll && opts2.onAddAll(lines));
           } catch (err) {
             t.disabled = false;
             t.textContent = "Save all to inventory";
@@ -7923,8 +8290,8 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   var GRADES = ["10", "9", "8.5", "8", "7.5", "7", "6.5", "6", "5.5", "5", "4.5", "4", "3.5", "3", "2.5", "2", "1.5", "1", "A"];
   function gradeSelect(name, cur) {
     const c = String(cur || "");
-    const opts = GRADES.includes(c) || !c ? GRADES : [c, ...GRADES];
-    return `<select name="${name}"><option value="">Pick a grade</option>${opts.map((g) => `<option value="${esc3(g)}"${g === c ? " selected" : ""}>${g === "A" ? "Authentic" : esc3(g)}</option>`).join("")}</select>`;
+    const opts2 = GRADES.includes(c) || !c ? GRADES : [c, ...GRADES];
+    return `<select name="${name}"><option value="">Pick a grade</option>${opts2.map((g) => `<option value="${esc3(g)}"${g === c ? " selected" : ""}>${g === "A" ? "Authentic" : esc3(g)}</option>`).join("")}</select>`;
   }
   function money(cents) {
     return formatMoney(cents);
@@ -8540,15 +8907,15 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   function fixDigits2(t) {
     return String(t || "").replace(/[Oo]/g, "0").replace(/[Il|]/g, "1").replace(/S/g, "5").replace(/B/g, "8").replace(/\D/g, "");
   }
-  function prep(card, rect, opts) {
+  function prep(card, rect, opts2) {
     const [x0, y0, x1, y1] = rect;
     const sx = Math.max(0, Math.round(x0));
     const sy = Math.max(0, Math.round(y0));
     const sw = Math.max(4, Math.min(card.width - sx, Math.round(x1 - x0)));
     const sh = Math.max(4, Math.min(card.height - sy, Math.round(y1 - y0)));
-    const targetH = opts.targetH || sh;
-    const scale = Math.max(0.6, Math.min(opts.maxScale || 5, targetH / sh));
-    const canvas = prepRegion(card, [sx / card.width, sy / card.height, (sx + sw) / card.width, (sy + sh) / card.height], opts);
+    const targetH = opts2.targetH || sh;
+    const scale = Math.max(0.6, Math.min(opts2.maxScale || 5, targetH / sh));
+    const canvas = prepRegion(card, [sx / card.width, sy / card.height, (sx + sw) / card.width, (sy + sh) / card.height], opts2);
     const pad = 14;
     const map = (x, y) => [sx + (x - pad) / scale, sy + (y - pad) / scale];
     return { canvas, map, scale };
@@ -8686,14 +9053,14 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     }
     return out;
   }
-  async function readSlab2(source, opts = {}) {
+  async function readSlab2(source, opts2 = {}) {
     const canvas = source instanceof HTMLCanvasElement ? source : await toCanvas(source, 4096);
-    const first = await readUpright(canvas, opts);
+    const first = await readUpright(canvas, opts2);
     if (!first || first.certs.length) return first;
     for (const turns of [1, 3]) {
-      if (opts.shouldStop && opts.shouldStop()) return null;
-      opts.onStep && opts.onStep("Trying the photo turned\u2026");
-      const again = await readUpright(rotateCanvas(canvas, turns), { ...opts, debug: {}, skipCode: true, quickScan: true });
+      if (opts2.shouldStop && opts2.shouldStop()) return null;
+      opts2.onStep && opts2.onStep("Trying the photo turned\u2026");
+      const again = await readUpright(rotateCanvas(canvas, turns), { ...opts2, debug: {}, skipCode: true, quickScan: true });
       if (again && again.certs.length) {
         again.debug.turned = turns;
         return again;
@@ -8871,8 +9238,8 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   function esc4(s) {
     return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   }
-  function openSlabScanner(opts = {}) {
-    const host = opts.root || $4("#overlay");
+  function openSlabScanner(opts2 = {}) {
+    const host = opts2.root || $4("#overlay");
     if (!host) return null;
     const st = {
       psa: null,
@@ -8903,7 +9270,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       stopCamera();
       document.removeEventListener("keydown", onKey);
       root.remove();
-      opts.onClose && opts.onClose();
+      opts2.onClose && opts2.onClose();
     }
     const onKey = (e) => {
       if (e.key === "Escape") close();
@@ -9274,8 +9641,8 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       stopCamera();
       document.removeEventListener("keydown", onKey);
       root.remove();
-      opts.onResult && opts.onResult(data);
-      opts.onClose && opts.onClose();
+      opts2.onResult && opts2.onResult(data);
+      opts2.onClose && opts2.onClose();
     }
     root.addEventListener("click", (e) => {
       const t = e.target.closest("button");
@@ -9427,19 +9794,19 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const h = +t.slice(0, 2);
     return (h % 12 || 12) + ":" + t.slice(3) + " " + (h < 12 ? "AM" : "PM");
   }
-  function formatDates(start, end) {
-    const a = parseISODate(start);
+  function formatDates(start2, end) {
+    const a = parseISODate(start2);
     if (!a) return "";
-    const b = parseISODate(end && end >= start ? end : start);
+    const b = parseISODate(end && end >= start2 ? end : start2);
     const one = (p, year = true) => DAYS[p.dow] + ", " + MONTHS[p.m - 1] + " " + p.d + (year ? ", " + p.y : "");
     if (!b || b.y === a.y && b.m === a.m && b.d === a.d) return one(a);
     if (a.y === b.y) return one(a, false) + " \u2013 " + one(b);
     return one(a) + " \u2013 " + one(b);
   }
-  function formatHours(start, end, startTime, endTime) {
+  function formatHours(start2, end, startTime, endTime) {
     const s = normTime(startTime), e = normTime(endTime);
     if (!s && !e) return "";
-    const multi = !!(start && end && end > start);
+    const multi = !!(start2 && end && end > start2);
     const overnight = !!(s && e && e <= s);
     let txt;
     if (s && e) txt = formatTime(s) + " \u2013 " + formatTime(e) + (overnight ? " (next day)" : "");
@@ -9450,21 +9817,21 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   var clean = (s, max) => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, "").replace(/\r\n?/g, "\n").trim().slice(0, max);
   function normalizeShared(o) {
     const x = o || {};
-    const start = parseISODate(x.start || x.dateStart || x.date) ? String(x.start || x.dateStart || x.date) : "";
-    let end = parseISODate(x.end || x.dateEnd) ? String(x.end || x.dateEnd) : start;
-    if (start && end < start) end = start;
+    const start2 = parseISODate(x.start || x.dateStart || x.date) ? String(x.start || x.dateStart || x.date) : "";
+    let end = parseISODate(x.end || x.dateEnd) ? String(x.end || x.dateEnd) : start2;
+    if (start2 && end < start2) end = start2;
     return {
       title: clean(x.title ?? x.name, LIMITS.title),
       location: clean(x.location, LIMITS.location),
-      start,
+      start: start2,
       end,
       startTime: normTime(x.startTime),
       endTime: normTime(x.endTime),
       notes: clean(x.notes, LIMITS.notes)
     };
   }
-  function sharedFromShow(show, opts = {}) {
-    const o = { location: true, times: true, notes: false, ...opts };
+  function sharedFromShow(show, opts2 = {}) {
+    const o = { location: true, times: true, notes: false, ...opts2 };
     const s = show || {};
     return normalizeShared({
       title: s.name,
@@ -9488,10 +9855,10 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   }
   function fromArray(a) {
     if (!Array.isArray(a)) return null;
-    const start = longDate(String(a[2] ?? ""));
-    if (!start || !parseISODate(start)) return null;
-    const end = longDate(String(a[3] ?? "")) || start;
-    return normalizeShared({ title: a[0], location: a[1], start, end, startTime: longTime(String(a[4] ?? "")), endTime: longTime(String(a[5] ?? "")), notes: a[6] });
+    const start2 = longDate(String(a[2] ?? ""));
+    if (!start2 || !parseISODate(start2)) return null;
+    const end = longDate(String(a[3] ?? "")) || start2;
+    return normalizeShared({ title: a[0], location: a[1], start: start2, end, startTime: longTime(String(a[4] ?? "")), endTime: longTime(String(a[5] ?? "")), notes: a[6] });
   }
   function b64urlEncode(bytes) {
     let s = "";
@@ -9630,9 +9997,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   function mapsUrl(location2) {
     return location2 ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(location2) : "";
   }
-  function fileSlug(title, start) {
+  function fileSlug(title, start2) {
     const s = String(title || "show").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "show";
-    return s + (start ? "-" + start : "");
+    return s + (start2 ? "-" + start2 : "");
   }
   function splitShows(shows, today) {
     const startOf = (s) => s.dateStart || s.date || "";
@@ -9932,9 +10299,9 @@ ${xref}
     const form = overlay.querySelector("#share-sheet");
     const urlEl = form.querySelector("#share-url");
     let current = "";
-    const opts = () => ({ location: !!form.location.checked, times: !!form.times.checked, notes: !!form.notes.checked });
+    const opts2 = () => ({ location: !!form.location.checked, times: !!form.times.checked, notes: !!form.notes.checked });
     async function refresh2() {
-      const sh = sharedFromShow(show, opts());
+      const sh = sharedFromShow(show, opts2());
       current = await buildShareUrl(sh);
       urlEl.value = current;
       form.querySelector("#share-len").textContent = current.length + " characters.";
@@ -10007,7 +10374,7 @@ ${xref}
     const base = String(url || "").replace(/\/+$/, "");
     const doFetch = fetchImpl || ((...a) => fetch(...a));
     let session = null;
-    let refreshing = null;
+    let refreshing2 = null;
     const load2 = () => {
       try {
         return JSON.parse(storage.getItem(SESSION_KEY2) || "null");
@@ -10094,19 +10461,19 @@ ${xref}
         if (!session) return null;
         const left = session.expires_at - now() / 1e3;
         if (!force && left > 60) return session.access_token;
-        if (!refreshing) {
+        if (!refreshing2) {
           const rt = session.refresh_token;
-          refreshing = request("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: rt } }).then((tok) => adopt({ ...tok, user: tok.user || session.user })).catch((err) => {
+          refreshing2 = request("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: rt } }).then((tok) => adopt({ ...tok, user: tok.user || session.user })).catch((err) => {
             if (!err.network && (err.status === 400 || err.status === 401 || err.status === 403)) {
               save(null);
               throw new CloudError("Your sign-in has expired. Sign in again.", { status: err.status, authLost: true });
             }
             throw err;
           }).finally(() => {
-            refreshing = null;
+            refreshing2 = null;
           });
         }
-        return (await refreshing).access_token;
+        return (await refreshing2).access_token;
       },
       async signOut() {
         const tok = session?.access_token;
@@ -10159,16 +10526,20 @@ ${xref}
         return r;
       },
       /** PostgREST call with the user's token; one automatic retry after a 401 with a fresh token. */
-      async rest(path, opts = {}) {
+      async rest(path, opts2 = {}) {
         let token = await this.accessToken();
         if (!token) throw new CloudError("Not signed in.", { authLost: true });
         try {
-          return await request("/rest/v1" + path, { ...opts, token });
+          return await request("/rest/v1" + path, { ...opts2, token });
         } catch (err) {
           if (err.status !== 401) throw err;
           token = await this.accessToken({ force: true });
-          return request("/rest/v1" + path, { ...opts, token });
+          return request("/rest/v1" + path, { ...opts2, token });
         }
+      },
+      /** PostgREST call with the public anon key (no sign-in). Used to read the community corrections pool. */
+      async anonRest(path, opts2 = {}) {
+        return request("/rest/v1" + path, { ...opts2, token: anonKey });
       }
     };
   }
@@ -10182,7 +10553,7 @@ ${xref}
   var PAGE = 1e3;
   var BATCH = 200;
   var BACKOFF = [5e3, 2e4, 6e4, 3e5];
-  var keyOf = (store2, id) => store2 + "/" + id;
+  var keyOf = (store3, id) => store3 + "/" + id;
   var ms = (t) => {
     const n = Date.parse(t);
     return Number.isFinite(n) ? n : 0;
@@ -10196,7 +10567,7 @@ ${xref}
   }
   function recordsOf(data) {
     const out = [];
-    for (const store2 of STORES) for (const r of data[store2] || []) if (r && r.id != null) out.push({ store: store2, id: String(r.id), data: r });
+    for (const store3 of STORES) for (const r of data[store3] || []) if (r && r.id != null) out.push({ store: store3, id: String(r.id), data: r });
     out.push({ store: "settings", id: "settings", data: cloudSettings(data.settings) });
     return out;
   }
@@ -10206,9 +10577,9 @@ ${xref}
     for (const [key, json] of nextMap) {
       const before = prevMap.get(key);
       if (before === json) continue;
-      const [store2, ...rest] = key.split("/");
+      const [store3, ...rest] = key.split("/");
       const id = rest.join("/");
-      if (store2 === "settings") {
+      if (store3 === "settings") {
         let prevS = {};
         try {
           prevS = before ? JSON.parse(before) : {};
@@ -10217,16 +10588,16 @@ ${xref}
         const a = JSON.stringify(cloudSettings(prevS));
         const nextS = cloudSettings(JSON.parse(json));
         if (before && a === JSON.stringify(nextS)) continue;
-        ops.push({ store: store2, id, deleted: false, data: nextS, updated_at: nowIso2 });
+        ops.push({ store: store3, id, deleted: false, data: nextS, updated_at: nowIso2 });
       } else {
-        ops.push({ store: store2, id, deleted: false, data: JSON.parse(json), updated_at: nowIso2 });
+        ops.push({ store: store3, id, deleted: false, data: JSON.parse(json), updated_at: nowIso2 });
       }
     }
     for (const key of prevMap.keys()) {
       if (nextMap.has(key)) continue;
-      const [store2, ...rest] = key.split("/");
-      if (store2 === "settings") continue;
-      ops.push({ store: store2, id: rest.join("/"), deleted: true, data: {}, updated_at: nowIso2 });
+      const [store3, ...rest] = key.split("/");
+      if (store3 === "settings") continue;
+      ops.push({ store: store3, id: rest.join("/"), deleted: true, data: {}, updated_at: nowIso2 });
     }
     return ops;
   }
@@ -10272,15 +10643,15 @@ ${xref}
   function mergeLocalCopy(data, incoming) {
     const ops = [];
     const stamp = (r) => recordTs(r) || EPOCH;
-    for (const store2 of STORES) {
-      const arr = data[store2] || (data[store2] = []);
-      for (const r of incoming[store2] || []) {
+    for (const store3 of STORES) {
+      const arr = data[store3] || (data[store3] = []);
+      for (const r of incoming[store3] || []) {
         if (!r || r.id == null) continue;
         const i = arr.findIndex((x) => String(x.id) === String(r.id));
         if (i < 0) arr.push(r);
         else if (JSON.stringify(arr[i]) === JSON.stringify(r) || ms(stamp(r)) <= ms(stamp(arr[i]))) continue;
         else arr[i] = r;
-        ops.push({ store: store2, id: String(r.id), deleted: false, data: r, updated_at: stamp(r) });
+        ops.push({ store: store3, id: String(r.id), deleted: false, data: r, updated_at: stamp(r) });
       }
     }
     const defJson = JSON.stringify(cloudSettings(defaultSettings()));
@@ -10521,7 +10892,7 @@ ${xref}
   function isShareView(env) {
     return /^#\/show(\?|$)/.test(env.hash || "");
   }
-  function store(env, k) {
+  function store2(env, k) {
     try {
       return env.storage ? env.storage.getItem(k) : null;
     } catch {
@@ -10529,13 +10900,13 @@ ${xref}
     }
   }
   function isNever(env) {
-    return store(env, KEY_NEVER) === "1" || store(env, KEY_INSTALLED) === "1";
+    return store2(env, KEY_NEVER) === "1" || store2(env, KEY_INSTALLED) === "1";
   }
   function isInstalledFlag(env) {
-    return store(env, KEY_INSTALLED) === "1";
+    return store2(env, KEY_INSTALLED) === "1";
   }
   function isSnoozed(env) {
-    const until = Number(store(env, KEY_UNTIL));
+    const until = Number(store2(env, KEY_UNTIL));
     return Number.isFinite(until) && until > (env.now ?? Date.now());
   }
   function installMode(env) {
@@ -10547,7 +10918,7 @@ ${xref}
   function allowedHere(env) {
     if (isStandalone(env)) return false;
     if (isShareView(env)) return false;
-    if (isLocalhost(env) && store(env, KEY_TEST) !== "1") return false;
+    if (isLocalhost(env) && store2(env, KEY_TEST) !== "1") return false;
     return true;
   }
   function canOffer(env) {
@@ -10587,7 +10958,7 @@ ${xref}
       now: Date.now()
     };
   }
-  function lsSet(k, v) {
+  function lsSet2(k, v) {
     try {
       localStorage.setItem(k, v);
     } catch {
@@ -10618,7 +10989,7 @@ ${xref}
       emit();
     });
     window.addEventListener("appinstalled", () => {
-      lsSet(KEY_INSTALLED, "1");
+      lsSet2(KEY_INSTALLED, "1");
       deferred = null;
       emit();
     });
@@ -10634,17 +11005,17 @@ ${xref}
       outcome = choice && choice.outcome === "accepted" ? "accepted" : "dismissed";
     } catch {
     }
-    if (outcome === "accepted") lsSet(KEY_INSTALLED, "1");
-    else lsSet(KEY_UNTIL, String(snoozeUntil()));
+    if (outcome === "accepted") lsSet2(KEY_INSTALLED, "1");
+    else lsSet2(KEY_UNTIL, String(snoozeUntil()));
     emit();
     return outcome;
   }
   function snooze() {
-    lsSet(KEY_UNTIL, String(snoozeUntil()));
+    lsSet2(KEY_UNTIL, String(snoozeUntil()));
     emit();
   }
   function never() {
-    lsSet(KEY_NEVER, "1");
+    lsSet2(KEY_NEVER, "1");
     emit();
   }
   var SHARE_SVG = `<svg class="install-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg>`;
@@ -10800,7 +11171,7 @@ ${xref}
   }, onSignedOut: () => {
   } };
   var timers = [];
-  var wired = false;
+  var wired2 = false;
   var lastStatus = null;
   function enabled() {
     if (!cloudConfigured(SUPABASE_URL, SUPABASE_ANON_KEY)) return false;
@@ -10830,7 +11201,7 @@ ${xref}
       return null;
     }
   }
-  function lsSet2(k, v) {
+  function lsSet3(k, v) {
     try {
       localStorage.setItem(k, v);
     } catch {
@@ -10872,12 +11243,12 @@ ${xref}
     setScope(uid2);
     makeSync();
     await sync.ensureLoaded();
-    wire();
+    wire2();
     sync.syncNow();
   }
-  function wire() {
-    if (wired) return;
-    wired = true;
+  function wire2() {
+    if (wired2) return;
+    wired2 = true;
     const go = () => {
       if (cloud?.session && sync) sync.syncNow();
     };
@@ -10967,7 +11338,7 @@ ${xref}
       if (!resend) paint2();
       try {
         await cloud.sendCode(email);
-        lsSet2(LAST_EMAIL, email);
+        lsSet3(LAST_EMAIL, email);
         stage = "code";
         resendAt = Date.now() + 3e4;
       } catch (e) {
@@ -11053,12 +11424,12 @@ ${xref}
         no: "Not now"
       });
       if (!yes) {
-        lsSet2(LEGACY_DECLINED, JSON.stringify([.../* @__PURE__ */ new Set([...declinedList(), uid2])]));
+        lsSet3(LEGACY_DECLINED, JSON.stringify([.../* @__PURE__ */ new Set([...declinedList(), uid2])]));
         return 0;
       }
     }
     const n = await sync.adoptLocalCopy(info.data);
-    lsSet2(LEGACY_CLAIM, uid2);
+    lsSet3(LEGACY_CLAIM, uid2);
     sync.syncNow();
     return n;
   }
@@ -11107,11 +11478,12 @@ ${xref}
   }
   var PRIVACY_HTML = `<h3 style="margin-top:0">What is stored in your account</h3>
   <ul class="hint priv-list">
-    <li><strong>Stored:</strong> your shows, sales, buys, trades, expenses and show costs, your stock (with the costs and prices you typed), and your settings (tax rate, card fee, payment handles, opening cash). Also stored: the scan corrections you make (what the scanner saw, the card you chose, and a tiny artwork signature of a few hundred numbers, so a repeat scan finds the right card; never a photo). You can see or clear them in Settings.</li>
+    <li><strong>Stored:</strong> your shows, sales, buys, trades, expenses and show costs, your stock (with the costs and prices you typed), and your settings (tax rate, card fee, payment handles, opening cash, and whether you share community corrections). Also stored: the scan corrections you make (what the scanner saw, the card you chose, and a tiny artwork signature of a few hundred numbers, so a repeat scan finds the right card; never a photo). You can see or clear your own corrections in Settings.</li>
+    <li><strong>Community corrections:</strong> when \u201CShare and use community corrections\u201D is on and you are signed in, a correction you make is also sent to a shared pool (the card details and tiny artwork signature only, never a photo and never your email or user id). Other vendors only see a match after at least three people have confirmed the same card. You can turn this off in Settings; your own corrections still stay in your account.</li>
     <li><strong>Your email</strong> is used only to sign you in with a one-time code.</li>
     <li><strong>Ask tab (Professor):</strong> the questions you type there are sent to an AI service (Google Gemini) to write the answer. Only a daily message count is kept in your account, not the text of your chats. The chat stays on this device until you tap New chat or sign out. If you rename Professor, the new name is sent with your question so it knows what to call itself; its name and picture are kept only on this device, never uploaded.</li>
     <li><strong>Not stored:</strong> your PSA API token (it stays on this device), card photos you scan (read on the device and never uploaded; a batch scan keeps small thumbnails on this device only until you add or discard the cards), and which show is running right now.</li>
-    <li>Only you, when signed in, can read or change your records (row-level security in the database). Shared show links contain only the fields you choose to share and are not tied to your account.</li>
+    <li>Only you, when signed in, can read or change your records (row-level security in the database). The community corrections pool is an exception: it is a public consensus list with no names or user ids. Shared show links contain only the fields you choose to share and are not tied to your account.</li>
     <li>Your data is also kept on each device so the app is fast and works offline.</li>
   </ul>`;
   async function accountCardHtml() {
@@ -11719,12 +12091,12 @@ ${xref}
   function loadProfileFor(uid2) {
     if (profileUid === uid2) return;
     profileUid = uid2;
-    let store2 = null;
+    let store3 = null;
     try {
-      store2 = localStorage;
+      store3 = localStorage;
     } catch {
     }
-    profile = store2 ? loadProfile(store2, uid2) : normalizeProfile(null);
+    profile = store3 ? loadProfile(store3, uid2) : normalizeProfile(null);
   }
   var botName = () => displayName2(profile.name);
   var askPlaceholder = (name) => {
@@ -11752,12 +12124,12 @@ ${xref}
     paint();
   }
   function saveProfile2(next) {
-    let store2 = null;
+    let store3 = null;
     try {
-      store2 = localStorage;
+      store3 = localStorage;
     } catch {
     }
-    const saved = store2 ? saveProfile(store2, profileUid, next) : null;
+    const saved = store3 ? saveProfile(store3, profileUid, next) : null;
     profile = saved || normalizeProfile(next);
     return !!saved;
   }
@@ -12331,6 +12703,12 @@ ${xref}
     setRoundListUp(state.settings.roundListUp);
     state.corrections = data.corrections || [];
     setCorrections(state.corrections);
+    setCommunityEnabled(state.settings.shareCommunityCorrections !== false);
+    loadCacheIntoLive();
+    refreshIfStale().catch(() => {
+    });
+    flushQueue().catch(() => {
+    });
   }
   function parseRoute() {
     const raw = (location.hash || "#/").replace(/^#/, "") || "/";
@@ -12715,14 +13093,14 @@ ${xref}
   }
   function variantSelect(name, current) {
     const cur = String(current || "");
-    const opts = VARIANT_CHOICES.slice();
-    if (cur && !opts.includes(cur)) opts.unshift(cur);
-    return `<select name="${name}"><option value="">Not set</option>${opts.map((v) => `<option value="${esc10(v)}"${v === cur ? " selected" : ""}>${esc10(v)}</option>`).join("")}</select>`;
+    const opts2 = VARIANT_CHOICES.slice();
+    if (cur && !opts2.includes(cur)) opts2.unshift(cur);
+    return `<select name="${name}"><option value="">Not set</option>${opts2.map((v) => `<option value="${esc10(v)}"${v === cur ? " selected" : ""}>${esc10(v)}</option>`).join("")}</select>`;
   }
   function languageSelect(name, current) {
     const cur = normalizeLanguage(current);
-    const opts = LANGUAGES.includes(cur) ? LANGUAGES : [cur, ...LANGUAGES];
-    return `<select name="${name}">${opts.map((v) => `<option value="${esc10(v)}"${v === cur ? " selected" : ""}>${esc10(v)}</option>`).join("")}</select>`;
+    const opts2 = LANGUAGES.includes(cur) ? LANGUAGES : [cur, ...LANGUAGES];
+    return `<select name="${name}">${opts2.map((v) => `<option value="${esc10(v)}"${v === cur ? " selected" : ""}>${esc10(v)}</option>`).join("")}</select>`;
   }
   function cardLookupField(prefix, values = {}) {
     const img = safeImg3(values.imageUrl);
@@ -13504,14 +13882,14 @@ ${xref}
   function viewShowForm(id) {
     const show = id ? state.shows.find((s2) => s2.id === id) : null;
     const s = show || { name: "", dateStart: todayISO(), dateEnd: todayISO(), location: "McAllen, TX", tableCostCents: 0, notes: "", taxMode: "inherit", taxRateBps: null };
-    const start = s.dateStart || s.date || todayISO();
-    const end = s.dateEnd || start;
+    const start2 = s.dateStart || s.date || todayISO();
+    const end = s.dateEnd || start2;
     return `<p><a href="${id ? "#/shows/" + esc10(id) : "#/shows"}">\u2190 Back</a></p>
     <h1>${id ? "Edit show" : "New show"}</h1>
     <form id="show-form" class="card">
       <label class="field"><span class="lbl">Name</span><input name="name" required value="${esc10(s.name)}" placeholder="e.g. McAllen Civic Center"></label>
       <div class="grid-2">
-        <label class="field"><span class="lbl">Start date</span><input name="dateStart" type="date" required value="${esc10(start)}"></label>
+        <label class="field"><span class="lbl">Start date</span><input name="dateStart" type="date" required value="${esc10(start2)}"></label>
         <label class="field"><span class="lbl">End date</span><input name="dateEnd" type="date" required value="${esc10(end)}"></label>
       </div>
       <p class="hint">Use the same start and end for a one-day table. Multi-day shows stay one event in the books.</p>
@@ -13931,6 +14309,10 @@ ${xref}
       await putCorrection(rec);
     } catch {
     }
+    try {
+      if (communityEnabled()) await enqueueOrSubmit(rec);
+    } catch {
+    }
   }
   function openBatchScan(view) {
     openBatchScanner({
@@ -14183,7 +14565,14 @@ ${xref}
     const rows = list.map((e) => `<li data-corr="${esc10(e.id)}"><span>${esc10(describeEntry(e))}${e.finish || e.print ? ` <span class="hint">\xB7 ${esc10(composeVariant(e.finish, e.print))}</span>` : ""}<br><span class="hint">Scanner saw \u201C${esc10([e.number ? e.number + (e.total ? "/" + e.total : "") : "", e.name].filter(Boolean).join(" \xB7 ") || "?")}\u201D</span></span> <button type="button" class="btn" data-corr-del="${esc10(e.id)}">Remove</button></li>`).join("");
     return `<div class="card" id="corr-card">
     <h2 style="margin-top:0">Learned scan corrections</h2>
-    <p class="hint">When you fix a scan (pick a different card, or search and choose one), VendorFriendly remembers what the scanner saw and the card you chose, so the next time it goes straight to the right match. It keeps the number and name it read, the card you picked and a tiny artwork signature (a few hundred numbers, not a photo). They are stored on this device${signedInEmail() ? " and in your account, so your other devices learn them too" : " (sign in to also keep them in your account)"}. Photos are never uploaded.</p>
+    <p class="hint">When you fix a scan (pick a different card, or search and choose one), VendorFriendly remembers what the scanner saw and the card you chose, so the next time it goes straight to the right match. It keeps the number and name it read, the card you picked and a tiny artwork signature (a few hundred numbers, not a photo). Your own corrections are stored on this device${signedInEmail() ? " and in your account, so your other devices learn them too" : " (sign in to also keep them in your account)"}. Photos are never uploaded.</p>
+    <div class="toggle" style="margin:12px 0">
+      <div>
+        <strong>Share and use community corrections</strong>
+        <p class="hint" style="margin:4px 0 0">When this is on, a correction you make can help other vendors once at least three people have confirmed the same card, and you can use those shared matches. Only the card details and a tiny artwork signature are shared, never photos. You have to be signed in to send a correction; until then it waits on this device. Your own corrections always come first. Off: only your own corrections are used, and nothing is sent to the shared pool.</p>
+      </div>
+      <button type="button" class="switch" id="community-corr-switch" role="switch" aria-checked="${state.settings.shareCommunityCorrections !== false ? "true" : "false"}"><i></i></button>
+    </div>
     <p id="corr-count"><strong>${list.length}</strong> learned correction${list.length === 1 ? "" : "s"}.</p>
     ${list.length ? `<details id="corr-details"><summary>View</summary><ul class="priv-list" id="corr-list" style="list-style:none;padding:0">${rows}</ul></details>
     <button type="button" class="btn btn-danger" id="corr-clear" style="margin-top:8px">Clear all learned corrections</button>` : ""}
@@ -14287,6 +14676,20 @@ ${xref}
       render();
       const d = $7("#corr-details");
       if (d) d.open = true;
+    });
+    const csw = $7("#community-corr-switch");
+    csw?.addEventListener("click", async () => {
+      const on = csw.getAttribute("aria-checked") !== "true";
+      csw.setAttribute("aria-checked", on ? "true" : "false");
+      await saveSettings({ shareCommunityCorrections: on });
+      await refresh();
+      if (on) {
+        try {
+          await flushQueue();
+        } catch {
+        }
+      }
+      toast(on ? "Community corrections are on." : "Community corrections are off. Only your own corrections will be used.");
     });
     const rsw = $7("#round-switch");
     rsw?.addEventListener("click", () => rsw.setAttribute("aria-checked", rsw.getAttribute("aria-checked") !== "true" ? "true" : "false"));
@@ -14610,6 +15013,11 @@ ${xref}
     after();
   }
   async function startApp() {
+    start({
+      getCloud: () => cloudClient(),
+      getEnabled: () => state.settings && state.settings.shareCommunityCorrections !== false,
+      getUserId: () => userId()
+    });
     await refresh();
     state.ready = true;
     render();
@@ -14656,6 +15064,11 @@ ${xref}
       navigator.serviceWorker.register("./sw.js").catch(() => {
       });
     }
+    start({
+      getCloud: () => cloudClient(),
+      getEnabled: () => state.settings && state.settings.shareCommunityCorrections !== false,
+      getUserId: () => userId()
+    });
     const mode = await boot({
       toast,
       refreshAndRender: async (o) => {
@@ -14688,7 +15101,9 @@ ${xref}
     todayTotals,
     closeOverlay,
     scanner: scanner_exports,
-    cashOnHand: () => cashOnHandCents(state.entries, showsById(), state.settings)
+    cashOnHand: () => cashOnHandCents(state.entries, showsById(), state.settings),
+    community: community_exports,
+    corrections: corrections_exports
   };
 })();
 
