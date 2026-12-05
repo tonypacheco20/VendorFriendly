@@ -936,6 +936,310 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
 .list-note { display: block; margin-top: 4px; }
 .bs-backup { margin: 6px 0; padding: 6px 10px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.12)); }
 
+/* ---------- Live batch scanner (DeckTradr-style camera + tray) ---------- */
+.batch-screen.scan-live {
+  background: #0b0a0c;
+  color: #f4f1ec;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+.batch-screen.scan-live .scan-cam {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* Fixed in-flow spacer so the camera / outline never resize when the tray fills in. */
+.bs-reserve {
+  flex: 0 0 148px;
+  height: 148px;
+  pointer-events: none;
+}
+.bs-bottom {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+.bs-bottom > * { pointer-events: auto; }
+.batch-screen.scan-live .scan-guide {
+  border: 3px solid #3dca86;
+  border-radius: 18px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+}
+.batch-screen.scan-live .scan-guide::after { display: none; }
+.bs-hit {
+  position: absolute; inset: 0;
+  z-index: 2;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.bs-top {
+  position: absolute; left: 0; right: 0; top: 0;
+  z-index: 4;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px;
+  padding-top: max(10px, env(safe-area-inset-top));
+  pointer-events: none;
+}
+.bs-top > * { pointer-events: auto; }
+.bs-icon-btn, .bs-pill, .bs-chip-bar button, .bs-tools button {
+  appearance: none; border: 0; cursor: pointer;
+  color: #fff;
+  background: rgba(28, 28, 30, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.bs-icon-btn {
+  width: 42px; height: 42px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.15rem; line-height: 1;
+}
+.bs-icon-btn[aria-pressed="true"], .bs-tools button[aria-pressed="true"], .bs-chip-bar button[aria-pressed="true"] {
+  background: #f4f1ec; color: #121014;
+}
+.bs-pill {
+  display: inline-flex; align-items: stretch;
+  border-radius: 999px; overflow: hidden; min-height: 42px;
+}
+.bs-pill button {
+  appearance: none; border: 0; background: transparent; color: inherit;
+  padding: 0 14px; font-weight: 650; cursor: pointer;
+}
+.bs-pill .bs-pill-set {
+  border-left: 1px solid rgba(255,255,255,0.28);
+  padding: 0 12px;
+  display: inline-flex; align-items: center;
+}
+.bs-hint {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(20, 18, 22, 0.55);
+  color: #fff;
+  font-size: 0.88rem; font-weight: 650;
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: 90%;
+  text-shadow: 0 1px 2px #000;
+}
+.bs-dock {
+  position: relative; z-index: 5;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px 6px;
+  background: linear-gradient(180deg, transparent, rgba(11,10,12,0.55) 30%);
+}
+.bs-chip-bar, .bs-tools {
+  display: inline-flex; align-items: stretch;
+  border-radius: 999px; overflow: hidden;
+  background: rgba(28, 28, 30, 0.78);
+  backdrop-filter: blur(10px);
+}
+.bs-chip-bar button, .bs-tools button {
+  background: transparent;
+  padding: 9px 12px;
+  font-weight: 650;
+  font-size: 0.92rem;
+  min-height: 40px;
+}
+.bs-tools button { padding: 9px 11px; }
+.bs-menu, .bs-help, .bs-search-sheet, .bs-comps, .bs-alts {
+  position: absolute; z-index: 8;
+  background: var(--surface, #1c191c);
+  color: var(--ink, #f4f1ec);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.bs-menu {
+  top: calc(56px + env(safe-area-inset-top));
+  left: 50%; transform: translateX(-50%);
+  width: min(280px, calc(100% - 24px));
+  border-radius: 16px;
+  padding: 8px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.bs-menu button, .bs-menu label {
+  width: 100%; text-align: left; justify-content: flex-start;
+  background: transparent; border: 0; color: inherit;
+  padding: 10px 12px; border-radius: 10px; cursor: pointer;
+  font-weight: 650;
+}
+.bs-menu button:hover, .bs-menu label:hover { background: var(--surface-2); }
+.bs-help {
+  left: 12px; right: 12px; bottom: 12px;
+  border-radius: 16px; padding: 14px 16px;
+  font-size: 0.92rem;
+}
+.bs-help h3 { margin: 0 0 8px; font-size: 1rem; }
+.bs-help p { margin: 0 0 8px; }
+.bs-tray {
+  position: relative; z-index: 6;
+  background: #1a181b;
+  color: #f4f1ec;
+  border-radius: 22px 22px 0 0;
+  padding: 8px 14px calc(12px + env(safe-area-inset-bottom));
+  max-height: 46vh;
+  display: flex; flex-direction: column;
+  box-shadow: 0 -8px 28px rgba(0,0,0,0.35);
+}
+.bs-tray-empty {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; color: #b7b3ae; font-weight: 650;
+}
+.bs-tray-head {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+  padding: 4px 2px 10px;
+}
+.bs-tray-total-lbl { display: block; font-size: 0.75rem; color: #b7b3ae; font-weight: 650; }
+.bs-tray-total { font-size: 1.55rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.bs-add {
+  appearance: none; border: 0; cursor: pointer;
+  background: #5eead4; color: #08201c;
+  font-weight: 800; font-size: 1rem;
+  border-radius: 999px; padding: 10px 16px;
+  min-height: 42px;
+}
+.bs-add[disabled] { opacity: 0.45; cursor: default; }
+.bs-tray-list { overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 14px; }
+.bs-card {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  grid-template-rows: auto auto auto;
+  gap: 2px 12px;
+  align-items: start;
+}
+.bs-card-pic {
+  grid-row: 1 / span 3;
+  position: relative;
+  width: 74px; height: 104px;
+  border-radius: 10px; overflow: hidden;
+  background: #2a262a;
+  padding: 0; border: 0; cursor: pointer;
+}
+.bs-card-pic img, .bs-card-pic .thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bs-lang {
+  position: absolute; top: 6px; right: 6px;
+  background: #fff; color: #111; font-size: 0.62rem; font-weight: 800;
+  padding: 1px 4px; border-radius: 4px;
+}
+.bs-alts-btn {
+  position: absolute; left: 6px; bottom: 6px;
+  background: rgba(0,0,0,0.72); color: #fff;
+  font-size: 0.68rem; font-weight: 700;
+  padding: 2px 6px; border-radius: 999px;
+  border: 0; cursor: pointer;
+}
+.bs-card-name { font-size: 1.2rem; font-weight: 750; line-height: 1.15; margin: 2px 0 0; }
+.bs-card-sub { margin: 0; color: #b7b3ae; font-size: 0.86rem; }
+.bs-card-tools { display: flex; gap: 4px; justify-content: flex-end; }
+.bs-card-tools button {
+  appearance: none; border: 0; background: transparent; color: #d0cdc8;
+  width: 36px; height: 36px; border-radius: 8px; cursor: pointer; font-size: 1.05rem;
+}
+.bs-card-price {
+  grid-column: 2;
+  font-size: 1.7rem; font-weight: 800; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  margin: 6px 0 2px;
+}
+.bs-card-price.is-pending { color: #b7b3ae; font-size: 1.15rem; font-weight: 650; }
+.bs-card-foot {
+  grid-column: 2 / span 2;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 4px; flex-wrap: wrap;
+}
+.bs-qty, .bs-cond {
+  display: inline-flex; align-items: center;
+  background: rgba(255,255,255,0.08);
+  border-radius: 999px; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.bs-qty button, .bs-cond select, .bs-cond button {
+  appearance: none; border: 0; background: transparent; color: inherit;
+  min-width: 36px; min-height: 36px; cursor: pointer; font-weight: 700;
+}
+.bs-cond select { padding: 0 8px; }
+.bs-verify-btn {
+  appearance: none; border: 0; cursor: pointer;
+  background: #3dca86; color: #082014;
+  font-weight: 800; border-radius: 999px; padding: 6px 12px; font-size: 0.8rem;
+}
+.bs-verify-btn.check { background: #f0b060; color: #2a1600; }
+.bs-verify-btn.bad { background: #e23a32; color: #fff; }
+.bs-comps-btn {
+  appearance: none; cursor: pointer;
+  background: transparent; color: #fff;
+  border: 2px solid transparent;
+  border-radius: 999px; padding: 7px 14px; font-weight: 750;
+  background-image: linear-gradient(#1a181b, #1a181b), linear-gradient(90deg, #5eead4, #c084fc, #f0b060);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+.bs-badge-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.bs-comps {
+  left: 0; right: 0; bottom: 0;
+  top: auto;
+  max-height: min(92vh, 760px);
+  border-radius: 22px 22px 0 0;
+  padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column;
+  overflow: auto;
+}
+.bs-comps-head { display: flex; align-items: flex-start; gap: 12px; }
+.bs-comps-head img, .bs-comps-head .thumb { width: 56px; height: 78px; object-fit: cover; border-radius: 8px; background: #2a262a; }
+.bs-comps-head h3 { margin: 0; font-size: 1.25rem; }
+.bs-comps-head p { margin: 2px 0 0; color: var(--muted); }
+.bs-comps-close { margin-left: auto; }
+.bs-src-tabs { display: flex; gap: 4px; margin: 16px 0 12px; border-bottom: 1px solid var(--line); }
+.bs-src-tabs button {
+  flex: 1; appearance: none; border: 0; background: transparent; color: var(--muted);
+  padding: 8px 4px 10px; font-weight: 700; cursor: pointer; border-bottom: 2px solid transparent;
+}
+.bs-src-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.bs-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.bs-tile {
+  appearance: none; border: 1px solid var(--line); background: var(--surface-2);
+  border-radius: 12px; padding: 10px 4px; text-align: center; cursor: pointer; color: inherit;
+}
+.bs-tile[aria-pressed="true"] { border: 2px solid #5eead4; background: rgba(94,234,212,0.08); }
+.bs-tile b { display: block; font-size: 0.95rem; }
+.bs-tile small { display: block; color: var(--muted); font-size: 0.68rem; }
+.bs-est { margin: 12px 0; color: var(--muted); font-size: 0.88rem; }
+.bs-est strong { color: var(--ink); }
+.bs-comps-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.bs-comps-actions .btn { width: 100%; justify-content: center; }
+.bs-search-sheet {
+  left: 0; right: 0; bottom: 0; top: 18vh;
+  border-radius: 22px 22px 0 0;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  overflow: auto;
+}
+.bs-alts {
+  left: 12px; right: 12px; bottom: 12px;
+  border-radius: 16px; padding: 10px;
+  max-height: 50vh; overflow: auto;
+}
+.bs-live-util { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.batch-screen.scan-live .scan-cam-off { min-height: 180px; flex: 1 1 auto; }
+.batch-screen.scan-live .scan-cam-off .scan-msg { max-width: 360px; }
+.batch-screen.scan-live .bs-denied-actions {
+  position: absolute; left: 0; right: 0; top: 42%; z-index: 5;
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 8px 12px 16px;
+}
+
+@media (min-width: 640px) {
+  .bs-tray, .bs-dock, .bs-comps, .bs-search-sheet, .bs-bottom, #bs-tray-host { max-width: 560px; margin-left: auto; margin-right: auto; width: 100%; }
+  .bs-hint { font-size: 0.95rem; }
+}
+
   </style>
   <script>
   (function () {
@@ -1922,6 +2226,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   function titleCase(s) {
     return String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim().replace(/(^|[\s(\-/])([a-z])/g, (m, p, c) => p + c.toUpperCase()).replace(/\b(Ex|Gx|Vmax|Vstar|Vunion|Tcg)\b/g, (w) => w.toUpperCase());
   }
+  var VARIETY_WORDS = /\b(REVERSE\s+HOLO|REV\s+HOLO|REVERSE\s+FOIL|NON[- ]?HOLO|HOLO|FOIL|1ST\s+EDITION|FIRST\s+EDITION|SHADOWLESS|UNLIMITED)\b/gi;
   function splitSubject(subject) {
     let s = String(subject ?? "").replace(/\s+/g, " ").trim();
     if (!s) return { name: "", variety: "" };
@@ -1952,6 +2257,58 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     else if (/NON[- ]?HOLO/.test(t)) finish = "nonholo";
     else if (/HOLO|FOIL/.test(t)) finish = "holo";
     return composeVariant(finish, print);
+  }
+  function parseLabelText(text) {
+    const raw = String(text ?? "");
+    const lines = raw.split(/\r?\n/).map((l) => l.replace(/[|_~]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+    const out = { year: "", set: "", name: "", number: "", variety: "", grade: "", qualifier: "", gradeLabel: "", certs: extractCertCandidates(raw) };
+    const joined = lines.join("\n");
+    const y = joined.match(/\b(19[89]\d|20[0-3]\d)\b/);
+    if (y) out.year = y[1];
+    const g = parseGrade(lines.filter((l) => /GEM|MINT|NM|EX|VG|GOOD|POOR|PR\b|AUTH|PSA/i.test(l)).join(" ") || joined);
+    out.grade = g.grade;
+    out.qualifier = g.qualifier;
+    out.gradeLabel = g.label;
+    if (!out.grade) {
+      const wordAt = lines.findIndex((l) => /\b(GEM[ -]?MT|GEM[ -]?MINT|MINT|NM[ -]?MT|NM|EX[ -]?MT|EX|VG[ -]?EX|VG|GOOD|POOR|AUTHENTIC)\b/i.test(l));
+      if (wordAt >= 0) {
+        const word = parseGrade(lines[wordAt]);
+        if (word.grade === "A") {
+          out.grade = "A";
+          out.gradeLabel = "AUTHENTIC";
+        } else {
+          for (let k = Math.max(0, wordAt - 1); k < Math.min(lines.length, wordAt + 4); k++) {
+            const t = lines[k].replace(/^(\d)\s+(\d)$/, "$1$2").replace(/[^0-9.]/g, "");
+            const ng = normalizeGrade(t);
+            if (ng && lines[k].replace(/[\d\s.]/g, "") === "" && !(t.length >= 7)) {
+              const p2 = parseGrade(lines[wordAt] + " " + ng);
+              out.grade = ng;
+              out.gradeLabel = p2.label;
+              break;
+            }
+          }
+        }
+      }
+    }
+    const num3 = joined.match(/(?:^|\s)#\s?([A-Z]{0,4}\d{1,3}[A-Z]?)\b/i);
+    if (num3) out.number = num3[1].replace(/^0+(?=\d)/, "");
+    const yearLine = lines.find((l) => out.year && l.includes(out.year));
+    if (yearLine) {
+      out.set = titleCase(yearLine.replace(out.year, "").replace(/[^A-Za-z0-9&' .-]/g, " ").replace(/\s+/g, " ").trim());
+    }
+    const isNoise = (l) => /^\d+$/.test(l.replace(/\s/g, "")) || /\b(GEM|MINT|NM|EX-?MT|VG|GOOD|POOR|AUTHENTIC)\b.*\d/i.test(l) || out.year && l.includes(out.year) || /\bPSA\b/i.test(l) || /^(1ST EDITION|SHADOWLESS|UNLIMITED|HOLO|REVERSE HOLO)$/i.test(l);
+    let nameLine = lines.find((l) => /#\s?[A-Z]{0,4}\d/i.test(l) && !isNoise(l));
+    if (nameLine) nameLine = nameLine.replace(/#\s?[A-Z]{0,4}\d{1,3}[A-Z]?/i, "").trim();
+    if (!nameLine) nameLine = lines.filter((l) => !isNoise(l) && /[A-Za-z]{3,}/.test(l)).sort((a, b) => b.length - a.length)[0] || "";
+    const split = splitSubject(nameLine.replace(/[^A-Za-z0-9'.\- é]/g, " ").replace(/\s+/g, " ").trim());
+    out.name = split.name;
+    const varSet = [];
+    for (const w of [split.variety, ...joined.match(VARIETY_WORDS) || []]) {
+      const k = String(w || "").toUpperCase().replace(/\s+/g, " ").trim();
+      if (k && !varSet.some((x) => x.toUpperCase() === k)) varSet.push(String(w).trim());
+    }
+    out.variety = varSet.join(" ");
+    return out;
   }
   function parseLabelWords(words2, size) {
     const W = size.width || Math.max(...words2.map((w) => w.x1), 1);
@@ -4090,6 +4447,12 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   var loading = null;
   var TTL_FULL = 6 * 3600 * 1e3;
   var TTL_PARTIAL = 3 * 60 * 1e3;
+  function fallbackReady() {
+    return !!(cache && cache.cards && cache.cards.length);
+  }
+  function preloadFallback(opts2) {
+    return loadFallbackCards(opts2).catch(() => null);
+  }
   async function loadFallbackCards(opts2 = {}) {
     const now = Date.now();
     if (cache && now - cache.at < (cache.partial ? TTL_PARTIAL : TTL_FULL)) return cache.cards;
@@ -4201,6 +4564,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     }
     return out;
   }
+  var isFallbackCard = (c) => !!c && (c.tcgSourceId === PRICES_SOURCE_ID && String(c.apiId || "").startsWith(FALLBACK_ID_PREFIX));
 
   // js/artmatch.js
   var GW = 12;
@@ -4414,7 +4778,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     }
   }
   var retry = { delayMs: 350 };
-  async function fetchWithRetry(url, { signal, tries = 4, timeoutMs = 9e3 } = {}) {
+  async function fetchWithRetry(url, { signal, tries = 2, timeoutMs = 2500 } = {}) {
     let last;
     for (let i = 0; i < tries; i++) {
       if (signal && signal.aborted) throw new DOMException("Aborted", "AbortError");
@@ -4465,7 +4829,81 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       return null;
     }
   }
-  async function queryCards(q, { signal, pageSize = 12, newest = false } = {}) {
+  var QUERY_TTL_MS = 24 * 60 * 60 * 1e3;
+  var queryMem = /* @__PURE__ */ new Map();
+  function queryKey(q, pageSize, newest) {
+    return q + "\0" + pageSize + "\0" + (newest ? "1" : "0");
+  }
+  function cloneCards(list) {
+    return (list || []).map((c) => ({ ...c }));
+  }
+  function memGet(key) {
+    const h = queryMem.get(key);
+    if (h && Date.now() - h.at < QUERY_TTL_MS) return cloneCards(h.cards);
+    return null;
+  }
+  function memSet(key, cards) {
+    queryMem.set(key, { at: Date.now(), cards: cloneCards(cards) });
+  }
+  function idbOpen() {
+    if (typeof indexedDB === "undefined") return Promise.resolve(null);
+    return new Promise((res) => {
+      try {
+        const r = indexedDB.open("vendorfriendly-catq", 1);
+        r.onupgradeneeded = () => {
+          try {
+            r.result.createObjectStore("q");
+          } catch {
+          }
+        };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+      } catch {
+        res(null);
+      }
+    });
+  }
+  async function idbGet3(key) {
+    try {
+      const db2 = await idbOpen();
+      if (!db2) return null;
+      return await new Promise((res) => {
+        const req = db2.transaction("q", "readonly").objectStore("q").get(key);
+        req.onsuccess = () => res(req.result || null);
+        req.onerror = () => res(null);
+      });
+    } catch {
+      return null;
+    }
+  }
+  async function idbPut2(key, rec) {
+    try {
+      const db2 = await idbOpen();
+      if (!db2) return;
+      await new Promise((res) => {
+        const req = db2.transaction("q", "readwrite").objectStore("q").put(rec, key);
+        req.onsuccess = () => res();
+        req.onerror = () => res();
+      });
+    } catch {
+    }
+  }
+  function preloadScanner() {
+    loadIndex().catch(() => {
+    });
+    preloadFallback();
+  }
+  async function queryCards(q, { signal, pageSize = 12, newest = false, skipCache = false } = {}) {
+    const key = queryKey(q, pageSize, newest);
+    if (!skipCache) {
+      const hit = memGet(key);
+      if (hit) return hit;
+      const disk = await idbGet3(key);
+      if (disk && Array.isArray(disk.cards) && Date.now() - (disk.at || 0) < QUERY_TTL_MS) {
+        memSet(key, disk.cards);
+        return cloneCards(disk.cards);
+      }
+    }
     if (apiIsDown()) {
       try {
         const c = await localQuery(q, { pageSize, newest });
@@ -4475,7 +4913,10 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       }
     }
     try {
-      return await queryApi(q, { signal, pageSize, newest });
+      const c = await queryApi(q, { signal, pageSize, newest });
+      memSet(key, c);
+      idbPut2(key, { at: Date.now(), cards: cloneCards(c) });
+      return c;
     } catch (err) {
       if (err && err.name === "AbortError") throw err;
       if (err.status && err.status < 500 && err.status !== 429) throw err;
@@ -4500,15 +4941,36 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const body = await res.json();
     return (body.data || []).map(normalizeCard).filter(Boolean);
   }
-  async function scanLookup(hints, { signal, card, sig } = {}) {
+  async function scanLookup(hints, { signal, card, sig, onPartial } = {}) {
     const tried = [];
-    const deadline = Date.now() + 4e4;
+    const t0 = Date.now();
+    const timing = { local: 0, api: 0, enrich: 0, art: 0, total: 0 };
+    const deadline = t0 + 12e3;
     const pool = /* @__PURE__ */ new Map();
     let error = null;
+    const sameCard = (a, b) => a && b && sameNumber(a.number, b.number) && nameSimilarity(a.name || "", b.name || "") >= 0.88;
     const add = (cards, tag) => {
       for (const c of cards) {
+        if (!c || !c.apiId) continue;
+        if (!isFallbackCard(c)) {
+          for (const [id, prev2] of pool) {
+            if (isFallbackCard(prev2) && sameCard(prev2, c)) {
+              pool.delete(id);
+              break;
+            }
+          }
+        } else if ([...pool.values()].some((p) => !isFallbackCard(p) && sameCard(p, c))) {
+          continue;
+        }
         const prev = pool.get(c.apiId);
         pool.set(c.apiId, { ...c, via: prev ? prev.via + "+" + tag : tag });
+      }
+    };
+    const runLocal = async (q, tag, pageSize, newest = false) => {
+      if (!fallbackReady()) return;
+      try {
+        add(await localQuery(q, { pageSize, newest }), "local-" + tag);
+      } catch {
       }
     };
     const run = async (q, tag, pageSize, newest = false) => {
@@ -4524,39 +4986,59 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         error = err.status === 429 ? "The card catalog is busy. Try again in a moment." : "Could not reach the card catalog.";
       }
     };
+    const runAll = async (jobs) => {
+      await Promise.all(jobs.map((j) => run(...j)));
+    };
     const hyps = [];
     if (hints.number) hyps.push({ number: hints.number, total: hints.total });
     for (const a of hints.alts || []) hyps.push(a);
     const nameTokens = nameSearchTokens(hints.name || "");
+    const preciseJobs = [];
     for (const h of hyps) {
       const pr = promoQueries(h.number);
-      if (!pr.length) continue;
-      for (const q of pr) {
-        await run(q, "promo", 12);
-        if ([...pool.values()].some((c) => c.via.includes("promo") && sameNumber(c.number, h.number))) break;
+      if (pr.length) {
+        for (const q of pr) preciseJobs.push([q, "promo", 12]);
+        break;
       }
-      for (const c of pool.values()) if (c.via.includes("promo") && sameNumber(c.number, h.number)) c.promoHit = true;
-      if ([...pool.values()].some((c) => c.promoHit)) break;
     }
-    for (const h of hyps) {
-      const n = escapeLucene(h.number);
-      if (!n) continue;
-      if (promoQueries(h.number).length && [...pool.values()].some((c) => c.promoHit)) break;
-      if (/^(TG|GG)\d{1,3}$/i.test(n)) {
-        await run('number:"' + n.toUpperCase() + '"', "gallery", 12);
-      } else if (h.total) {
-        await run('number:"' + n + '" set.printedTotal:' + Number(h.total), "num+total", 12);
-      } else {
-        const extra = nameTokens[0] ? ' name:"' + escapeLucene(nameTokens[0]) + '*"' : "";
-        await run('number:"' + n + '"' + extra, "num", 12);
+    if (!preciseJobs.length) {
+      for (const h of hyps) {
+        const n = escapeLucene(h.number);
+        if (!n) continue;
+        if (/^(TG|GG)\d{1,3}$/i.test(n)) preciseJobs.push(['number:"' + n.toUpperCase() + '"', "gallery", 12]);
+        else if (h.total) preciseJobs.push(['number:"' + n + '" set.printedTotal:' + Number(h.total), "num+total", 12]);
+        else {
+          const extra = nameTokens[0] ? ' name:"' + escapeLucene(nameTokens[0]) + '*"' : "";
+          preciseJobs.push(['number:"' + n + '"' + extra, "num", 12]);
+        }
+        if (preciseJobs.length) break;
       }
-      if ([...pool.values()].some((c) => c.via.includes("num"))) break;
+    }
+    if (fallbackReady() && preciseJobs.length) {
+      await Promise.all(preciseJobs.map((j) => runLocal(...j)));
+      timing.local = Date.now() - t0;
+    }
+    const emitPartial = async () => {
+      if (!onPartial || !pool.size) return;
+      try {
+        let ranked2 = rankCandidates([...pool.values()], hints, hyps);
+        ranked2 = await applyCorrection(ranked2, hints, { card, sig, signal });
+        onPartial({ cards: ranked2, partial: true, tried, fallback: usingBackupCatalog() });
+      } catch (err) {
+        if (err && err.name === "AbortError") throw err;
+      }
+    };
+    if (pool.size) await emitPartial();
+    const tApi0 = Date.now();
+    if (preciseJobs.length) await runAll(preciseJobs);
+    for (const c of pool.values()) {
+      if (String(c.via || "").includes("promo") && hyps.some((h) => sameNumber(c.number, h.number))) c.promoHit = true;
     }
     let strong = [...pool.values()].filter((c) => c.number && hyps.some((h) => sameNumber(c.number, h.number) && (!h.total || Number(c.printedTotal) === Number(h.total))));
     let bestNameHit = strong.some((c) => nameSimilarity(c.name, hints.name || "") >= 0.7);
     const expansions = secretRareExpansions(hyps[0]);
     if (expansions.length && !bestNameHit) {
-      for (const e of expansions) await run('number:"' + e.number + '" set.printedTotal:' + Number(e.total), "secret", 12);
+      await runAll(expansions.map((e) => ['number:"' + e.number + '" set.printedTotal:' + Number(e.total), "secret", 12]));
       hyps.push(...expansions);
       strong = [...pool.values()].filter((c) => c.number && hyps.some((h) => sameNumber(c.number, h.number) && (!h.total || Number(c.printedTotal) === Number(h.total))));
       bestNameHit = strong.some((c) => nameSimilarity(c.name, hints.name || "") >= 0.7);
@@ -4575,23 +5057,42 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       const totals = [];
       for (const h of hyps) if (h.total && Number(h.total) >= 20 && Number(h.total) <= 400 && !totals.includes(String(Number(h.total)))) totals.push(String(Number(h.total)));
       for (const r of hints.runs || []) if (/^\d{3}$/.test(r) && Number(r) >= 20 && Number(r) <= 400 && !totals.includes(String(Number(r)))) totals.push(String(Number(r)));
-      for (const t of totals.slice(0, 3)) {
-        await run("set.printedTotal:" + t, "total", 250);
+      for (const tot of totals.slice(0, 3)) {
+        if (fallbackReady()) await runLocal("set.printedTotal:" + tot, "total", 250);
+      }
+      const exactNow = [...pool.values()].filter((x) => hyps.some((h) => sameNumber(x.number, h.number) && h.total && Number(x.printedTotal) === Number(h.total)));
+      const nameNow = !nameLetters || nameLetters < 4 || exactNow.some((x) => nameSimilarity(x.name, hints.name) >= 0.5);
+      if (!exactNow.length || !nameNow) {
+        await runAll(totals.slice(0, 3).map((tot) => ["set.printedTotal:" + tot, "total", 250]));
       }
     }
-    let ranked = await enrichCards(rankCandidates([...pool.values()], hints, hyps));
+    timing.api = Date.now() - tApi0;
+    if (pool.size) await emitPartial();
+    const tEn0 = Date.now();
+    let ranked = rankCandidates([...pool.values()], hints, hyps);
+    try {
+      ranked = await applyCorrection(ranked, hints, { card, sig, signal });
+    } catch (err) {
+      if (err && err.name === "AbortError") throw err;
+    }
+    if (onPartial && ranked.length) onPartial({ cards: ranked, partial: true, tried, fallback: usingBackupCatalog() });
+    ranked = await enrichCards(ranked);
+    timing.enrich = Date.now() - tEn0;
     if (card && ranked.length > 1) {
+      const tArt0 = Date.now();
       try {
         ranked = await artRerank(ranked, card);
       } catch {
       }
+      timing.art = Date.now() - tArt0;
     }
     try {
       ranked = await applyCorrection(ranked, hints, { card, sig, signal });
     } catch (err) {
       if (err && err.name === "AbortError") throw err;
     }
-    return { cards: ranked, error: ranked.length ? null : error, tried, fallback: usingBackupCatalog() };
+    timing.total = Date.now() - t0;
+    return { cards: ranked, error: ranked.length ? null : error, tried, fallback: usingBackupCatalog(), timing };
   }
   async function applyCorrection(ranked, hints, { card, sig, signal, list = getCorrections(), communityList, useCommunity } = {}) {
     const own = list || [];
@@ -5661,6 +6162,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       onStatus && onStatus("Loading scanner\u2026", 0.02);
       const T = await loadScript();
       onStatus && onStatus("Loading scanner\u2026", 0.15);
+      lastRecognizeParams = "";
       const worker = await T.createWorker("eng", 1, {
         workerPath: OCR_URLS.worker,
         corePath: OCR_URLS.core,
@@ -5940,13 +6442,18 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     return c.toDataURL("image/jpeg", quality);
   }
   var NUM_WHITELIST = "0123456789/ABCDEFGHIJKLMNOPQRSTUVWXYZ ";
+  var lastRecognizeParams = "";
   async function recognize(worker, canvas, { psm = "6", whitelist = "", words: words2 = false } = {}) {
-    await worker.setParameters({
-      tessedit_pageseg_mode: String(psm),
-      tessedit_char_whitelist: whitelist,
-      user_defined_dpi: "300",
-      preserve_interword_spaces: "1"
-    });
+    const key = String(psm) + "\0" + String(whitelist || "");
+    if (key !== lastRecognizeParams) {
+      await worker.setParameters({
+        tessedit_pageseg_mode: String(psm),
+        tessedit_char_whitelist: whitelist,
+        user_defined_dpi: "300",
+        preserve_interword_spaces: "1"
+      });
+      lastRecognizeParams = key;
+    }
     const res = await worker.recognize(canvas, {}, words2 ? { text: true, blocks: true } : { text: true });
     const data = res.data || {};
     const list = [];
@@ -5992,9 +6499,12 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const t0 = Date.now();
     const step = (s) => onStep && onStep(s);
     const stop = () => shouldStop && shouldStop();
+    const t = { canvas: 0, crop: 0, number: 0, name: 0, hyps: 0 };
     let canvas = await toCanvas(source, maxSide);
+    t.canvas = Date.now() - t0;
     const original = canvas;
     canvas = autoCropCard(canvas);
+    t.crop = Date.now() - t0;
     const cropped = canvas !== original;
     let turns = 0;
     if (canvas.width > canvas.height * 1.05) {
@@ -6016,8 +6526,10 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         nums2.push(...hyps2);
         return hyps2;
       };
+      const tNum0 = Date.now();
       step("Reading the set number\u2026");
-      const strongNow = () => nums2.some((h) => h.kind === "fraction" && h.score >= 3 && h.conf >= 60 || h.kind === "promo" && h.conf >= 60);
+      const strongNow = () => nums2.some((h) => h.kind === "fraction" && h.score >= 3 && h.conf >= (fast ? 50 : 60) || h.kind === "promo" && h.conf >= (fast ? 50 : 60));
+      const usableNumber = () => nums2.some((h) => h.kind === "fraction" && h.total && h.score >= 3 || h.kind === "promo");
       const windows = [];
       for (const inv of [false, true]) {
         for (let y = 0.895; y <= 0.955; y += 0.02) {
@@ -6026,14 +6538,18 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           }
         }
       }
+      let nPass = 0;
       for (const p of fast ? NUMBER_PASSES : [...NUMBER_PASSES, ...windows]) {
         if (stop()) break;
+        nPass++;
         const canvasPass = prepRegion(card2, p.rect, { targetH: p.th, mode: p.mode || "gray", invert: !!p.inv, maxScale: 8 });
         const r = await recognize(worker, canvasPass, { psm: p.psm, whitelist: p.wl ? NUM_WHITELIST : "", words: p.psm === "11" });
         noteNum(p.key, r);
         runs2.push(...digitRuns(r.text, 2, 4));
         if (strongNow()) break;
+        if (fast && nPass >= 4 && usableNumber()) break;
       }
+      t.number = (t.number || 0) + (Date.now() - tNum0);
       const top = bestHyps(nums2)[0];
       if (top && top.kind === "fraction" && /^\d{2}$/.test(String(top.number)) && Number(top.total) >= 60 && !stop()) {
         for (const p of fast ? SECRET_PASSES.slice(0, 2) : SECRET_PASSES) {
@@ -6046,6 +6562,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           }
         }
       }
+      const tName0 = Date.now();
       step("Reading the name\u2026");
       const cands = [];
       const seen = /* @__PURE__ */ new Set();
@@ -6099,6 +6616,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         }
       }
       if (!name2.name && junk.length) name2 = { name: "", words: [], conf: 0, raw: junk.sort((x, y) => y.conf - x.conf)[0].raw, junk: junk[0].name };
+      t.name = (t.name || 0) + (Date.now() - tName0);
       return { nums: nums2, name: name2, runs: runs2 };
     };
     const hypotheses = [{ canvas, label: "as-is" }];
@@ -6124,6 +6642,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     let bestNums = [];
     let bestName = null;
     let bestRuns = [];
+    const tHyp0 = Date.now();
     for (const hyp of hypotheses) {
       if (stop()) break;
       debug.tried = hyp.label;
@@ -6143,7 +6662,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         debug.chosen = hyp.label;
       }
       if (q >= 4 || bestNums.length && bestName) break;
+      if (fast && (q >= 2 || got.nums.some((h) => h.kind === "fraction" && h.total || h.kind === "promo"))) break;
     }
+    t.hyps = Date.now() - tHyp0;
     if (!nums.length && bestNums.length) {
       nums = bestNums;
       runs = bestRuns;
@@ -6179,6 +6700,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     const hyps = bestHyps(nums);
     const script = detectScript(name.raw || "");
     debug.ms = Date.now() - t0;
+    debug.t = t;
     return {
       card,
       // oriented, cropped canvas used for later passes (edition stamp)
@@ -6212,6 +6734,31 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       if (rank[e] > rank[best]) best = e;
     }
     return { edition: best, text: text.trim() };
+  }
+  async function readSlabLabel(source, { worker, onStep, shouldStop } = {}) {
+    const stop = () => shouldStop && shouldStop();
+    const full = await toCanvas(source, 2e3);
+    const texts = [];
+    onStep && onStep("Reading the label\u2026");
+    const a = prepRegion(full, [0, 0, 1, 1], { targetH: full.height, maxScale: 1 });
+    texts.push((await recognize(worker, a, { psm: "11" })).text);
+    if (stop()) return null;
+    const band = prepRegion(full, [0, 0, 1, 0.34], { targetH: 760, maxScale: 3 });
+    texts.push((await recognize(worker, band, { psm: "6" })).text);
+    if (stop()) return null;
+    let label = parseLabelText(texts.join("\n"));
+    let certs = label.certs.slice();
+    if (!certs.length) {
+      onStep && onStep("Looking for the cert number\u2026");
+      for (const rect of [[0, 0.02, 1, 0.34], [0, 0, 1, 1]]) {
+        const c = prepRegion(full, rect, { targetH: rect[3] > 0.5 ? full.height : 620, maxScale: rect[3] > 0.5 ? 1 : 3 });
+        const t = (await recognize(worker, c, { psm: "11", whitelist: "0123456789 " })).text;
+        texts.push(t);
+        certs = extractCertCandidates(texts.join("\n"));
+        if (certs.length || stop()) break;
+      }
+    }
+    return { card: full, label, certs, rawText: texts.join("\n---\n") };
   }
 
   // js/camera.js
@@ -6290,6 +6837,52 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     } catch {
       return null;
     }
+  }
+  function videoTrack(stream) {
+    return stream && stream.getVideoTracks && stream.getVideoTracks()[0] || null;
+  }
+  async function setTorch(stream, on) {
+    const t = videoTrack(stream);
+    if (!t) return false;
+    try {
+      await t.applyConstraints({ advanced: [{ torch: !!on }] });
+      const s = t.getSettings && t.getSettings();
+      if (s && "torch" in s) return !!s.torch;
+      return !!on;
+    } catch {
+      try {
+        await t.applyConstraints({ torch: !!on });
+        return !!on;
+      } catch {
+        return false;
+      }
+    }
+  }
+  function zoomRange(stream) {
+    try {
+      const t = videoTrack(stream);
+      const cap = t && t.getCapabilities && t.getCapabilities();
+      if (!cap || !cap.zoom || cap.zoom.max == null) return null;
+      return { min: cap.zoom.min || 1, max: cap.zoom.max, step: cap.zoom.step || 0.1 };
+    } catch {
+      return null;
+    }
+  }
+  async function setZoom(stream, factor) {
+    const range = zoomRange(stream);
+    if (!range) return 0;
+    const t = videoTrack(stream);
+    const z = Math.max(range.min, Math.min(range.max, Number(factor) || 1));
+    try {
+      await t.applyConstraints({ advanced: [{ zoom: z }] });
+    } catch {
+      try {
+        await t.applyConstraints({ zoom: z });
+      } catch {
+        return 0;
+      }
+    }
+    return z;
   }
 
   // js/scanner.js
@@ -6392,6 +6985,12 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       }
       if (st.cancelled || st.step !== "capture") return stopCamera();
       render2();
+      getWorker().catch(() => {
+      });
+      try {
+        preloadScanner();
+      } catch {
+      }
     }
     function guideRect(box2) {
       const cw = box2.clientWidth;
@@ -7094,6 +7693,14 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
   function strongRead(r) {
     return !!(r && r.number && (r.number.kind === "fraction" && r.number.total || r.number.kind === "promo"));
   }
+  function confidentRead(r) {
+    if (!strongRead(r)) return false;
+    const conf = Number(r.number && r.number.conf) || 0;
+    const nameConf = Number(r.nameConf) || 0;
+    if (r.number.kind === "promo" && conf >= 50) return true;
+    if (r.number.kind === "fraction" && r.number.total && (conf >= 60 || r.name && nameConf >= 50)) return true;
+    return false;
+  }
   function matchConfidence(vote, cards, { nonEnglish = false } = {}) {
     const reasons = [];
     const top = cards && cards[0];
@@ -7285,6 +7892,140 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     return { ...it, status: "ready", card: trimCard(card), finish: opt.defaultFinish, print: opt.defaultPrint };
   }
 
+  // js/comps.js
+  function langBadge(language) {
+    const l = String(language || "English").trim();
+    if (!l || /^english$/i.test(l)) return "EN";
+    if (/^japanese$/i.test(l)) return "JP";
+    if (/^korean$/i.test(l)) return "KR";
+    if (/^chinese/i.test(l)) return /traditional/i.test(l) ? "CT" : "CS";
+    if (/^french$/i.test(l)) return "FR";
+    if (/^german$/i.test(l)) return "DE";
+    if (/^italian$/i.test(l)) return "IT";
+    if (/^spanish$/i.test(l)) return "ES";
+    if (/^portuguese$/i.test(l)) return "PT";
+    return l.slice(0, 2).toUpperCase();
+  }
+  function numberLine(card, read) {
+    if (card && card.number) {
+      const tot = card.printedTotal ? String(card.printedTotal) : "";
+      return tot ? `${card.number}/${tot}` : String(card.number);
+    }
+    const printed = read && (read.number && (read.number.printed || read.number));
+    return printed ? String(printed) : "";
+  }
+  function setLine(card) {
+    return card && (card.set || card.setName) || "";
+  }
+  function ebaySearchUrl(card, language = "English") {
+    if (!card || !card.name) return "";
+    const parts = ["pokemon", card.name, numberLine(card), card.set].filter(Boolean);
+    if (language && !/^english$/i.test(language)) parts.push(language);
+    return "https://www.ebay.com/sch/i.html?_nkw=" + encodeURIComponent(parts.join(" ")) + "&_sacat=2536&LH_Sold=1&LH_Complete=1";
+  }
+  function tcgplayerUrl(card, finish, print) {
+    const ref = tcgReference(card, finish, print);
+    return ref && ref.url || card && (card.tcgUrl || card.tcgplayer && card.tcgplayer.url) || "";
+  }
+  function conditionTiles(card, finish, print) {
+    const ref = tcgReference(card, finish, print);
+    const nm = ref.marketCents || 0;
+    return CONDITIONS.map((c) => {
+      const cents = nm ? conditionAdjustedCents(nm, c.id) : 0;
+      const estimated = c.id !== "NM" || !ref.marketCents;
+      return {
+        id: c.id,
+        label: c.label,
+        cents,
+        estimated: !nm ? true : c.id !== "NM",
+        factor: CONDITION_FACTORS[c.id] ?? 1,
+        sales: null
+      };
+    });
+  }
+  function compsModel(card, { finish = "", print = "", language = "English", condition = "NM" } = {}) {
+    const ref = tcgReference(card, finish, print);
+    const tiles = conditionTiles(card, finish, print);
+    const tcgUrl = tcgplayerUrl(card, finish, print);
+    const ebayUrl = ebaySearchUrl(card, language);
+    const asOf = ref.updatedAt ? asOfLabel(ref.updatedAt) : "";
+    const age = priceAgeDays(ref.updatedAt);
+    return {
+      name: card && card.name || "",
+      set: setLine(card),
+      number: numberLine(card),
+      imageUrl: card && (card.imageUrl || card.imageLarge) || "",
+      marketCents: ref.marketCents || 0,
+      lowCents: ref.lowCents || 0,
+      midCents: ref.midCents || 0,
+      highCents: ref.highCents || 0,
+      asOf,
+      stale: age == null || age > 3,
+      source: ref.source || "",
+      tiles,
+      condition,
+      selectedCents: conditionAdjustedCents(ref.marketCents || 0, condition),
+      tcgUrl,
+      ebayUrl,
+      sources: [
+        { id: "all", label: "All", available: !!(ref.marketCents || tcgUrl || ebayUrl) },
+        { id: "tcgplayer", label: "TCGplayer", available: !!(ref.marketCents || tcgUrl) },
+        { id: "ebay", label: "eBay", available: !!ebayUrl }
+      ].filter((s) => s.available),
+      hasSales: false,
+      hasRecentSales: false
+    };
+  }
+
+  // js/slabdetect.js
+  function looksLikeSlabGray(gray, w, h) {
+    w = w | 0;
+    h = h | 0;
+    if (!gray || w < 16 || h < 16 || gray.length < w * h) return false;
+    const topH = Math.max(2, Math.round(h * 0.2));
+    const midA = Math.round(h * 0.4);
+    const midB = Math.round(h * 0.75);
+    const stats = (y0, y1) => {
+      let s = 0, s2 = 0, n = 0;
+      for (let y = y0; y < y1; y++) {
+        const off = y * w;
+        for (let x = Math.round(w * 0.08); x < Math.round(w * 0.92); x++) {
+          const v2 = gray[off + x] & 255;
+          s += v2;
+          s2 += v2 * v2;
+          n++;
+        }
+      }
+      if (!n) return { mean: 0, std: 0 };
+      const mean = s / n;
+      const v = Math.max(0, s2 / n - mean * mean);
+      return { mean, std: Math.sqrt(v) };
+    };
+    const top = stats(0, topH);
+    const mid = stats(midA, midB);
+    return top.mean >= 170 && top.std <= 48 && top.mean > mid.mean + 28 && top.std + 8 < mid.std;
+  }
+  function looksLikeSlab(source) {
+    try {
+      let data, w, h;
+      if (source && source.data && source.width) {
+        data = source.data;
+        w = source.width;
+        h = source.height;
+      } else if (source && source.getContext) {
+        w = source.width;
+        h = source.height;
+        if (!w || !h) return false;
+        data = source.getContext("2d").getImageData(0, 0, w, h).data;
+      } else return false;
+      const gray = new Uint8Array(w * h);
+      for (let i = 0; i < gray.length; i++) gray[i] = data[i * 4] * 77 + data[i * 4 + 1] * 150 + data[i * 4 + 2] * 29 >> 8;
+      return looksLikeSlabGray(gray, w, h);
+    } catch {
+      return false;
+    }
+  }
+
   // js/batchscan.js
   var $2 = (sel, root) => (root || document).querySelector(sel);
   function esc2(s) {
@@ -7302,6 +8043,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(d || "")) ? d : "";
   }
   var SOUND_KEY = "vendorfriendly-scan-sound";
+  var LIVE_KEY = "vendorfriendly-scan-live";
   var FRAME_GAP_MS = 160;
   var MAX_PENDING = 6;
   var LEVEL_LABEL = { high: "Good match", medium: "Check", low: "Not sure", none: "No match" };
@@ -7327,6 +8069,19 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       loadingOcr: "",
       cancelled: false,
       auto: true,
+      kind: "auto",
+      fast: false,
+      multi: true,
+      torch: false,
+      zoom: 1,
+      nativeZoom: false,
+      menu: false,
+      help: false,
+      searchOpen: false,
+      compsId: "",
+      compsTab: "all",
+      swapId: "",
+      editFrom: "review",
       sound: (() => {
         try {
           return storage.getItem(SOUND_KEY) !== "off";
@@ -7336,8 +8091,17 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       })(),
       search: { q: "", busy: false, cards: [], error: "" },
       wakeLock: null,
-      grabbing: false
+      grabbing: false,
+      inflight: 0
     };
+    try {
+      const live = JSON.parse(storage.getItem(LIVE_KEY) || "{}");
+      if (live.kind === "auto" || live.kind === "slab") st.kind = live.kind;
+      if (typeof live.fast === "boolean") st.fast = live.fast;
+      if (typeof live.multi === "boolean") st.multi = live.multi;
+      st.auto = st.multi;
+    } catch {
+    }
     const buyRatePct = clampDealPct(opts2.buyRatePct ?? 70);
     const root = document.createElement("div");
     root.className = "scan-screen batch-screen";
@@ -7370,10 +8134,15 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     }
     const onKey = (e) => {
       if (e.key !== "Escape") return;
-      if (st.view === "edit") {
-        st.view = "review";
-        return render2();
+      if (st.compsId || st.searchOpen || st.help || st.menu || st.swapId) {
+        st.compsId = "";
+        st.searchOpen = false;
+        st.help = false;
+        st.menu = false;
+        st.swapId = "";
+        return st.view === "scan" ? hud() : render2();
       }
+      if (st.view === "edit") return leaveEdit();
       close();
     };
     document.addEventListener("keydown", onKey);
@@ -7415,9 +8184,30 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       } catch {
       }
       st.trig = newTrigger();
-      render2();
+      st.nativeZoom = !!zoomRange(st.stream);
+      if (st.torch) setTorch(st.stream, true).then((on) => {
+        st.torch = on;
+      }).catch(() => {
+        st.torch = false;
+      });
+      if (st.zoom > 1 && st.nativeZoom) setZoom(st.stream, st.zoom).catch(() => {
+      });
+      const video = $2("video", root);
+      if (st.view === "scan" && video) {
+        video.srcObject = st.stream;
+        video.play().catch(() => {
+        });
+        layoutGuide();
+        hud();
+      } else {
+        render2();
+      }
       st.timer = setInterval(sample, TRIGGER.intervalMs);
       getWorker((t) => setLoading(t)).then(() => setLoading("")).catch(() => setLoading("The scanner needs an internet connection the first time (about 7 MB). Cards you scan are kept and read once it loads."));
+      try {
+        preloadScanner();
+      } catch {
+      }
     }
     function setLoading(t) {
       st.loadingOcr = t || "";
@@ -7426,8 +8216,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     function guideRect(box2) {
       const cw = box2.clientWidth;
       const ch = box2.clientHeight;
-      const gh = Math.min(ch * 0.86, cw * 0.92 * (88 / 63));
-      const gw = gh * (63 / 88);
+      const ratio = st.kind === "slab" ? 100 / 63 : 88 / 63;
+      const gh = Math.min(ch * 0.86, cw * 0.92 * ratio);
+      const gw = gh / ratio;
       return { x: (cw - gw) / 2, y: (ch - gh) / 2, w: gw, h: gh, cw, ch };
     }
     function layoutGuide() {
@@ -7446,8 +8237,18 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       const oy = (vh * s - r.ch) / 2;
       let sx = Math.max(0, (r.x + ox) / s - r.w / s * slack);
       let sy = Math.max(0, (r.y + oy) / s - r.h / s * slack);
-      const sw = Math.min(vw - sx, r.w / s * (1 + 2 * slack));
-      const sh = Math.min(vh - sy, r.h / s * (1 + 2 * slack));
+      let sw = Math.min(vw - sx, r.w / s * (1 + 2 * slack));
+      let sh = Math.min(vh - sy, r.h / s * (1 + 2 * slack));
+      const z = !st.nativeZoom && st.zoom > 1 ? st.zoom : 1;
+      if (z > 1) {
+        const cx = sx + sw / 2, cy = sy + sh / 2;
+        sw = sw / z;
+        sh = sh / z;
+        sx = Math.max(0, cx - sw / 2);
+        sy = Math.max(0, cy - sh / 2);
+        sw = Math.min(vw - sx, sw);
+        sh = Math.min(vh - sy, sh);
+      }
       return { sx, sy, sw, sh };
     }
     let sampleCanvas = null;
@@ -7508,29 +8309,50 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           const still = await takeStill(st.stream);
           if (still && Math.abs(still.width / still.height - video.videoWidth / video.videoHeight) < 0.03) {
             const f = grabFrame(still.canvas, still.width, still.height);
-            if (f) frames.push(await toBlob(f));
+            if (f) frames.push(f);
           }
         }
-        while (frames.length < 3 && !st.cancelled) {
+        if (!frames.length && !st.cancelled) {
           const f = grabFrame(video, video.videoWidth, video.videoHeight);
-          if (!f) break;
-          frames.push(await toBlob(f));
-          if (frames.length < 3) await wait(FRAME_GAP_MS);
+          if (f) frames.push(f);
         }
-      } finally {
+      } catch {
         st.grabbing = false;
+        return;
       }
-      if (!frames.length || st.cancelled) return;
-      const first = frames[0];
+      if (!frames.length || st.cancelled) {
+        st.grabbing = false;
+        return;
+      }
       let thumb = "";
       try {
-        thumb = canvasToDataUrl(await toCanvas(first, 400), 150, 0.6);
+        thumb = canvasToDataUrl(frames[0], 150, 0.6);
       } catch {
       }
       const it = newItem({ thumb, source: manual ? "manual" : "auto" });
       feedback();
       status("Got it. Reading\u2026", "ok");
-      enqueue({ id: it.id, frames, kind: manual ? "manual" : "auto" });
+      let settleMore;
+      const more = new Promise((r) => {
+        settleMore = r;
+      });
+      enqueue({ id: it.id, frames: [frames[0]], more, kind: manual ? "manual" : "auto" });
+      (async () => {
+        const extra = [];
+        try {
+          if (!st.fast) {
+            while (extra.length < 2 && !st.cancelled) {
+              await wait(FRAME_GAP_MS);
+              const f = grabFrame(video, video.videoWidth, video.videoHeight);
+              if (!f) break;
+              extra.push(f);
+            }
+          }
+        } finally {
+          st.grabbing = false;
+          settleMore(extra);
+        }
+      })();
     }
     function newItem(extra = {}) {
       session.seq = (session.seq || 0) + 1;
@@ -7590,119 +8412,194 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       st.statusKind = kind;
       hud();
     }
+    let ocrChain = Promise.resolve();
+    function withOcr(fn) {
+      const run = ocrChain.then(fn, fn);
+      ocrChain = run.then(() => {
+      }, () => {
+      });
+      return run;
+    }
     function enqueue(job) {
       st.queue.push(job);
       hud();
-      if (!st.working) runQueue();
+      pumpQueue();
     }
-    async function runQueue() {
-      st.working = true;
-      while (st.queue.length && !st.cancelled) {
+    function pumpQueue() {
+      if (st.cancelled) return;
+      while (st.queue.length && st.inflight < 3 && !st.cancelled) {
         const job = st.queue.shift();
+        st.inflight++;
+        st.working = true;
         hud();
-        try {
-          await processJob(job);
-        } catch (err) {
+        Promise.resolve().then(() => processJob(job)).catch((err) => {
           const it = itemById(job.id);
           if (it) {
             it.status = "nomatch";
             it.error = err && err.message || "Could not read that card.";
             save();
           }
-        }
-        refreshView(job.id);
+        }).finally(() => {
+          st.inflight = Math.max(0, st.inflight - 1);
+          refreshView(job.id);
+          if (!st.queue.length && !st.inflight) st.working = false;
+          hud();
+          pumpQueue();
+        });
       }
-      st.working = false;
-      hud();
     }
     async function processJob(job) {
       const it = itemById(job.id);
       if (!it) return;
-      let worker;
-      try {
-        worker = await getWorker((t) => setLoading(t));
-        setLoading("");
-      } catch {
-        setLoading("");
-        it.status = "lost";
-        it.error = "The scanner needs an internet connection the first time it runs (about 7 MB). Scan this card again once you are online.";
-        save();
-        return;
-      }
-      const stop = () => st.cancelled || !itemById(job.id);
-      const reads = [];
-      const read = async (frame, fast) => {
-        const r = await readCard(frame, { worker, fast, maxSide: 1800, shouldStop: stop });
-        reads.push(r);
-        return r;
-      };
-      if (job.frames.length > 1) {
-        await read(job.frames[0], true);
-        if (stop()) return;
-        await read(job.frames[1], true);
-        if (stop()) return;
-        const agree = readsAgree(reads[0], reads[1]) && strongRead(reads[0]);
-        if (!agree && job.frames[2]) await read(job.frames[2], false);
-      } else {
-        const r = await read(job.frames[0], true);
-        if (!strongRead(r) && !stop()) {
-          reads.length = 0;
-          await read(job.frames[0], false);
-        }
-      }
-      if (stop()) return;
-      const vote = voteReadings(reads);
-      const agreeing = reads.find((r) => r.number && vote.number && r.number.printed === vote.number.printed) || reads.find((r) => r.number) || reads[0];
-      const card = agreeing && agreeing.card;
-      if (!it.thumb && card) {
+      let card = null;
+      const ocrOk = await withOcr(async () => {
+        let worker;
         try {
-          it.thumb = canvasToDataUrl(card, 150, 0.6);
+          worker = await getWorker((t) => setLoading(t));
+          setLoading("");
         } catch {
-        }
-      }
-      it.read = { number: vote.number ? vote.number.printed : "", name: vote.name || "", reads: vote.reads, numberVotes: vote.numberVotes, nameVotes: vote.nameVotes };
-      it.hints = {
-        number: vote.number ? vote.number.number : "",
-        total: vote.number ? vote.number.total : "",
-        alts: vote.alts.map((a) => ({ number: a.number, total: a.total })),
-        name: vote.name,
-        runs: vote.runs
-      };
-      it.edition = vote.edition;
-      it.nameInfo = { conf: vote.nameConf, words: (vote.nameWords || []).length, script: vote.script };
-      globalThis.__vfBatchLast = { id: it.id, vote: { number: it.read.number, name: it.read.name, reads: vote.reads, numberVotes: vote.numberVotes }, debug: reads.map((r) => r.debug && r.debug.ms) };
-      if (!vote.number && !vote.name) {
-        if (job.kind === "auto") {
-          session.items = session.items.filter((x) => x.id !== it.id);
+          setLoading("");
+          it.status = "lost";
+          it.error = "The scanner needs an internet connection the first time it runs (about 7 MB). Scan this card again once you are online.";
           save();
-          status("Couldn\u2019t read that one. Hold it flat in the outline, or tap Scan now.", "warn");
-          return;
+          return false;
         }
-        it.status = "nomatch";
-        it.error = "Couldn\u2019t read the number or name. Fix it below or scan it again.";
-        save();
-        return;
-      }
-      if (card) {
-        const small = smallCopy(card);
-        cardPictures.set(it.id, small);
-        try {
-          if (small) it.sig = packSignature(describe(small, small.width, small.height));
-        } catch {
-        }
-      }
-      await lookupItem(it);
-      if (!stop() && it.card && supportsFirstEdition(it.card) && (it.edition || "none") === "none" && card) {
-        try {
-          const e = await readEdition(card, { worker, shouldStop: stop });
-          if (e.edition !== "none") {
-            it.edition = e.edition;
-            const o = variantOptions(it.card, { edition: e.edition });
-            it.print = o.defaultPrint;
-            save();
+        const stop2 = () => st.cancelled || !itemById(job.id);
+        const reads = [];
+        const read = async (frame, fast) => {
+          const r = await readCard(frame, { worker, fast, maxSide: 1600, shouldStop: stop2 });
+          reads.push(r);
+          return r;
+        };
+        const firstFrame = job.frames[0];
+        const wantSlab = st.kind === "slab" || st.kind === "auto" && firstFrame && looksLikeSlab(firstFrame);
+        if (wantSlab) {
+          try {
+            const slab = await readSlabLabel(firstFrame, { worker, shouldStop: stop2 });
+            const lab = slab && slab.label || {};
+            const name = lab.cardName || lab.name || "";
+            const number = String(lab.cardNumber || lab.number || "").replace(/^#/, "");
+            const total = lab.setSize || lab.printedTotal || lab.total || "";
+            if (name || number || slab && slab.certs && slab.certs.length) {
+              it.read = { number: [number, total].filter(Boolean).join("/") || "", name, reads: 1, numberVotes: number ? 1 : 0, nameVotes: name ? 1 : 0 };
+              it.hints = { number, total: total ? String(total) : "", alts: [], name, runs: [] };
+              it.edition = "none";
+              it.slabLabel = lab;
+              if (slab && slab.certs && slab.certs[0]) it.cert = slab.certs[0];
+              card = slab && slab.card;
+              if (!it.thumb && card) {
+                try {
+                  it.thumb = canvasToDataUrl(card, 150, 0.6);
+                } catch {
+                }
+              }
+              if (card) {
+                const small = smallCopy(card);
+                cardPictures.set(it.id, small);
+                try {
+                  if (small) it.sig = packSignature(describe(small, small.width, small.height));
+                } catch {
+                }
+              }
+              if (!number && !name) {
+                it.status = "nomatch";
+                it.error = "Read the cert, but not the card name or number. You can search for it.";
+                save();
+                refreshView(it.id);
+                return false;
+              }
+              save();
+              refreshView(it.id);
+              status("Looking up " + [it.read.number, it.read.name].filter(Boolean).join(" \xB7 ") + "\u2026", "ok");
+              return true;
+            }
+          } catch {
           }
-        } catch {
+          if (st.kind === "slab") {
+            it.status = "nomatch";
+            it.error = "Couldn\u2019t read the slab label. Fill the frame with the whole slab, or search for the card.";
+            save();
+            return false;
+          }
         }
+        await read(job.frames[0], true);
+        if (stop2()) return false;
+        if (!st.fast && !confidentRead(reads[0])) {
+          let extra = job.frames.slice(1);
+          if (job.more) extra = extra.concat(await job.more);
+          if (extra[0] && !stop2()) {
+            await read(extra[0], true);
+            if (stop2()) return false;
+            const agree = readsAgree(reads[0], reads[1]) && strongRead(reads[0]);
+            if (!agree && extra[1] && !stop2()) await read(extra[1], false);
+          } else if (!job.more && job.frames.length === 1 && !strongRead(reads[0]) && !stop2()) {
+            reads.length = 0;
+            await read(job.frames[0], false);
+          }
+        }
+        if (stop2()) return false;
+        const vote = voteReadings(reads);
+        const agreeing = reads.find((r) => r.number && vote.number && r.number.printed === vote.number.printed) || reads.find((r) => r.number) || reads[0];
+        card = agreeing && agreeing.card;
+        if (!it.thumb && card) {
+          try {
+            it.thumb = canvasToDataUrl(card, 150, 0.6);
+          } catch {
+          }
+        }
+        it.read = { number: vote.number ? vote.number.printed : "", name: vote.name || "", reads: vote.reads, numberVotes: vote.numberVotes, nameVotes: vote.nameVotes };
+        it.hints = {
+          number: vote.number ? vote.number.number : "",
+          total: vote.number ? vote.number.total : "",
+          alts: vote.alts.map((a) => ({ number: a.number, total: a.total })),
+          name: vote.name,
+          runs: vote.runs
+        };
+        it.edition = vote.edition;
+        it.nameInfo = { conf: vote.nameConf, words: (vote.nameWords || []).length, script: vote.script };
+        globalThis.__vfBatchLast = { id: it.id, vote: { number: it.read.number, name: it.read.name, reads: vote.reads, numberVotes: vote.numberVotes }, debug: reads.map((r) => r.debug && r.debug.ms) };
+        if (!vote.number && !vote.name) {
+          if (job.kind === "auto") {
+            session.items = session.items.filter((x) => x.id !== it.id);
+            save();
+            status("Couldn\u2019t read that one. Hold it flat in the outline, or tap Scan now.", "warn");
+            return false;
+          }
+          it.status = "nomatch";
+          it.error = "Couldn\u2019t read the number or name. Fix it below or scan it again.";
+          save();
+          return false;
+        }
+        if (card) {
+          const small = smallCopy(card);
+          cardPictures.set(it.id, small);
+          try {
+            if (small) it.sig = packSignature(describe(small, small.width, small.height));
+          } catch {
+          }
+        }
+        save();
+        refreshView(it.id);
+        status("Looking up " + [it.read.number, it.read.name].filter(Boolean).join(" \xB7 ") + "\u2026", "ok");
+        return true;
+      });
+      if (!ocrOk || st.cancelled || !itemById(job.id)) return;
+      await lookupItem(it);
+      const stop = () => st.cancelled || !itemById(job.id);
+      if (!stop() && it.card && supportsFirstEdition(it.card) && (it.edition || "none") === "none" && card) {
+        await withOcr(async () => {
+          try {
+            const worker = await getWorker();
+            const e = await readEdition(card, { worker, shouldStop: stop });
+            if (e.edition !== "none" && itemById(it.id)) {
+              it.edition = e.edition;
+              const o = variantOptions(it.card, { edition: e.edition });
+              it.print = o.defaultPrint;
+              save();
+            }
+          } catch {
+          }
+        });
       }
       mergeDuplicate(it);
       const now = itemById(it.id) || session.items.find((x) => x.mergedFrom && x.mergedFrom.includes(it.id));
@@ -7723,46 +8620,55 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       }
     }
     async function lookupItem(it) {
+      const apply = (out2, { partial } = {}) => {
+        if (!itemById(it.id) || !out2) return;
+        const cards = (out2.cards || []).slice(0, 6);
+        const top = cards[0];
+        if (!top && partial) return;
+        const nonEnglish = !(top && top.promoHit && top.numHit) && looksNonEnglish({
+          nameText: it.hints.name,
+          nameConfidence: it.nameInfo ? it.nameInfo.conf : 100,
+          wordCount: it.nameInfo ? it.nameInfo.words : 0,
+          topNameSim: top ? top.nameSim : 0,
+          matched: !!top,
+          script: it.nameInfo ? it.nameInfo.script : "latin"
+        });
+        it.cards = cards.map(trimCard);
+        it.lookupError = out2.error || "";
+        const vote = { reads: it.read ? it.read.reads : 1, numberVotes: it.read ? it.read.numberVotes : 1 };
+        const conf = matchConfidence(vote, cards, { nonEnglish });
+        it.level = conf.level;
+        it.reasons = conf.reasons;
+        it.nonEnglish = nonEnglish;
+        if (top) {
+          const prevId = it.autoId || it.card && it.card.apiId || "";
+          Object.assign(it, applyCard(it, top, it.edition || "none"));
+          if (!partial && it.level === "high") it.confirmed = true;
+          if (!it.autoId) it.autoId = top.apiId;
+          else if (prevId && prevId !== top.apiId && it.card && String(it.card.number) === String(top.number) && String(it.card.name || "").toLowerCase() === String(top.name || "").toLowerCase()) it.autoId = top.apiId;
+          if (top.corrected && top.correctionVariant) {
+            const cv = top.correctionVariant;
+            const o = variantOptions(top, { edition: it.edition || "none" });
+            if (cv.finish && o.finishes.includes(cv.finish)) it.finish = cv.finish;
+            if (cv.print && o.prints.includes(cv.print)) it.print = cv.print;
+            if (cv.language) it.language = cv.language;
+          }
+        } else if (!partial) {
+          it.status = "nomatch";
+          it.card = null;
+          it.error = it.lookupError || "No card in the catalog matched what we read.";
+          if (!it.autoId) it.autoId = "-";
+        }
+        save();
+        if (partial) refreshView(it.id);
+      };
       let out;
       try {
-        out = await scanLookup(it.hints, { card: cardPictures.get(it.id), sig: it.sig });
+        out = await scanLookup(it.hints, { card: cardPictures.get(it.id), sig: it.sig, onPartial: (r) => apply(r, { partial: true }) });
       } catch {
         out = { cards: [], error: "Lookup failed." };
       }
-      if (!itemById(it.id)) return;
-      const cards = (out.cards || []).slice(0, 6);
-      const top = cards[0];
-      const nonEnglish = !(top && top.promoHit && top.numHit) && looksNonEnglish({
-        nameText: it.hints.name,
-        nameConfidence: it.nameInfo ? it.nameInfo.conf : 100,
-        wordCount: it.nameInfo ? it.nameInfo.words : 0,
-        topNameSim: top ? top.nameSim : 0,
-        matched: !!top,
-        script: it.nameInfo ? it.nameInfo.script : "latin"
-      });
-      it.cards = cards.map(trimCard);
-      it.lookupError = out.error || "";
-      const vote = { reads: it.read ? it.read.reads : 1, numberVotes: it.read ? it.read.numberVotes : 1 };
-      const conf = matchConfidence(vote, cards, { nonEnglish });
-      it.level = conf.level;
-      it.reasons = conf.reasons;
-      it.nonEnglish = nonEnglish;
-      if (!it.autoId) it.autoId = top ? top.apiId : "-";
-      if (top) {
-        Object.assign(it, applyCard(it, top, it.edition || "none"));
-        if (top.corrected && top.correctionVariant) {
-          const cv = top.correctionVariant;
-          const o = variantOptions(top, { edition: it.edition || "none" });
-          if (cv.finish && o.finishes.includes(cv.finish)) it.finish = cv.finish;
-          if (cv.print && o.prints.includes(cv.print)) it.print = cv.print;
-          if (cv.language) it.language = cv.language;
-        }
-      } else {
-        it.status = "nomatch";
-        it.card = null;
-        it.error = it.lookupError || "No card in the catalog matched what we read.";
-      }
-      save();
+      apply(out);
     }
     function mergeDuplicate(it) {
       if (!it.card || it.level !== "high") return;
@@ -7789,28 +8695,217 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         return `<span class="bs-mini ${cls}" title="${esc2(it.card ? it.card.name : "")}">${t ? `<img alt="" src="${esc2(t)}">` : ""}${it.qty > 1 ? `<b>\xD7${it.qty}</b>` : ""}</span>`;
       }).join("");
     }
+    function persistLive() {
+      try {
+        storage.setItem(LIVE_KEY, JSON.stringify({ kind: st.kind, fast: st.fast, multi: st.multi }));
+      } catch {
+      }
+    }
+    function iconX() {
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    }
+    function iconSearch() {
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>';
+    }
+    function iconSliders() {
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.2" fill="currentColor" stroke="none"/><circle cx="15" cy="16" r="2.2" fill="currentColor" stroke="none"/></svg>';
+    }
+    function iconTorch() {
+      return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 3h8l1 5h-2v8a3 3 0 0 1-6 0V8H7l1-5z"/><path d="M12 12v4"/></svg>';
+    }
+    function iconHelp() {
+      return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.8-1.1 1.6V14"/><circle cx="12" cy="17" r="0.9" fill="currentColor" stroke="none"/></svg>';
+    }
+    function iconPencil() {
+      return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4l11-11-4-4L4 16v4z"/><path d="M13 7l4 4"/></svg>';
+    }
+    function trayTotalCents() {
+      return session.items.filter((x) => x.status === "ready" && x.card).reduce((n, x) => n + itemPrice(x).adjustedCents * (Number(x.qty) || 1), 0);
+    }
+    function trayHtml() {
+      const items = session.items.slice().reverse();
+      const vs = verifyStats(session);
+      const reading = session.items.some((x) => x.status === "reading");
+      const n = vs.qtyAll || sessionCount(session);
+      if (!items.length) {
+        return `<div class="bs-tray-empty" id="bs-tray"><span aria-hidden="true">[ ]</span> Scan to begin</div>`;
+      }
+      const canAdd = vs.total > 0 && vs.unverified === 0 && !reading;
+      const addLabel = reading ? "Reading\u2026" : vs.unverified ? `Verify ${vs.unverified}` : `Add ${n} \u203A`;
+      const rows = items.map(trayRow).join("");
+      return `<div class="bs-tray" id="bs-tray">
+      <div class="bs-tray-head">
+        <div><span class="bs-tray-total-lbl">Total</span><div class="bs-tray-total">${esc2(formatMoney(trayTotalCents()))}</div></div>
+        <button type="button" class="bs-add" data-act="add-all"${canAdd ? "" : " disabled"}>${esc2(addLabel)}</button>
+      </div>
+      ${vs.unverified && vs.total ? `<p class="bs-est" style="margin:0 0 8px">Good matches are verified. Tap <strong>Looks right</strong> on Check / Not sure cards, then Add.</p>` : ""}
+      <div class="bs-tray-list">${rows}</div>
+      ${vs.unverified && vs.total && !reading ? `<p class="hint"><button type="button" class="chip" data-act="add-all" data-force="1">Save anyway (${vs.unverified} not verified)</button></p>` : ""}
+    </div>`;
+    }
+    function trayRow(it) {
+      const c = it.card;
+      const t = safeThumb(it.thumb);
+      const img = c ? safeImg2(c.imageUrl) : "";
+      const src = img || t;
+      const alts = (it.cards || []).length;
+      const idx = c && alts ? it.cards.findIndex((x) => x.apiId === c.apiId) + 1 : 0;
+      const price = c ? itemPrice(it) : { adjustedCents: 0 };
+      const pending = it.status === "reading" || c && !price.adjustedCents && it.status === "ready";
+      const title = c ? c.name : it.read && (it.read.name || it.read.number) ? [it.read.name, it.read.number].filter(Boolean).join(" \xB7 ") : it.status === "reading" ? "Reading\u2026" : "No match";
+      const num3 = c ? numberLine(c, it.read) : it.read && it.read.number || "";
+      const set = c ? setLine(c) : "";
+      const sub = [num3, set].filter(Boolean).join(" \xB7 ");
+      const lang = langBadge(it.language);
+      const condOpts = CONDITIONS.map((x) => `<option value="${esc2(x.id)}"${it.condition === x.id ? " selected" : ""}>${esc2(x.id)}</option>`).join("");
+      const verify = it.status === "ready" && c && !it.confirmed ? `<button type="button" class="bs-verify-btn ${it.level === "medium" ? "check" : it.level === "high" ? "" : "bad"}" data-act="tray-verify" data-id="${esc2(it.id)}">${it.level === "high" ? "Looks right" : it.level === "medium" ? "Check \xB7 Looks right" : "Not sure \xB7 Confirm"}</button>` : it.confirmed ? `<span class="bs-badge good">Verified</span>` : badge(it);
+      return `<article class="bs-card" data-card="${esc2(it.id)}">
+      <button type="button" class="bs-card-pic" data-act="${alts > 1 ? "swap" : "edit"}" data-id="${esc2(it.id)}" aria-label="${alts > 1 ? "Other matches" : "Edit card"}">
+        ${src ? `<img alt="" src="${esc2(src)}">` : `<span class="thumb ph"></span>`}
+        <span class="bs-lang">${esc2(lang)}</span>
+        ${alts > 1 ? `<span class="bs-alts-btn">${idx}/${alts}</span>` : ""}
+      </button>
+      <div>
+        <h3 class="bs-card-name">${esc2(title)}</h3>
+        <p class="bs-card-sub">${esc2(sub)}</p>
+      </div>
+      <div class="bs-card-tools">
+        <button type="button" data-act="edit" data-id="${esc2(it.id)}" aria-label="Edit">${iconPencil()}</button>
+        <button type="button" data-act="tray-remove" data-id="${esc2(it.id)}" aria-label="Remove">${iconX()}</button>
+      </div>
+      <div class="bs-card-price${pending && !(price.adjustedCents > 0) ? " is-pending" : ""}">${price.adjustedCents > 0 ? esc2(formatMoney(price.adjustedCents)) : it.status === "reading" ? "Looking up\u2026" : "\u2014"}</div>
+      <div class="bs-card-foot">
+        <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span class="bs-cond"><select data-item-cond="${esc2(it.id)}" aria-label="Condition">${condOpts}</select></span>
+          <span class="bs-qty">
+            <button type="button" data-act="qty" data-id="${esc2(it.id)}" data-dir="-1" aria-label="Minus">\u2212</button>
+            <span>${esc2(it.qty || 1)}</span>
+            <button type="button" data-act="qty" data-id="${esc2(it.id)}" data-dir="1" aria-label="Plus">+</button>
+          </span>
+          ${verify}
+        </span>
+        ${c ? `<button type="button" class="bs-comps-btn" data-act="comps" data-id="${esc2(it.id)}">Comps</button>` : ""}
+      </div>
+    </article>`;
+    }
+    function menuHtml() {
+      if (!st.menu && !st.help) return "";
+      if (st.help) {
+        return `<div class="bs-help" role="dialog" aria-label="Scanner help">
+        <h3>Scanning</h3>
+        <p><strong>Auto</strong> tells a raw card from a graded slab and picks the reader.</p>
+        <p><strong>Slab</strong> reads the PSA label. <strong>Fast</strong> uses one frame so the result shows sooner. <strong>Multi</strong> keeps capturing as you swap cards.</p>
+        <p>Fill the green frame, then tap the card (or leave Multi on and hold it still). The match appears in the tray; the price fills in a moment later. Photos stay on this phone.</p>
+        <button type="button" class="btn" data-act="help">Got it</button>
+      </div>`;
+      }
+      return `<div class="bs-menu" role="menu">
+      <button type="button" data-act="sound" aria-pressed="${st.sound}">Sound ${st.sound ? "on" : "off"}</button>
+      <label for="bs-files">Choose photos</label>
+      <button type="button" data-act="plus1"${session.items.length ? "" : " disabled"}>+1 same card</button>
+      <button type="button" class="bs-done" data-act="done">Done \xB7 Review ${esc2(countText())}</button>
+      <button type="button" data-act="single">One card at a time</button>
+    </div>`;
+    }
+    function compsSheet() {
+      const it = itemById(st.compsId);
+      if (!it || !it.card) return "";
+      const m = compsModel(it.card, { finish: it.finish, print: it.print, language: it.language, condition: it.condition });
+      const tab = m.sources.some((s) => s.id === st.compsTab) ? st.compsTab : m.sources[0] && m.sources[0].id || "all";
+      const tabs = m.sources.map((s) => `<button type="button" data-act="comps-tab" data-tab="${esc2(s.id)}" aria-selected="${s.id === tab}">${esc2(s.label)}</button>`).join("");
+      const tiles = m.tiles.map((x) => `<button type="button" class="bs-tile" data-act="comps-cond" data-id="${esc2(it.id)}" data-cond="${esc2(x.id)}" aria-pressed="${x.id === it.condition}">
+      <b>${x.cents ? esc2(formatMoney(x.cents)) : "\u2014"}</b><small>${esc2(x.id)}</small>
+      <small>${x.estimated ? "estimate" : m.asOf ? esc2(m.asOf) : "market"}</small>
+    </button>`).join("");
+      const img = safeImg2(m.imageUrl) || safeThumb(it.thumb);
+      let body = "";
+      if (tab === "ebay") {
+        body = `<p class="bs-est">We don't have eBay sale prices or sale counts. This tab opens a sold-listings search for this card \u2014 nothing here is invented.</p>`;
+      } else {
+        body = `<div class="bs-tiles">${tiles}</div>
+        <p class="bs-est">${m.marketCents ? `Near Mint is the <strong>TCGplayer market</strong> we have${m.asOf ? " (" + esc2(m.asOf) + ")" : ""}. LP, MP, HP and Damaged are <strong>estimates</strong> from that market (85% / 70% / 50% / 30%). We don't have sale counts or a recent-sales list.` : "No TCGplayer market price is on file for this finish."}</p>`;
+      }
+      const actions = [];
+      if (tab !== "ebay" && m.tcgUrl) actions.push(`<a class="btn btn-primary" href="${esc2(m.tcgUrl)}" target="_blank" rel="noopener">See on TCGplayer</a>`);
+      if (m.ebayUrl) actions.push(`<a class="btn${tab === "ebay" ? " btn-primary" : ""}" href="${esc2(m.ebayUrl)}" target="_blank" rel="noopener">Search eBay sold listings</a>`);
+      return `<div class="bs-comps" role="dialog" aria-label="Comps">
+      <div class="bs-comps-head">
+        ${img ? `<img alt="" src="${esc2(img)}">` : `<span class="thumb"></span>`}
+        <div><h3>${esc2(m.name)}</h3><p>${esc2([m.number, m.set].filter(Boolean).join(" \xB7 "))}</p></div>
+        <button type="button" class="bs-icon-btn bs-comps-close" data-act="comps-close" aria-label="Close comps">${iconX()}</button>
+      </div>
+      <div class="bs-src-tabs">${tabs}</div>
+      ${body}
+      <div class="bs-comps-actions">${actions.join("")}</div>
+    </div>`;
+    }
+    function searchSheet() {
+      if (!st.searchOpen) return "";
+      const s = st.search;
+      return `<div class="bs-search-sheet" role="dialog" aria-label="Search the catalog">
+      <div class="bs-comps-head"><h3>Look up a card</h3><button type="button" class="bs-icon-btn" data-act="search" aria-label="Close search">${iconX()}</button></div>
+      <form class="bs-search" data-form="search">
+        <input name="q" type="search" placeholder="Name, or name and number (Charizard 4/102)" autocomplete="off" value="${esc2(s.q)}" aria-label="Search the card catalog">
+        <button class="btn" type="submit"${s.busy ? " disabled" : ""}>${s.busy ? "Searching\u2026" : "Search"}</button>
+      </form>
+      ${s.error ? `<p class="scan-price-warn">${esc2(s.error)}</p>` : ""}
+      ${s.cards.length ? `<div class="list scan-cands">${s.cards.map((x, i) => `<button type="button" class="item scan-cand" data-act="search-add" data-i="${i}"><img class="thumb" alt="" src="${esc2(safeImg2(x.imageUrl))}"><span class="meta"><h3>${esc2(x.name)}</h3><p>${esc2(cardLine(x))}</p></span></button>`).join("")}</div>` : ""}
+    </div>`;
+    }
+    function altsSheet() {
+      const it = itemById(st.swapId);
+      if (!it || !(it.cards || []).length) return "";
+      const rows = it.cards.map((x, i) => `<button type="button" class="item scan-cand" data-act="swap-pick" data-id="${esc2(it.id)}" data-i="${i}">
+      <img class="thumb" alt="" src="${esc2(safeImg2(x.imageUrl))}"><span class="meta"><h3>${esc2(x.name)}</h3><p>${esc2(cardLine(x))}</p></span>
+    </button>`).join("");
+      return `<div class="bs-alts" role="dialog" aria-label="Other matches"><div class="bs-comps-head"><h3>Other matches</h3><button type="button" class="bs-icon-btn" data-act="swap-close" aria-label="Close">${iconX()}</button></div><div class="list scan-cands">${rows}</div></div>`;
+    }
     function viewScan() {
-      const cam = st.stream ? `<div class="scan-cam"><video playsinline muted autoplay></video><div class="scan-guide" aria-hidden="true"></div>
-          <div class="bs-hud"><span class="bs-count" aria-live="polite">${esc2(countText())}</span><span class="bs-reading"></span></div>
-          <p class="scan-tip bs-status" role="status" aria-live="polite"></p>
-          <div class="bs-strip" aria-hidden="true"></div></div>` : `<div class="scan-cam scan-cam-off"><div class="scan-msg" role="status">${st.camError ? esc2(st.camError) : "Starting camera\u2026"}</div>
-          <div class="bs-hud bs-hud-off"><span class="bs-count" aria-live="polite">${esc2(countText())}</span><span class="bs-reading"></span></div></div>`;
       const last = session.items[session.items.length - 1];
-      return `${header("Scan cards")}
+      const cam = st.stream ? `<div class="scan-cam"><video playsinline muted autoplay style="${st.zoom > 1 && !st.nativeZoom ? "transform:scale(" + st.zoom + ")" : ""}"></video>
+          <button type="button" class="bs-hit" data-act="snap" aria-label="Scan now"></button>
+          <div class="scan-guide" aria-hidden="true"></div>
+          <p class="bs-hint">Fill frame with card, then tap to scan</p>
+          <span class="bs-reading" style="position:absolute;left:12px;bottom:8px;z-index:3;color:#fff;font-size:0.8rem;font-weight:700;pointer-events:none"></span>
+        </div>` : `<div class="scan-cam scan-cam-off"><div class="scan-msg" role="status">${st.camError ? esc2(st.camError) : "Starting camera\u2026"}</div></div>`;
+      const denied = !st.stream;
+      return `<header class="bs-top">
+        <button type="button" class="bs-icon-btn" data-act="close" aria-label="Close scanner">${iconX()}</button>
+        <div class="bs-pill">
+          <button type="button" data-act="menu" aria-expanded="${st.menu}">Scan \u25BE</button>
+          <button type="button" class="bs-pill-set" data-act="menu" aria-label="Scan settings">${iconSliders()}</button>
+        </div>
+        <button type="button" class="bs-icon-btn" data-act="search" aria-label="Search the catalog">${iconSearch()}</button>
+      </header>
       ${cam}
-      <div class="scan-actions bs-row">
-        ${st.stream ? `<button type="button" class="btn btn-lg" data-act="snap">Scan now</button>` : `<button type="button" class="btn btn-lg" data-act="retry-cam">Try camera again</button>`}
-        <button type="button" class="btn btn-lg" data-act="plus1"${last ? "" : " disabled"} aria-label="Same card again, quantity plus one">+1 same card</button>
-      </div>
-      <div class="scan-actions"><button type="button" class="btn btn-primary btn-lg bs-done" data-act="done">Done \xB7 Review ${esc2(countText())}</button></div>
-      <div class="scan-actions bs-row2">
-        <button type="button" class="chip${st.auto ? " on" : ""}" data-act="auto" aria-pressed="${st.auto}">Auto scan ${st.auto ? "on" : "off"}</button>
-        <button type="button" class="chip${st.sound ? " on" : ""}" data-act="sound" aria-pressed="${st.sound}">Sound ${st.sound ? "on" : "off"}</button>
+      ${denied ? `<div class="bs-denied-actions">
+        ${st.camError ? `<button type="button" class="btn btn-lg" data-act="retry-cam">Try camera again</button>` : ""}
         <label class="chip" for="bs-files">Choose photos</label>
-        <input id="bs-files" class="scan-file" type="file" accept="image/*" multiple aria-label="Choose photos of cards">
         <button type="button" class="chip" data-act="single">One card at a time</button>
+      </div>` : ""}
+      <div class="bs-reserve" aria-hidden="true"></div>
+      <div class="bs-bottom">
+      <div class="bs-dock">
+        <div class="bs-chip-bar" role="toolbar" aria-label="Scan mode">
+          <button type="button" data-act="kind" data-kind="auto" aria-pressed="${st.kind === "auto"}">Auto</button>
+          <button type="button" data-act="kind" data-kind="slab" aria-pressed="${st.kind === "slab"}">Slab</button>
+          <button type="button" data-act="fast" aria-pressed="${st.fast}">Fast</button>
+          <button type="button" data-act="multi" aria-pressed="${st.multi}">Multi</button>
+        </div>
+        <div class="bs-tools">
+          <button type="button" data-act="torch" aria-pressed="${st.torch}" aria-label="Flashlight">${iconTorch()}</button>
+          <button type="button" data-act="zoom" aria-label="Zoom">${st.zoom >= 2 ? "2x" : "1x"}</button>
+          <button type="button" data-act="help" aria-label="Help">${iconHelp()}</button>
+        </div>
       </div>
-      <p class="hint scan-foot">Hold each card flat inside the outline. It is captured by itself when it is still; swap in the next card. Cards are read on this phone and photos are never uploaded.</p>`;
+      <div id="bs-tray-host">${trayHtml()}</div>
+      </div>
+      <div id="bs-layer">${menuHtml()}${searchSheet()}${compsSheet()}${altsSheet()}</div>
+      <div class="bs-live-util">
+        <span class="bs-count" aria-live="polite">${esc2(countText())}</span>
+        <p class="bs-status" role="status" aria-live="polite"></p>
+        <input id="bs-files" class="scan-file" type="file" accept="image/*" multiple aria-label="Choose photos of cards">
+      </div>`;
     }
     function hud() {
       if (st.cancelled) return;
@@ -7830,6 +8925,12 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       if (strip) strip.innerHTML = lastStrip();
       const p = $2('[data-act="plus1"]', root);
       if (p) p.disabled = !session.items.length;
+      const tray = $2("#bs-tray-host", root);
+      if (tray) tray.innerHTML = trayHtml();
+      const layer = $2("#bs-layer", root);
+      if (layer) layer.innerHTML = menuHtml() + searchSheet() + compsSheet() + altsSheet();
+      const zoomBtn = $2('[data-act="zoom"]', root);
+      if (zoomBtn) zoomBtn.textContent = st.zoom >= 2 ? "2x" : "1x";
     }
     function refreshView(doneId) {
       if (st.view === "scan") hud();
@@ -7845,7 +8946,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       return [c.set, c.number ? "#" + c.number + (c.printedTotal ? "/" + c.printedTotal : "") : ""].filter(Boolean).join(" \xB7 ");
     }
     function badge(it) {
-      if (it.status === "reading") return `<span class="bs-badge reading">Reading\u2026</span>`;
+      if (it.status === "reading") return `<span class="bs-badge reading">${it.card || it.read ? "Looking up\u2026" : "Reading\u2026"}</span>`;
       if (it.status === "lost") return `<span class="bs-badge bad">Scan again</span>`;
       if (it.status !== "ready") return `<span class="bs-badge bad">No match</span>`;
       if (it.confirmed) return `<span class="bs-badge good">Verified \u2713</span>`;
@@ -8008,6 +9109,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     function render2() {
       if (st.cancelled) return;
       const views = { scan: viewScan, review: viewReview, edit: viewEdit };
+      root.className = "scan-screen batch-screen" + (st.view === "scan" ? " scan-live" : "");
       root.innerHTML = (views[st.view] || viewScan)();
       root.dataset.step = "batch-" + st.view;
       if (st.view === "scan") {
@@ -8036,13 +9138,21 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       root.scrollTop = 0;
     }
     function openEdit(id) {
+      st.editFrom = st.view === "edit" ? st.editFrom || "review" : st.view;
       st.editId = id;
       st.search = { q: "", busy: false, cards: [], error: "" };
       const x = itemById(st.editId);
       if (x && !x.card && x.read) st.search.q = [x.read.name, x.read.number].filter(Boolean).join(" ");
       st.view = "edit";
+      if (st.editFrom === "scan") stopCamera();
       render2();
       root.scrollTop = 0;
+    }
+    function leaveEdit() {
+      readItemForm();
+      if (st.editFrom === "scan") return goScan();
+      st.view = "review";
+      return render2();
     }
     function learnFrom(it, why) {
       if (!opts2.onLearn || !it || !it.card || !it.hints) return;
@@ -8070,7 +9180,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
       if (it.learnedKey) learnFrom(it, "variant");
     }
     root.addEventListener("click", async (e) => {
-      const t = e.target.closest("button");
+      const t = e.target.closest("button, [data-act], [data-edit]");
       if (!t) return;
       const it = itemById(st.editId);
       if (t.dataset.edit) return openEdit(t.dataset.edit);
@@ -8125,12 +9235,11 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           return;
         }
         case "auto":
-          st.auto = !st.auto;
+          st.multi = !st.multi;
+          st.auto = st.multi;
           st.trig = newTrigger();
-          t.classList.toggle("on", st.auto);
-          t.setAttribute("aria-pressed", String(st.auto));
-          t.textContent = "Auto scan " + (st.auto ? "on" : "off");
-          return status(st.auto ? "Auto scan is on." : "Auto scan is off: tap Scan now for each card.", "");
+          persistLive();
+          return render2();
         case "sound":
           st.sound = !st.sound;
           try {
@@ -8144,14 +9253,124 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         case "single":
           close();
           return opts2.onSingle && opts2.onSingle();
+        case "menu":
+          st.menu = !st.menu;
+          st.help = false;
+          return hud();
+        case "help":
+          st.help = !st.help;
+          st.menu = false;
+          return hud();
+        case "kind":
+          st.kind = t.dataset.kind === "slab" ? "slab" : "auto";
+          persistLive();
+          layoutGuide();
+          return render2();
+        case "fast":
+          st.fast = !st.fast;
+          persistLive();
+          return render2();
+        case "multi":
+          st.multi = !st.multi;
+          st.auto = st.multi;
+          st.trig = newTrigger();
+          persistLive();
+          return render2();
+        case "torch":
+          st.torch = !st.torch;
+          return setTorch(st.stream, st.torch).then((on) => {
+            st.torch = on;
+            hud();
+          });
+        case "zoom":
+          st.zoom = st.zoom >= 2 ? 1 : 2;
+          if (st.nativeZoom) return setZoom(st.stream, st.zoom).then(() => render2());
+          return render2();
+        case "search":
+          st.searchOpen = !st.searchOpen;
+          if (!st.searchOpen) st.search = { q: "", busy: false, cards: [], error: "" };
+          return render2();
+        case "search-add": {
+          const card = (st.search.cards || [])[Number(t.dataset.i)];
+          if (!card) return;
+          const item = newItem({ source: "search", status: "ready" });
+          Object.assign(item, applyCard(item, trimCard(card), "none"));
+          item.confirmed = true;
+          item.cards = [trimCard(card)];
+          item.autoId = card.apiId;
+          item.read = { number: numberLine(card), name: card.name, reads: 1, numberVotes: 1 };
+          save();
+          st.searchOpen = false;
+          st.search = { q: "", busy: false, cards: [], error: "" };
+          return st.view === "scan" ? (hud(), void 0) : render2();
+        }
+        case "edit":
+          if (t.dataset.id) return openEdit(t.dataset.id);
+          return;
+        case "tray-remove": {
+          const id = t.dataset.id;
+          session.items = session.items.filter((x) => x.id !== id);
+          save();
+          return hud();
+        }
+        case "qty": {
+          const item = itemById(t.dataset.id);
+          if (!item) return;
+          const next = (Number(item.qty) || 1) + Number(t.dataset.dir || 0);
+          item.qty = Math.max(1, Math.min(99, next));
+          save();
+          return hud();
+        }
+        case "tray-verify": {
+          const item = itemById(t.dataset.id);
+          if (!item || !item.card) return;
+          item.confirmed = true;
+          save();
+          return hud();
+        }
+        case "comps":
+          st.compsId = t.dataset.id || "";
+          st.compsTab = "all";
+          return hud();
+        case "comps-close":
+          st.compsId = "";
+          return hud();
+        case "comps-tab":
+          st.compsTab = t.dataset.tab || "all";
+          return hud();
+        case "comps-cond": {
+          const item = itemById(t.dataset.id);
+          if (item && t.dataset.cond) {
+            item.condition = t.dataset.cond;
+            session.lastCondition = item.condition;
+            save();
+          }
+          return hud();
+        }
+        case "swap":
+          st.swapId = t.dataset.id || "";
+          return hud();
+        case "swap-close":
+          st.swapId = "";
+          return hud();
+        case "swap-pick": {
+          const item = itemById(t.dataset.id);
+          const card = item && (item.cards || [])[Number(t.dataset.i)];
+          if (item && card) {
+            Object.assign(item, applyCard(item, card, item.edition || "none"));
+            item.confirmed = true;
+            if (item.autoId !== card.apiId) learnFrom(item, "pick");
+            save();
+          }
+          st.swapId = "";
+          return hud();
+        }
         case "done":
           return goReview();
         case "scan-more":
           return goScan();
         case "back":
-          readItemForm();
-          st.view = "review";
-          return render2();
+          return leaveEdit();
         case "confirm": {
           if (!it) return;
           readItemForm();
@@ -8160,8 +9379,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           learnFrom(it, "confirm");
           const nx = nextUnverified(session, it.id);
           if (nx) return openEdit(nx.id);
-          st.view = "review";
-          return render2();
+          return leaveEdit();
         }
         case "verify-all": {
           const n = verifyAllGood(session);
@@ -8178,6 +9396,7 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           if (!it) return;
           session.items = session.items.filter((x) => x !== it);
           save();
+          if (st.editFrom === "scan") return goScan();
           st.view = "review";
           return render2();
         case "relookup":
@@ -8229,6 +9448,16 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
           enqueue({ id: it.id, frames: [file], kind: "photo" });
         }
         status(`${files.length} photo${files.length === 1 ? "" : "s"} added. Reading\u2026`, "ok");
+        return;
+      }
+      if (f.dataset.itemCond) {
+        const item = itemById(f.dataset.itemCond);
+        if (item) {
+          item.condition = f.value;
+          session.lastCondition = f.value;
+          save();
+          hud();
+        }
         return;
       }
       if (f.dataset.bulk === "condition" && f.value) {
