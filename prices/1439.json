@@ -1,17 +1,17 @@
-{"g":1439,"n":"POP Series 5","a":"POP","u":"2026-12-04T20:04:43Z","m":"2026-11-23T14:11:58.333","o":[85329,90153,190534],"c":[
+{"g":1439,"n":"POP Series 5","a":"POP","u":"2026-12-05T20:04:37Z","m":"2026-11-23T14:11:58.333","o":[85329,90153,190534],"c":[
 [83840,"Bill's Maintenance","006/017","Uncommon",{"Normal":[1718,1699,2137,20801,null]}],
-[83941,"Boost Energy","008/017","Uncommon",{"Normal":[664,401,538,5946,null]}],
+[83941,"Boost Energy","008/017","Uncommon",{"Normal":[664,375,519,5946,null]}],
 [84221,"Charmander (Delta Species)","010/017","Common",{"Normal":[4680,3099,4999,35856,null]}],
 [84237,"Charmeleon (Delta Species)","005/017","Uncommon",{"Normal":[8999,7254,9300,89684,null]}],
 [84756,"Delta Rainbow Energy","009/017","Uncommon",{"Normal":[1756,999,1891,11131,null]}],
 [84894,"Double Rainbow Energy","004/017","Rare",{"Normal":[4499,4590,15144,45716,null]}],
-[86123,"Ho-Oh","001/017","Rare",{"Normal":[4083,2499,4200,39794,null],"Holofoil":[7908,9099,12199,99900,null]}],
-[86907,"Lugia","002/017","Rare",{"Normal":[39475,38999,46288,100000,null],"Holofoil":[11500,7999,12046,999900,null]}],
+[86123,"Ho-Oh","001/017","Rare",{"Normal":[4083,2499,4200,39794,null],"Holofoil":[7908,9448,12199,74639,null]}],
+[86907,"Lugia","002/017","Rare",{"Normal":[39475,39999,52576,100000,null],"Holofoil":[11500,7999,12184,999900,null]}],
 [87330,"Meowth (Delta Species)","011/017","Common",{"Normal":[2338,2397,19415,20801,19415]}],
-[87407,"Mew (Delta Species)","003/017","Rare",{"Normal":[43056,43999,51150,58300,null],"Holofoil":[58597,76087,130000,149999,null]}],
+[87407,"Mew (Delta Species)","003/017","Rare",{"Normal":[43056,58300,68900,79500,null],"Holofoil":[58597,76087,110499,149999,null]}],
 [87981,"Pelipper (Delta Species)","014/017","Common",{"Normal":[476,125,463,6674,null],"Holofoil":[1319,475,1360,14966,null]}],
-[88085,"Pikachu","012/017","Common",{"Normal":[9253,5402,18199,82741,45493],"Holofoil":[40000,44999,70844,96689,null]}],
-[88110,"Pikachu (Delta Species)","013/017","Common",{"Normal":[7384,4999,12699,83693,null]}],
-[88592,"Rare Candy","007/017","Uncommon",{"Normal":[2566,2498,3115,37416,3115]}],
-[90709,"Zangoose (Delta Species)","015/017","Common",{"Normal":[599,169,362,5996,null],"Holofoil":[1658,498,1598,17402,null]}]
+[88085,"Pikachu","012/017","Common",{"Normal":[9253,9315,31846,81913,45493],"Holofoil":[15500,44998,44999,96689,null]}],
+[88110,"Pikachu (Delta Species)","013/017","Common",{"Normal":[7384,4999,12699,82856,null]}],
+[88592,"Rare Candy","007/017","Uncommon",{"Normal":[2566,2498,3116,37416,3116]}],
+[90709,"Zangoose (Delta Species)","015/017","Common",{"Normal":[599,169,349,5996,null],"Holofoil":[1658,498,1598,17402,null]}]
 ]}
