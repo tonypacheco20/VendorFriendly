@@ -1,20 +1,20 @@
-{"g":648,"n":"Southern Islands","a":"SI","u":"2026-12-05T20:04:37Z","m":"2026-07-11T00:04:03.753","o":[610709],"c":[
-[46466,"Mew","01/18","Promo",{"Reverse Holofoil":[69535,33840,79999,99649,null]}],
+{"g":648,"n":"Southern Islands","a":"SI","u":"2026-12-06T20:05:18Z","m":"2026-07-11T00:04:03.753","o":[610709],"c":[
+[46466,"Mew","01/18","Promo",{"Reverse Holofoil":[69535,40000,79999,99649,null]}],
 [46467,"Tentacruel","10/18","Promo",{"Normal":[6247,4489,6878,51798,8499]}],
 [46468,"Marill","11/18","Promo",{"Reverse Holofoil":[26159,17000,39850,124995,null]}],
-[46469,"Lapras","12/18","Promo",{"Normal":[8311,6300,9499,48598,null]}],
+[46469,"Lapras","12/18","Promo",{"Normal":[8311,6300,9638,48598,null]}],
 [46470,"Exeggutor","13/18","Promo",{"Normal":[4306,2800,4999,22596,null]}],
 [46471,"Slowking","14/18","Promo",{"Reverse Holofoil":[49707,44610,66500,300125,null]}],
 [46472,"Wartortle","15/18","Promo",{"Normal":[8684,6570,11294,59774,null]}],
-[46473,"Lickitung","16/18","Rare",{"Normal":[4289,2900,5999,35836,null]}],
+[46473,"Lickitung","16/18","Rare",{"Normal":[4310,2900,6059,35836,null]}],
 [46474,"Vileplume","17/18","Promo",{"Reverse Holofoil":[11002,8000,17699,64769,null]}],
-[46475,"Primeape","18/18","Promo",{"Normal":[4459,2865,4100,39246,null]}],
+[46475,"Primeape","18/18","Promo",{"Normal":[4467,2865,4100,39246,null]}],
 [46476,"Pidgeot","02/18","Promo",{"Normal":[5353,6400,8995,42076,null]}],
 [46477,"Onix","03/18","Promo",{"Normal":[6638,5000,8087,62695,null]}],
-[46478,"Togepi","04/18","Promo",{"Reverse Holofoil":[40258,25199,95000,184718,null]}],
+[46478,"Togepi","04/18","Promo",{"Reverse Holofoil":[40258,25199,94500,184718,null]}],
 [46479,"Ivysaur","05/18","Promo",{"Normal":[6719,4900,6988,100960,null]}],
-[46480,"Raticate","06/18","Promo",{"Normal":[4278,2900,4234,9695,3600]}],
+[46480,"Raticate","06/18","Promo",{"Normal":[4241,2900,4274,9695,3600]}],
 [46481,"Ledyba","07/18","Promo",{"Reverse Holofoil":[7895,7999,9400,56085,null]}],
-[46482,"Jigglypuff","08/18","Promo",{"Normal":[7776,6500,11000,57707,10106]}],
-[46483,"Butterfree","09/18","Promo",{"Normal":[5608,3875,5328,35856,5481]}]
+[46482,"Jigglypuff","08/18","Promo",{"Normal":[7892,6500,11500,57701,null]}],
+[46483,"Butterfree","09/18","Promo",{"Normal":[5573,3875,5411,35856,5481]}]
 ]}

@@ -1,20 +1,20 @@
-{"g":1447,"n":"POP Series 2","a":"POP","u":"2026-12-05T20:04:37Z","m":"2025-11-12T14:26:44.223","o":[141228],"c":[
-[84031,"Bulbasaur","012/17","Common",{"Normal":[4908,3317,5499,999900,5000]}],
-[84072,"Cacnea","013/017","Common",{"Normal":[124,49,112,1956,null]}],
+{"g":1447,"n":"POP Series 2","a":"POP","u":"2026-12-06T20:05:18Z","m":"2025-11-12T14:26:44.223","o":[141228],"c":[
+[84031,"Bulbasaur","012/17","Common",{"Normal":[4908,3317,5250,999900,5000]}],
+[84072,"Cacnea","013/017","Common",{"Normal":[125,49,116,1956,null]}],
 [84151,"Celebi ex (Non-Holo)","017/017","Ultra Rare",{"Normal":[13638,12598,14200,59635,null]}],
-[85271,"Entei","001/017","Rare",{"Normal":[4900,4477,20450,44231,null],"Holofoil":[6039,4999,18344,78707,null]}],
-[86298,"Ivysaur","007/017","Uncommon",{"Normal":[5590,6000,8399,89684,null]}],
-[86934,"Luvdisc","014/017","Common",{"Normal":[333,170,395,2487,null]}],
-[87586,"Mr. Briney's Compassion","008/017","Uncommon",{"Normal":[1559,849,1516,14919,null]}],
+[85271,"Entei","001/017","Rare",{"Normal":[4900,4477,20450,44231,null],"Holofoil":[6039,4999,18350,78707,null]}],
+[86298,"Ivysaur","007/017","Uncommon",{"Normal":[5590,6000,7751,89684,null]}],
+[86934,"Luvdisc","014/017","Common",{"Normal":[333,170,390,2487,null]}],
+[87586,"Mr. Briney's Compassion","008/017","Uncommon",{"Normal":[1559,930,1559,14919,null]}],
 [87636,"Multi Technical Machine 01","009/017","Uncommon",{"Normal":[379,302,379,3264,null]}],
-[88000,"Phanpy","015/017","Common",{"Normal":[1936,1349,1679,21878,null]}],
+[88000,"Phanpy","015/017","Common",{"Normal":[1936,1349,1681,21878,null]}],
 [88032,"Pidgeot","002/017","Rare",{"Normal":[1734,707,1804,3375,null],"Holofoil":[1079,900,1334,5777,null]}],
 [88081,"Pikachu","016/017","Common",{"Normal":[6385,5500,9506,35856,null]}],
-[88231,"Pokemon Park","010/017","Uncommon",{"Normal":[4966,3297,5165,50791,null]}],
+[88231,"Pokemon Park","010/017","Uncommon",{"Normal":[4966,3297,5233,50791,null]}],
 [88533,"Raikou","003/017","Rare",{"Normal":[3147,5937,17500,26292,null],"Holofoil":[5124,5500,9250,41808,null]}],
 [89602,"Suicune","004/017","Rare",{"Normal":[4851,3399,5250,17152,null],"Holofoil":[4895,4000,14999,36853,null]}],
-[89762,"Tauros","005/017","Rare",{"Normal":[480,410,1481,5228,null],"Holofoil":[703,300,959,9385,524]}],
+[89762,"Tauros","005/017","Rare",{"Normal":[480,410,1799,5228,null],"Holofoil":[703,300,959,9385,524]}],
 [90084,"TV Reporter","011/017","Uncommon",{"Normal":[821,306,821,3982,null]}],
-[90317,"Venusaur","006/017","Rare",{"Normal":[2738,3499,9959,33852,null],"Holofoil":[3384,3469,10950,51197,null]}],
-[97808,"Celebi ex (Holo)","017/017","Ultra Rare",{"Holofoil":[18118,13544,13665,194379,null]}]
+[90317,"Venusaur","006/017","Rare",{"Normal":[2738,3499,9959,33852,null],"Holofoil":[3384,3469,12850,51197,null]}],
+[97808,"Celebi ex (Holo)","017/017","Ultra Rare",{"Holofoil":[18118,13544,16332,194379,null]}]
 ]}
