@@ -1,5 +1,5 @@
 /* VendorFriendly service worker — versioned cache, offline-first shell. */
-const CACHE = "vendorfriendly-pwa-v19";
+const CACHE = "vendorfriendly-pwa-v20";
 const OCR_CACHE = "vendorfriendly-ocr-v1"; // scanner library from jsdelivr; survives app cache bumps
 const PRICES_CACHE = "vendorfriendly-prices-v1"; // prices/*.json: network-first, last copy kept for offline
 const ASSETS = [
