@@ -7,6 +7,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="VendorFriendly">
+  <meta name="google-site-verification" content="S8tTcr_Y-3zBBhQIF45KuIAofG5qxajcjgIGeAU4tF4" />
   <meta name="description" content="Free app for Pokémon card vendors and resellers: track stock with market and listed prices, scan cards, look up PSA slabs, log sales in the Ledger, plan shows, and see profit. Syncs across your devices.">
   <title>VendorFriendly – Free App for Pokémon Card Vendors | Inventory, Sales &amp; Show Tracker</title>
   <link rel="canonical" href="https://vendorfriendly.com/">
@@ -1404,6 +1405,9 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) {
   .vf-busy-card, .vf-busy-shimmer, .vf-busy-inner { animation: none; }
 }
+
+/* v22: highlight the Collectr price field when opened from "Edit value (manual)". */
+.vf-focus-collectr { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 12px; }
 
   </style>
   <script>
@@ -5550,6 +5554,208 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     return { byId, error };
   }
 
+  // js/stockview.js
+  var STOCK_SORTS = [
+    { id: "year-desc", label: "Year: newest first" },
+    { id: "year-asc", label: "Year: oldest first" },
+    { id: "value-desc", label: "Market value: high to low" },
+    { id: "value-asc", label: "Market value: low to high" },
+    { id: "listed-desc", label: "Listed price: high to low" },
+    { id: "listed-asc", label: "Listed price: low to high" },
+    { id: "graded-first", label: "Graded first, then raw" },
+    { id: "raw-first", label: "Raw first, then graded" },
+    { id: "name", label: "Alphabetical A to Z" }
+  ];
+  var DEFAULT_STOCK_SORT = "name";
+  var STOCK_SORT_KEY = "vf-stock-sort";
+  var STOCK_YEAR_KEY = "vf-stock-year";
+  function isGraded(item) {
+    return !!(item && String(item.grader || "").trim());
+  }
+  function stockMarketValue(item) {
+    if (!item) return { cents: 0, source: "none" };
+    if (isGraded(item)) {
+      const collectr = Number(item.valuation && item.valuation.collectrCents) || 0;
+      if (collectr > 0) return { cents: collectr, source: "collectr" };
+      const listed = Number(item.listPriceCents) || 0;
+      if (listed > 0) return { cents: listed, source: "listed" };
+      return { cents: 0, source: "none" };
+    }
+    const mkt = Number(item.tcgplayerMarketCents) || 0;
+    if (mkt > 0) {
+      const adj = conditionAdjustedCents(mkt, item.condition || "NM");
+      return { cents: adj, source: (item.condition || "NM") === "NM" ? "market" : "market-condition" };
+    }
+    return { cents: 0, source: "none" };
+  }
+  function slabMarketSourceLabel(item) {
+    if (!isGraded(item)) return "";
+    const s = stockMarketValue(item).source;
+    return s === "collectr" ? "Collectr" : s === "listed" ? "Listed" : "";
+  }
+  function stockListedValue(item) {
+    const list = Number(item && item.listPriceCents) || 0;
+    return { cents: list > 0 ? list : 0, source: list > 0 ? "listed" : "none" };
+  }
+  function setYearIndex(groups) {
+    const exact = /* @__PURE__ */ new Map();
+    const list = [];
+    for (const g of groups || []) {
+      const y = parseInt(String(g && g.p || "").slice(0, 4), 10);
+      if (!g || !g.n || !(y >= 1996 && y <= 2100)) continue;
+      exact.set(normSet(g.n), y);
+      list.push({ tokens: setTokens(g.n), year: y });
+    }
+    exact.groups = list;
+    exact.memo = /* @__PURE__ */ new Map();
+    return exact;
+  }
+  function normSet(s) {
+    return String(s || "").toLowerCase().replace(/pok[eé]mon\s+/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function lookupSetYear(setYears, set) {
+    if (!setYears || !set) return 0;
+    const key = normSet(set);
+    if (setYears.has(key)) return setYears.get(key);
+    if (setYears.memo && setYears.memo.has(key)) return setYears.memo.get(key);
+    const want = setTokens(set);
+    let best = 0, bestScore = 0, tie = false;
+    for (const g of setYears.groups || []) {
+      let inter = 0;
+      for (const t of want) if (g.tokens.has(t)) inter++;
+      if (!inter) continue;
+      const score = inter / (want.size + g.tokens.size - inter);
+      if (score > bestScore + 1e-9) {
+        bestScore = score;
+        best = g.year;
+        tie = false;
+      } else if (Math.abs(score - bestScore) <= 1e-9 && g.year !== best) tie = true;
+    }
+    const y = bestScore >= 0.3 && !tie ? best : 0;
+    if (setYears.memo) setYears.memo.set(key, y);
+    return y;
+  }
+  function yearOf(v) {
+    const m = String(v || "").match(/(19|20)\d{2}/);
+    return m ? parseInt(m[0], 10) : 0;
+  }
+  function stockYear(item, setYears) {
+    if (!item) return 0;
+    const slabYear = yearOf(item.year);
+    if (slabYear) return slabYear;
+    const rel = yearOf(item.releaseDate);
+    if (rel) return rel;
+    const y = lookupSetYear(setYears, item.set);
+    if (y) return y;
+    return 0;
+  }
+  var byName = (a, b) => String(a.cardName || "").localeCompare(String(b.cardName || ""), void 0, { sensitivity: "base" }) || String(a.set || "").localeCompare(String(b.set || "")) || String(a.cardNumber || "").localeCompare(String(b.cardNumber || ""), void 0, { numeric: true });
+  function sortStock(items, sortId, ctx = {}) {
+    const rows = (items || []).map((it, i) => ({
+      it,
+      i,
+      unit: stockMarketValue(it).cents,
+      listed: stockListedValue(it).cents,
+      year: stockYear(it, ctx.setYears),
+      graded: isGraded(it)
+    }));
+    const valueDesc = (a, b) => (b.unit > 0) - (a.unit > 0) || b.unit - a.unit;
+    const yearCmp = (dir) => (a, b) => {
+      if (!a.year && !b.year) return 0;
+      if (!a.year) return 1;
+      if (!b.year) return -1;
+      return dir * (a.year - b.year);
+    };
+    let cmp;
+    switch (sortId) {
+      case "year-desc":
+        cmp = (a, b) => yearCmp(-1)(a, b) || valueDesc(a, b) || byName(a.it, b.it);
+        break;
+      case "year-asc":
+        cmp = (a, b) => yearCmp(1)(a, b) || valueDesc(a, b) || byName(a.it, b.it);
+        break;
+      case "value-desc":
+        cmp = (a, b) => valueDesc(a, b) || byName(a.it, b.it);
+        break;
+      case "value-asc":
+        cmp = (a, b) => (b.unit > 0) - (a.unit > 0) || a.unit - b.unit || byName(a.it, b.it);
+        break;
+      case "listed-desc":
+        cmp = (a, b) => (b.listed > 0) - (a.listed > 0) || b.listed - a.listed || byName(a.it, b.it);
+        break;
+      case "listed-asc":
+        cmp = (a, b) => (b.listed > 0) - (a.listed > 0) || a.listed - b.listed || byName(a.it, b.it);
+        break;
+      case "graded-first":
+        cmp = (a, b) => b.graded - a.graded || valueDesc(a, b) || byName(a.it, b.it);
+        break;
+      case "raw-first":
+        cmp = (a, b) => a.graded - b.graded || valueDesc(a, b) || byName(a.it, b.it);
+        break;
+      default:
+        cmp = (a, b) => byName(a.it, b.it);
+    }
+    rows.sort((a, b) => cmp(a, b) || a.i - b.i);
+    return rows.map((r) => r.it);
+  }
+  function stockYears(items, setYears) {
+    const s = /* @__PURE__ */ new Set();
+    for (const it of items || []) {
+      const y = stockYear(it, setYears);
+      if (y) s.add(y);
+    }
+    return [...s].sort((a, b) => b - a);
+  }
+  function filterStockByYear(items, year, setYears) {
+    if (!year) return (items || []).slice();
+    return (items || []).filter((it) => {
+      const y = stockYear(it, setYears);
+      return year === "unknown" ? !y : String(y) === String(year);
+    });
+  }
+  function stockTotals(items) {
+    let marketCents = 0, listedCents = 0, cards = 0;
+    let unpricedItems = 0, unpricedCards = 0, unlistedItems = 0;
+    let conditionAdjusted = 0, gradedManual = 0;
+    for (const it of items || []) {
+      const qty = Math.max(0, Number(it.qty) || 0);
+      const m = stockMarketValue(it);
+      const l = stockListedValue(it);
+      cards += qty;
+      marketCents += m.cents * qty;
+      listedCents += l.cents * qty;
+      if (!(m.cents > 0)) {
+        unpricedItems++;
+        unpricedCards += qty;
+      }
+      if (m.source === "market-condition") conditionAdjusted++;
+      if (isGraded(it)) gradedManual++;
+      if (!(l.cents > 0)) unlistedItems++;
+    }
+    return {
+      marketCents,
+      listedCents,
+      valueCents: marketCents,
+      cards,
+      items: (items || []).length,
+      unpricedItems,
+      unpricedCards,
+      unlistedItems,
+      conditionAdjusted,
+      gradedManual
+    };
+  }
+  function readStockPrefs(storage) {
+    let sort = DEFAULT_STOCK_SORT, year = "";
+    try {
+      const s = storage && storage.getItem(STOCK_SORT_KEY);
+      if (s && STOCK_SORTS.some((o) => o.id === s)) sort = s;
+      year = storage && storage.getItem(STOCK_YEAR_KEY) || "";
+    } catch {
+    }
+    return { sort, year };
+  }
+
   // js/io.js
   var CSV_COLUMNS = [
     "id",
@@ -5601,7 +5807,10 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     "value_psa",
     "value_combined",
     "value_note",
-    "scan_date"
+    "scan_date",
+    // v22: the market value the Inventory screen shows, and where it came from (slabs: Collectr or listed; raw: TCGplayer).
+    "market_value",
+    "market_value_source"
   ];
   function csvEscape(v) {
     const s = v == null ? "" : String(v);
@@ -5798,6 +6007,16 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
               return line?.valuation?.note || "";
             case "scan_date":
               return line?.valuation?.scannedAt || "";
+            case "market_value": {
+              if (role !== "stock" || !line) return "";
+              const m = stockMarketValue(line);
+              return m.cents > 0 ? moneyOut(m.cents) : "";
+            }
+            case "market_value_source": {
+              if (role !== "stock" || !line) return "";
+              const s = stockMarketValue(line).source;
+              return { collectr: "Collectr", listed: "Listed", market: "TCGplayer", "market-condition": "TCGplayer (condition est.)" }[s] || "";
+            }
             default:
               return "";
           }
@@ -5834,6 +6053,8 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
         qty: item.qty,
         costCents: item.costCents,
         priceCents: item.listPriceCents,
+        listPriceCents: item.listPriceCents,
+        // v22: so market_value for slabs can fall back to the listed price
         inventoryId: item.id,
         variant: item.variant,
         language: item.language,
@@ -9937,202 +10158,6 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     if (st.view === "review") render2();
     else goScan();
     return { close };
-  }
-
-  // js/stockview.js
-  var STOCK_SORTS = [
-    { id: "year-desc", label: "Year: newest first" },
-    { id: "year-asc", label: "Year: oldest first" },
-    { id: "value-desc", label: "Market value: high to low" },
-    { id: "value-asc", label: "Market value: low to high" },
-    { id: "listed-desc", label: "Listed price: high to low" },
-    { id: "listed-asc", label: "Listed price: low to high" },
-    { id: "graded-first", label: "Graded first, then raw" },
-    { id: "raw-first", label: "Raw first, then graded" },
-    { id: "name", label: "Alphabetical A to Z" }
-  ];
-  var DEFAULT_STOCK_SORT = "name";
-  var STOCK_SORT_KEY = "vf-stock-sort";
-  var STOCK_YEAR_KEY = "vf-stock-year";
-  function isGraded(item) {
-    return !!(item && String(item.grader || "").trim());
-  }
-  function stockMarketValue(item) {
-    if (!item) return { cents: 0, source: "none" };
-    const mkt = Number(item.tcgplayerMarketCents) || 0;
-    if (isGraded(item)) {
-      const est = estimateValue(item.valuation);
-      if (est.count && est.combinedCents > 0) return { cents: est.combinedCents, source: "slab" };
-      if (mkt > 0) return { cents: mkt, source: "market" };
-      return { cents: 0, source: "none" };
-    }
-    if (mkt > 0) {
-      const adj = conditionAdjustedCents(mkt, item.condition || "NM");
-      return { cents: adj, source: (item.condition || "NM") === "NM" ? "market" : "market-condition" };
-    }
-    return { cents: 0, source: "none" };
-  }
-  function stockListedValue(item) {
-    const list = Number(item && item.listPriceCents) || 0;
-    return { cents: list > 0 ? list : 0, source: list > 0 ? "listed" : "none" };
-  }
-  function setYearIndex(groups) {
-    const exact = /* @__PURE__ */ new Map();
-    const list = [];
-    for (const g of groups || []) {
-      const y = parseInt(String(g && g.p || "").slice(0, 4), 10);
-      if (!g || !g.n || !(y >= 1996 && y <= 2100)) continue;
-      exact.set(normSet(g.n), y);
-      list.push({ tokens: setTokens(g.n), year: y });
-    }
-    exact.groups = list;
-    exact.memo = /* @__PURE__ */ new Map();
-    return exact;
-  }
-  function normSet(s) {
-    return String(s || "").toLowerCase().replace(/pok[eé]mon\s+/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-  }
-  function lookupSetYear(setYears, set) {
-    if (!setYears || !set) return 0;
-    const key = normSet(set);
-    if (setYears.has(key)) return setYears.get(key);
-    if (setYears.memo && setYears.memo.has(key)) return setYears.memo.get(key);
-    const want = setTokens(set);
-    let best = 0, bestScore = 0, tie = false;
-    for (const g of setYears.groups || []) {
-      let inter = 0;
-      for (const t of want) if (g.tokens.has(t)) inter++;
-      if (!inter) continue;
-      const score = inter / (want.size + g.tokens.size - inter);
-      if (score > bestScore + 1e-9) {
-        bestScore = score;
-        best = g.year;
-        tie = false;
-      } else if (Math.abs(score - bestScore) <= 1e-9 && g.year !== best) tie = true;
-    }
-    const y = bestScore >= 0.3 && !tie ? best : 0;
-    if (setYears.memo) setYears.memo.set(key, y);
-    return y;
-  }
-  function yearOf(v) {
-    const m = String(v || "").match(/(19|20)\d{2}/);
-    return m ? parseInt(m[0], 10) : 0;
-  }
-  function stockYear(item, setYears) {
-    if (!item) return 0;
-    const slabYear = yearOf(item.year);
-    if (slabYear) return slabYear;
-    const rel = yearOf(item.releaseDate);
-    if (rel) return rel;
-    const y = lookupSetYear(setYears, item.set);
-    if (y) return y;
-    return 0;
-  }
-  var byName = (a, b) => String(a.cardName || "").localeCompare(String(b.cardName || ""), void 0, { sensitivity: "base" }) || String(a.set || "").localeCompare(String(b.set || "")) || String(a.cardNumber || "").localeCompare(String(b.cardNumber || ""), void 0, { numeric: true });
-  function sortStock(items, sortId, ctx = {}) {
-    const rows = (items || []).map((it, i) => ({
-      it,
-      i,
-      unit: stockMarketValue(it).cents,
-      listed: stockListedValue(it).cents,
-      year: stockYear(it, ctx.setYears),
-      graded: isGraded(it)
-    }));
-    const valueDesc = (a, b) => (b.unit > 0) - (a.unit > 0) || b.unit - a.unit;
-    const yearCmp = (dir) => (a, b) => {
-      if (!a.year && !b.year) return 0;
-      if (!a.year) return 1;
-      if (!b.year) return -1;
-      return dir * (a.year - b.year);
-    };
-    let cmp;
-    switch (sortId) {
-      case "year-desc":
-        cmp = (a, b) => yearCmp(-1)(a, b) || valueDesc(a, b) || byName(a.it, b.it);
-        break;
-      case "year-asc":
-        cmp = (a, b) => yearCmp(1)(a, b) || valueDesc(a, b) || byName(a.it, b.it);
-        break;
-      case "value-desc":
-        cmp = (a, b) => valueDesc(a, b) || byName(a.it, b.it);
-        break;
-      case "value-asc":
-        cmp = (a, b) => (b.unit > 0) - (a.unit > 0) || a.unit - b.unit || byName(a.it, b.it);
-        break;
-      case "listed-desc":
-        cmp = (a, b) => (b.listed > 0) - (a.listed > 0) || b.listed - a.listed || byName(a.it, b.it);
-        break;
-      case "listed-asc":
-        cmp = (a, b) => (b.listed > 0) - (a.listed > 0) || a.listed - b.listed || byName(a.it, b.it);
-        break;
-      case "graded-first":
-        cmp = (a, b) => b.graded - a.graded || valueDesc(a, b) || byName(a.it, b.it);
-        break;
-      case "raw-first":
-        cmp = (a, b) => a.graded - b.graded || valueDesc(a, b) || byName(a.it, b.it);
-        break;
-      default:
-        cmp = (a, b) => byName(a.it, b.it);
-    }
-    rows.sort((a, b) => cmp(a, b) || a.i - b.i);
-    return rows.map((r) => r.it);
-  }
-  function stockYears(items, setYears) {
-    const s = /* @__PURE__ */ new Set();
-    for (const it of items || []) {
-      const y = stockYear(it, setYears);
-      if (y) s.add(y);
-    }
-    return [...s].sort((a, b) => b - a);
-  }
-  function filterStockByYear(items, year, setYears) {
-    if (!year) return (items || []).slice();
-    return (items || []).filter((it) => {
-      const y = stockYear(it, setYears);
-      return year === "unknown" ? !y : String(y) === String(year);
-    });
-  }
-  function stockTotals(items) {
-    let marketCents = 0, listedCents = 0, cards = 0;
-    let unpricedItems = 0, unpricedCards = 0, unlistedItems = 0;
-    let conditionAdjusted = 0, gradedManual = 0;
-    for (const it of items || []) {
-      const qty = Math.max(0, Number(it.qty) || 0);
-      const m = stockMarketValue(it);
-      const l = stockListedValue(it);
-      cards += qty;
-      marketCents += m.cents * qty;
-      listedCents += l.cents * qty;
-      if (!(m.cents > 0)) {
-        unpricedItems++;
-        unpricedCards += qty;
-      }
-      if (m.source === "market-condition") conditionAdjusted++;
-      if (isGraded(it)) gradedManual++;
-      if (!(l.cents > 0)) unlistedItems++;
-    }
-    return {
-      marketCents,
-      listedCents,
-      valueCents: marketCents,
-      cards,
-      items: (items || []).length,
-      unpricedItems,
-      unpricedCards,
-      unlistedItems,
-      conditionAdjusted,
-      gradedManual
-    };
-  }
-  function readStockPrefs(storage) {
-    let sort = DEFAULT_STOCK_SORT, year = "";
-    try {
-      const s = storage && storage.getItem(STOCK_SORT_KEY);
-      if (s && STOCK_SORTS.some((o) => o.id === s)) sort = s;
-      year = storage && storage.getItem(STOCK_YEAR_KEY) || "";
-    } catch {
-    }
-    return { sort, year };
   }
 
   // js/config.js
@@ -16218,7 +16243,7 @@ ${xref}
       <label class="field"><span class="lbl">Sort</span><select id="stock-sort">${sortOpts}</select></label>
       <label class="field"><span class="lbl">Year</span><select id="stock-year">${yearOpts}</select></label>
     </div>
-    ${state.inventory.length ? `<div class="row" style="gap:8px;margin-top:10px;align-items:center"><button type="button" class="btn" id="refresh-market">Refresh prices</button><span class="hint stock-price-note">Raw cards: TCGplayer market by printing, adjusted for condition (estimated). Graded slabs: manual.</span><span class="hint" id="refresh-market-msg" role="status"></span></div>` : ""}
+    ${state.inventory.length ? `<div class="row" style="gap:8px;margin-top:10px;align-items:center"><button type="button" class="btn" id="refresh-market">Refresh prices</button><span class="hint stock-price-note">Raw cards: TCGplayer market by printing, adjusted for condition (estimated). Graded slabs: Collectr price if entered, otherwise the listed price.</span><span class="hint" id="refresh-market-msg" role="status"></span></div>` : ""}
     ${(() => {
       const n = pendingCount();
       return n ? `<div class="help scan-pending" role="status"><strong>${n === 1 ? "1 scanned card is" : n + " scanned cards are"} waiting.</strong> They are not in your stock yet. <button type="button" class="btn btn-primary" id="scan-resume">Review and add</button></div>` : "";
@@ -16240,11 +16265,14 @@ ${xref}
         <span class="money stock-prices">
           <span class="stock-mkt" data-market>Mkt <strong>${m.cents > 0 ? esc10(formatMoney(m.cents)) : "\u2014"}</strong></span>
           <span class="stock-lst" data-listed>Listed <strong>${lv.cents > 0 ? esc10(formatMoney(lv.cents)) : "\u2014"}</strong></span>
-          ${isGraded(i) ? `<small class="hint stock-manual">manual${i.valuation && i.valuation.scannedAt ? " \xB7 " + esc10(String(i.valuation.scannedAt).slice(0, 10)) : ""}</small>` : i.tcgplayerUpdatedAt ? `<small class="${isStalePrice(i.tcgplayerUpdatedAt) ? "scan-price-warn" : "hint"}">${esc10(asOfLabel(i.tcgplayerUpdatedAt))}${m.source === "market-condition" ? " \xB7 " + esc10(i.condition || "") + " est." : ""}</small>` : m.source === "market-condition" ? `<small class="hint">${esc10(i.condition || "")} est.</small>` : ""}
+          ${isGraded(i) ? (() => {
+        const src = slabMarketSourceLabel(i);
+        return `<small class="hint stock-manual" data-market-source="${esc10(m.source)}">${src ? esc10(src) : "no Collectr or listed price"}${i.valuation && i.valuation.scannedAt && src === "Collectr" ? " \xB7 " + esc10(String(i.valuation.scannedAt).slice(0, 10)) : ""}</small>`;
+      })() : i.tcgplayerUpdatedAt ? `<small class="${isStalePrice(i.tcgplayerUpdatedAt) ? "scan-price-warn" : "hint"}">${esc10(asOfLabel(i.tcgplayerUpdatedAt))}${m.source === "market-condition" ? " \xB7 " + esc10(i.condition || "") + " est." : ""}</small>` : m.source === "market-condition" ? `<small class="hint">${esc10(i.condition || "")} est.</small>` : ""}
         </span>
       </a>
       <div class="stock-row-actions">
-        ${isGraded(i) ? `<a class="btn btn-sm" href="#/stock/${esc10(i.id)}">Edit value (manual)</a>` : `<button type="button" class="btn btn-sm" data-refresh-one="${esc10(i.id)}">Refresh price</button>`}
+        ${isGraded(i) ? `<a class="btn btn-sm" href="#/stock/${esc10(i.id)}?focus=collectr">Edit value (manual)</a>` : `<button type="button" class="btn btn-sm" data-refresh-one="${esc10(i.id)}">Refresh price</button>`}
       </div></div>`;
     }).join("") : emptyMsg}</div>`;
   }
@@ -16478,6 +16506,20 @@ ${xref}
   function bindStockForm(id) {
     const form = $7("#stock-form");
     if (!form) return;
+    if (parseRoute().params.get("focus") === "collectr") {
+      setTimeout(() => {
+        const input = form.querySelector('[name="s_v_collectr"]');
+        if (!input) return;
+        const src = input.closest(".slab-src") || input;
+        src.scrollIntoView({ block: "center", behavior: "auto" });
+        try {
+          input.focus({ preventScroll: true });
+        } catch {
+          input.focus();
+        }
+        src.classList.add("vf-focus-collectr");
+      }, 60);
+    }
     bindLookups(form);
     const box2 = $7(".card-lookup", form);
     const setField = (name, v) => {
