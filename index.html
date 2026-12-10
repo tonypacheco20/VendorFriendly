@@ -1266,6 +1266,30 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
 .tag.tag-trade { background: #d8f0e3; color: #1c7a4b; border-color: transparent; }
 [data-theme="dark"] .tag.tag-trade { background: #163526; color: #3dca86; }
 
+/* v19: stock summary + sort / year controls */
+.stock-summary { margin-top: 12px; padding: 12px 14px; }
+.stock-summary-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stock-summary-top .lbl { font-weight: 700; }
+.stock-total { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.stock-summary-counts { display: flex; gap: 16px; margin-top: 4px; }
+.stock-summary .hint { margin: 6px 0 0; }
+.stock-unpriced { color: var(--warn, #a35a00); }
+.stock-controls { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+.stock-controls .field { margin: 0; min-width: 0; }
+.stock-controls select { width: 100%; min-width: 0; }
+.tag.tag-year { font-variant-numeric: tabular-nums; }
+.stock-summary-label { margin: 0 0 6px; font-weight: 700; }
+.stock-summary-values { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stock-summary-values > div { display: flex; flex-direction: column; }
+.stock-summary-values .stock-total { font-size: 1.45rem; }
+.stock-row { display: flex; flex-direction: column; }
+.stock-row > .item { width: 100%; }
+.stock-prices { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 0.8rem; white-space: nowrap; }
+.stock-prices strong { font-size: 0.95rem; }
+.stock-row-actions { display: flex; justify-content: flex-end; padding: 0 10px 8px; margin-top: -4px; }
+.btn-sm { min-height: 32px; padding: 4px 10px; font-size: 0.78rem; }
+.stock-price-note { flex-basis: 100%; }
+
   </style>
   <script>
   (function () {
@@ -9653,6 +9677,281 @@ body.ask-kbd .ask { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
     return { close };
   }
 
+  // js/stockview.js
+  var STOCK_SORTS = [
+    { id: "year-desc", label: "Year: newest first" },
+    { id: "year-asc", label: "Year: oldest first" },
+    { id: "value-desc", label: "Market value: high to low" },
+    { id: "value-asc", label: "Market value: low to high" },
+    { id: "listed-desc", label: "Listed price: high to low" },
+    { id: "listed-asc", label: "Listed price: low to high" },
+    { id: "graded-first", label: "Graded first, then raw" },
+    { id: "raw-first", label: "Raw first, then graded" },
+    { id: "name", label: "Alphabetical A to Z" }
+  ];
+  var DEFAULT_STOCK_SORT = "name";
+  var STOCK_SORT_KEY = "vf-stock-sort";
+  var STOCK_YEAR_KEY = "vf-stock-year";
+  function isGraded(item) {
+    return !!(item && String(item.grader || "").trim());
+  }
+  function stockMarketValue(item) {
+    if (!item) return { cents: 0, source: "none" };
+    const mkt = Number(item.tcgplayerMarketCents) || 0;
+    if (isGraded(item)) {
+      const est = estimateValue(item.valuation);
+      if (est.count && est.combinedCents > 0) return { cents: est.combinedCents, source: "slab" };
+      if (mkt > 0) return { cents: mkt, source: "market" };
+      return { cents: 0, source: "none" };
+    }
+    if (mkt > 0) {
+      const adj = conditionAdjustedCents(mkt, item.condition || "NM");
+      return { cents: adj, source: (item.condition || "NM") === "NM" ? "market" : "market-condition" };
+    }
+    return { cents: 0, source: "none" };
+  }
+  function stockListedValue(item) {
+    const list = Number(item && item.listPriceCents) || 0;
+    return { cents: list > 0 ? list : 0, source: list > 0 ? "listed" : "none" };
+  }
+  function setYearIndex(groups) {
+    const exact = /* @__PURE__ */ new Map();
+    const list = [];
+    for (const g of groups || []) {
+      const y = parseInt(String(g && g.p || "").slice(0, 4), 10);
+      if (!g || !g.n || !(y >= 1996 && y <= 2100)) continue;
+      exact.set(normSet(g.n), y);
+      list.push({ tokens: setTokens(g.n), year: y });
+    }
+    exact.groups = list;
+    exact.memo = /* @__PURE__ */ new Map();
+    return exact;
+  }
+  function normSet(s) {
+    return String(s || "").toLowerCase().replace(/pok[eé]mon\s+/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function lookupSetYear(setYears, set) {
+    if (!setYears || !set) return 0;
+    const key = normSet(set);
+    if (setYears.has(key)) return setYears.get(key);
+    if (setYears.memo && setYears.memo.has(key)) return setYears.memo.get(key);
+    const want = setTokens(set);
+    let best = 0, bestScore = 0, tie = false;
+    for (const g of setYears.groups || []) {
+      let inter = 0;
+      for (const t of want) if (g.tokens.has(t)) inter++;
+      if (!inter) continue;
+      const score = inter / (want.size + g.tokens.size - inter);
+      if (score > bestScore + 1e-9) {
+        bestScore = score;
+        best = g.year;
+        tie = false;
+      } else if (Math.abs(score - bestScore) <= 1e-9 && g.year !== best) tie = true;
+    }
+    const y = bestScore >= 0.3 && !tie ? best : 0;
+    if (setYears.memo) setYears.memo.set(key, y);
+    return y;
+  }
+  function yearOf(v) {
+    const m = String(v || "").match(/(19|20)\d{2}/);
+    return m ? parseInt(m[0], 10) : 0;
+  }
+  function stockYear(item, setYears) {
+    if (!item) return 0;
+    const slabYear = yearOf(item.year);
+    if (slabYear) return slabYear;
+    const rel = yearOf(item.releaseDate);
+    if (rel) return rel;
+    const y = lookupSetYear(setYears, item.set);
+    if (y) return y;
+    return 0;
+  }
+  var byName = (a, b) => String(a.cardName || "").localeCompare(String(b.cardName || ""), void 0, { sensitivity: "base" }) || String(a.set || "").localeCompare(String(b.set || "")) || String(a.cardNumber || "").localeCompare(String(b.cardNumber || ""), void 0, { numeric: true });
+  function sortStock(items, sortId, ctx = {}) {
+    const rows = (items || []).map((it, i) => ({
+      it,
+      i,
+      unit: stockMarketValue(it).cents,
+      listed: stockListedValue(it).cents,
+      year: stockYear(it, ctx.setYears),
+      graded: isGraded(it)
+    }));
+    const valueDesc = (a, b) => (b.unit > 0) - (a.unit > 0) || b.unit - a.unit;
+    const yearCmp = (dir) => (a, b) => {
+      if (!a.year && !b.year) return 0;
+      if (!a.year) return 1;
+      if (!b.year) return -1;
+      return dir * (a.year - b.year);
+    };
+    let cmp;
+    switch (sortId) {
+      case "year-desc":
+        cmp = (a, b) => yearCmp(-1)(a, b) || valueDesc(a, b) || byName(a.it, b.it);
+        break;
+      case "year-asc":
+        cmp = (a, b) => yearCmp(1)(a, b) || valueDesc(a, b) || byName(a.it, b.it);
+        break;
+      case "value-desc":
+        cmp = (a, b) => valueDesc(a, b) || byName(a.it, b.it);
+        break;
+      case "value-asc":
+        cmp = (a, b) => (b.unit > 0) - (a.unit > 0) || a.unit - b.unit || byName(a.it, b.it);
+        break;
+      case "listed-desc":
+        cmp = (a, b) => (b.listed > 0) - (a.listed > 0) || b.listed - a.listed || byName(a.it, b.it);
+        break;
+      case "listed-asc":
+        cmp = (a, b) => (b.listed > 0) - (a.listed > 0) || a.listed - b.listed || byName(a.it, b.it);
+        break;
+      case "graded-first":
+        cmp = (a, b) => b.graded - a.graded || valueDesc(a, b) || byName(a.it, b.it);
+        break;
+      case "raw-first":
+        cmp = (a, b) => a.graded - b.graded || valueDesc(a, b) || byName(a.it, b.it);
+        break;
+      default:
+        cmp = (a, b) => byName(a.it, b.it);
+    }
+    rows.sort((a, b) => cmp(a, b) || a.i - b.i);
+    return rows.map((r) => r.it);
+  }
+  function stockYears(items, setYears) {
+    const s = /* @__PURE__ */ new Set();
+    for (const it of items || []) {
+      const y = stockYear(it, setYears);
+      if (y) s.add(y);
+    }
+    return [...s].sort((a, b) => b - a);
+  }
+  function filterStockByYear(items, year, setYears) {
+    if (!year) return (items || []).slice();
+    return (items || []).filter((it) => {
+      const y = stockYear(it, setYears);
+      return year === "unknown" ? !y : String(y) === String(year);
+    });
+  }
+  function stockTotals(items) {
+    let marketCents = 0, listedCents = 0, cards = 0;
+    let unpricedItems = 0, unpricedCards = 0, unlistedItems = 0;
+    let conditionAdjusted = 0, gradedManual = 0;
+    for (const it of items || []) {
+      const qty = Math.max(0, Number(it.qty) || 0);
+      const m = stockMarketValue(it);
+      const l = stockListedValue(it);
+      cards += qty;
+      marketCents += m.cents * qty;
+      listedCents += l.cents * qty;
+      if (!(m.cents > 0)) {
+        unpricedItems++;
+        unpricedCards += qty;
+      }
+      if (m.source === "market-condition") conditionAdjusted++;
+      if (isGraded(it)) gradedManual++;
+      if (!(l.cents > 0)) unlistedItems++;
+    }
+    return {
+      marketCents,
+      listedCents,
+      valueCents: marketCents,
+      cards,
+      items: (items || []).length,
+      unpricedItems,
+      unpricedCards,
+      unlistedItems,
+      conditionAdjusted,
+      gradedManual
+    };
+  }
+  function readStockPrefs(storage) {
+    let sort = DEFAULT_STOCK_SORT, year = "";
+    try {
+      const s = storage && storage.getItem(STOCK_SORT_KEY);
+      if (s && STOCK_SORTS.some((o) => o.id === s)) sort = s;
+      year = storage && storage.getItem(STOCK_YEAR_KEY) || "";
+    } catch {
+    }
+    return { sort, year };
+  }
+
+  // js/config.js
+  var SUPABASE_URL = "https://ncsqxxnfwsgknwoweill.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jc3F4eG5md3Nna253b3dlaWxsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNDAwMDcsImV4cCI6MjExMTgxNjAwN30.LePp2RtJ42PxF-WjmmxuIUWRLw2twNN7EKTt3R4tCt4";
+  function cloudConfigured(url = SUPABASE_URL, key = SUPABASE_ANON_KEY) {
+    return /^https:\/\/[a-z0-9-]+\.supabase\.(co|in)\/?$/i.test(String(url || "").trim()) && !/YOUR-/i.test(url + key) && String(key || "").length > 20;
+  }
+
+  // js/push.js
+  var VAPID_PUBLIC_KEY = "BPsaL2sH5ts4UKbwGAYMZkbv2hW6XCgmNchhlzEY1GCWC2oFtZgAqYzjbJTnyVnKtArEKLN5XliJ_94m7BDyzdg";
+  function pushSupported() {
+    return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  }
+  function isIos() {
+    const ua = navigator.userAgent || "";
+    return /iPad|iPhone|iPod/.test(ua) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  }
+  function isStandalone() {
+    return window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  }
+  function b64ToBytes(b64) {
+    const pad = "=".repeat((4 - b64.length % 4) % 4);
+    const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  }
+  async function currentSubscription() {
+    if (!pushSupported()) return null;
+    const reg = await navigator.serviceWorker.ready;
+    return reg.pushManager.getSubscription();
+  }
+  async function subscribe() {
+    if (!pushSupported()) {
+      if (isIos() && !isStandalone()) return { ok: false, reason: "On iPhone, add VendorFriendly to your Home Screen first (iOS 16.4+), then turn this on from the installed app." };
+      return { ok: false, reason: "This browser doesn\u2019t support push notifications." };
+    }
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") return { ok: false, reason: perm === "denied" ? "Notifications are blocked for this site. Allow them in your browser or phone settings." : "Notification permission wasn\u2019t granted." };
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) });
+    }
+    return { ok: true, subscription: sub };
+  }
+  function subscriptionRow(sub, userId2) {
+    const j = sub.toJSON();
+    return { user_id: userId2, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, enabled: true, user_agent: (navigator.userAgent || "").slice(0, 200), updated_at: (/* @__PURE__ */ new Date()).toISOString() };
+  }
+  async function saveSubscription(client2, sub, userId2) {
+    const row = subscriptionRow(sub, userId2);
+    const { error } = await client2.from("vf_push_subscriptions").upsert(row, { onConflict: "endpoint" });
+    return error ? error.message : null;
+  }
+  async function disableSubscription(client2, sub) {
+    if (!sub) return null;
+    const { error } = await client2.from("vf_push_subscriptions").update({ enabled: false, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("endpoint", sub.endpoint);
+    try {
+      await sub.unsubscribe();
+    } catch {
+    }
+    return error ? error.message : null;
+  }
+  async function sendTestPush(client2) {
+    const { data: sess } = await client2.auth.getSession();
+    const token = sess && sess.session && sess.session.access_token;
+    if (!token) return { error: "Sign in to your account to send a test notification." };
+    try {
+      const res = await fetch(SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/vf-show-reminders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ test: true })
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: out.error || "Test notification failed (" + res.status + ")." };
+      return out;
+    } catch {
+      return { error: "Couldn\u2019t reach the reminder service. Check your connection." };
+    }
+  }
+
   // js/slabui.js
   var $3 = (sel, root) => (root || document).querySelector(sel);
   function esc3(s) {
@@ -11713,13 +12012,6 @@ ${xref}
     });
   }
 
-  // js/config.js
-  var SUPABASE_URL = "https://ncsqxxnfwsgknwoweill.supabase.co";
-  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jc3F4eG5md3Nna253b3dlaWxsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNDAwMDcsImV4cCI6MjExMTgxNjAwN30.LePp2RtJ42PxF-WjmmxuIUWRLw2twNN7EKTt3R4tCt4";
-  function cloudConfigured(url = SUPABASE_URL, key = SUPABASE_ANON_KEY) {
-    return /^https:\/\/[a-z0-9-]+\.supabase\.(co|in)\/?$/i.test(String(url || "").trim()) && !/YOUR-/i.test(url + key) && String(key || "").length > 20;
-  }
-
   // js/cloud.js
   var CloudError = class extends Error {
     constructor(message, { status = 0, code = "", network = false, authLost = false } = {}) {
@@ -12244,7 +12536,7 @@ ${xref}
     if (/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|YaBrowser|Brave|FBAN|FBAV|Instagram|Line\/|Snapchat|MicroMessenger|Twitter/i.test(ua)) return false;
     return /Version\/[\d.]+/.test(ua) && /Safari\//.test(ua);
   }
-  function isStandalone(env) {
+  function isStandalone2(env) {
     if (env.navStandalone === true) return true;
     const mm = env.matchMedia;
     if (typeof mm === "function") {
@@ -12281,13 +12573,13 @@ ${xref}
     return Number.isFinite(until) && until > (env.now ?? Date.now());
   }
   function installMode(env) {
-    if (isStandalone(env)) return "installed";
+    if (isStandalone2(env)) return "installed";
     if (env.hasPrompt) return "native";
     if (isIOS(env)) return isIOSSafari(env) ? "ios-safari" : "ios-other";
     return "manual";
   }
   function allowedHere(env) {
-    if (isStandalone(env)) return false;
+    if (isStandalone2(env)) return false;
     if (isShareView(env)) return false;
     if (isLocalhost(env) && store2(env, KEY_TEST) !== "1") return false;
     return true;
@@ -15588,11 +15880,69 @@ ${xref}
       <button type="button" class="btn btn-danger" id="delete-entry">Delete</button>
     </div>`;
   }
+  var stockSetYears = null;
+  var stockSetYearsLoading = null;
+  function loadStockSetYears() {
+    if (stockSetYears || stockSetYearsLoading) return stockSetYearsLoading;
+    stockSetYearsLoading = fetch(new URL("prices/index.json", location.href).href, { cache: "no-cache" }).then((r) => r.ok ? r.json() : null).then((idx) => {
+      stockSetYears = setYearIndex(idx && idx.groups);
+      if ((location.hash || "").replace(/^#/, "").split("?")[0].replace(/\/$/, "") === "/stock") render();
+    }).catch(() => {
+      stockSetYears = /* @__PURE__ */ new Map();
+    }).finally(() => {
+      stockSetYearsLoading = null;
+    });
+    return stockSetYearsLoading;
+  }
+  function stockPrefs() {
+    let ls2 = null;
+    try {
+      ls2 = localStorage;
+    } catch {
+    }
+    return readStockPrefs(ls2);
+  }
+  function stockSummaryHtml(totals, filteredLabel) {
+    const notes = [];
+    if (totals.unpricedItems) notes.push(`${totals.unpricedItems} item${totals.unpricedItems === 1 ? "" : "s"} without a market value`);
+    if (totals.unlistedItems) notes.push(`${totals.unlistedItems} without a listed price`);
+    return `<section class="stock-summary card" id="stock-summary" aria-label="Inventory summary">
+      <p class="lbl stock-summary-label">${filteredLabel ? "Inventory totals \xB7 " + esc10(filteredLabel) : "Inventory totals"}</p>
+      <div class="stock-summary-values">
+        <div><span class="lbl">Market value</span><strong class="stock-total" id="stock-total-market">${formatMoney(totals.marketCents)}</strong></div>
+        <div><span class="lbl">Listed price</span><strong class="stock-total" id="stock-total-listed">${formatMoney(totals.listedCents)}</strong></div>
+      </div>
+      <div class="stock-summary-counts">
+        <span><strong id="stock-total-cards">${totals.cards}</strong> card${totals.cards === 1 ? "" : "s"}</span>
+        <span><strong id="stock-total-items">${totals.items}</strong> item${totals.items === 1 ? "" : "s"}</span>
+      </div>
+      <p class="hint">Totals = price \xD7 quantity.${totals.conditionAdjusted ? ` ${totals.conditionAdjusted} raw item${totals.conditionAdjusted === 1 ? " is" : "s are"} adjusted for condition from the Near Mint market price.` : ""}</p>
+      ${notes.length ? `<p class="hint stock-unpriced">${esc10(notes.join(" \xB7 "))}, counted as $0.</p>` : ""}
+    </section>`;
+  }
   function viewStock() {
-    const rows = state.inventory.slice().sort((a, b) => (a.cardName || "").localeCompare(b.cardName || ""));
+    loadStockSetYears();
+    const prefs = stockPrefs();
+    const years = stockYears(state.inventory, stockSetYears);
+    const hasUnknown = state.inventory.some((i) => !stockYear(i, stockSetYears));
+    let year = prefs.year;
+    if (year && year !== "unknown" && !years.includes(Number(year))) year = "";
+    if (year === "unknown" && !hasUnknown) year = "";
+    const filtered = filterStockByYear(state.inventory, year, stockSetYears);
+    const rows = sortStock(filtered, prefs.sort, { setYears: stockSetYears });
+    const totals = stockTotals(filtered);
+    const filteredLabel = year ? year === "unknown" ? "year unknown" : "year " + year : "";
+    const sortOpts = STOCK_SORTS.map((o) => `<option value="${o.id}"${o.id === prefs.sort ? " selected" : ""}>${esc10(o.label)}</option>`).join("");
+    const yearOpts = [`<option value="">All years</option>`].concat(years.map((y) => `<option value="${y}"${String(y) === year ? " selected" : ""}>${y}</option>`)).concat(hasUnknown ? [`<option value="unknown"${year === "unknown" ? " selected" : ""}>Year unknown</option>`] : []).join("");
+    const emptyMsg = state.inventory.length ? `<div class="empty"><p>No stock from ${esc10(filteredLabel)}.</p></div>` : `<div class="empty"><p>No inventory yet. Scan a card, add one by hand, or check \u201CAdd to inventory\u201D when you log a buy.</p></div>`;
     return `<div class="spread"><h1 style="margin:0">Stock</h1>
       <span class="row" style="gap:8px"><a class="btn btn-primary" href="#/stock/new">Add card</a></span></div>
-    ${state.inventory.some((i) => i.apiId) ? `<div class="row" style="gap:8px;margin-top:10px;align-items:center"><button type="button" class="btn" id="refresh-market">Refresh TCGplayer prices</button><span class="hint" id="refresh-market-msg" role="status"></span></div>` : ""}
+    ${stockSummaryHtml(totals, filteredLabel)}
+    <div class="stock-controls">
+      <label class="field"><span class="lbl">Sort</span><select id="stock-sort">${sortOpts}</select></label>
+      <label class="field"><span class="lbl">Year</span><select id="stock-year">${yearOpts}</select></label>
+    </div>
+    ${state.inventory.length ? `<div class="row" style="gap:8px;margin-top:10px;align-items:center"><button type="button" class="btn" id="refresh-market">Refresh prices</button><span class="hint stock-price-note">Raw cards: TCGplayer market by printing, adjusted for condition (estimated). Graded slabs: manual.</span><span class="hint" id="refresh-market-msg" role="status"></span></div>` : ""}
     ${(() => {
       const n = pendingCount();
       return n ? `<div class="help scan-pending" role="status"><strong>${n === 1 ? "1 scanned card is" : n + " scanned cards are"} waiting.</strong> They are not in your stock yet. <button type="button" class="btn btn-primary" id="scan-resume">Review and add</button></div>` : "";
@@ -15601,29 +15951,55 @@ ${xref}
       <button type="button" class="btn btn-accent" id="scan-stock" style="flex:1">Scan cards</button>
       <button type="button" class="btn btn-accent" id="scan-slab" style="flex:1">Scan slab</button>
     </div>
-    <div class="list" style="margin-top:12px">${rows.length ? rows.map((i) => `
-      <a class="item" href="#/stock/${esc10(i.id)}">
+    <div class="list" style="margin-top:12px" id="stock-list">${rows.length ? rows.map((i) => {
+      const y = stockYear(i, stockSetYears);
+      const m = stockMarketValue(i);
+      const lv = stockListedValue(i);
+      return `<div class="stock-row">
+      <a class="item" href="#/stock/${esc10(i.id)}" data-stock-id="${esc10(i.id)}">
         ${safeImg3(i.imageUrl) ? `<img class="thumb" alt="" src="${esc10(safeImg3(i.imageUrl))}">` : `<div class="thumb ph">Card</div>`}
         <div class="meta"><h3>${esc10(i.cardName || "Untitled")}</h3>
           <p>${esc10([i.set, i.cardNumber ? "#" + i.cardNumber : "", i.grader ? "" : i.condition].filter(Boolean).join(" \xB7 "))} \xB7 ${i.qty} on hand</p>
-          <p class="tags">${i.grader && i.grade ? `<span class="tag tag-grade">${esc10(gradeBadge(i))}</span>` : ""}${i.variant ? `<span class="tag">${esc10(i.variant)}</span>` : ""}${i.acquisition === "trade" ? `<span class="tag tag-trade">Trade</span>` : ""}<span class="tag${normalizeLanguage(i.language) === "English" ? "" : " tag-alt"}">${esc10(normalizeLanguage(i.language))}</span></p></div>
-        <span class="money">${formatMoney(i.listPriceCents)}${i.tcgplayerMarketCents ? `<br><small class="${isStalePrice(i.tcgplayerUpdatedAt) ? "scan-price-warn" : "hint"}">mkt ${esc10(formatMoney(i.tcgplayerMarketCents))}${i.tcgplayerUpdatedAt ? " \xB7 " + esc10(String(i.tcgplayerUpdatedAt).slice(5).replace("/", "-")) : ""}${isStalePrice(i.tcgplayerUpdatedAt) ? " old" : ""}</small>` : ""}</span>
-      </a>`).join("") : `<div class="empty"><p>No inventory yet. Scan a card, add one by hand, or check \u201CAdd to inventory\u201D when you log a buy.</p></div>`}</div>`;
+          <p class="tags">${i.grader && i.grade ? `<span class="tag tag-grade">${esc10(gradeBadge(i))}</span>` : ""}${i.variant ? `<span class="tag">${esc10(i.variant)}</span>` : ""}${y ? `<span class="tag tag-year">${y}</span>` : ""}${i.acquisition === "trade" ? `<span class="tag tag-trade">Trade</span>` : ""}<span class="tag${normalizeLanguage(i.language) === "English" ? "" : " tag-alt"}">${esc10(normalizeLanguage(i.language))}</span></p></div>
+        <span class="money stock-prices">
+          <span class="stock-mkt" data-market>Mkt <strong>${m.cents > 0 ? esc10(formatMoney(m.cents)) : "\u2014"}</strong></span>
+          <span class="stock-lst" data-listed>Listed <strong>${lv.cents > 0 ? esc10(formatMoney(lv.cents)) : "\u2014"}</strong></span>
+          ${isGraded(i) ? `<small class="hint stock-manual">manual${i.valuation && i.valuation.scannedAt ? " \xB7 " + esc10(String(i.valuation.scannedAt).slice(0, 10)) : ""}</small>` : i.tcgplayerUpdatedAt ? `<small class="${isStalePrice(i.tcgplayerUpdatedAt) ? "scan-price-warn" : "hint"}">${esc10(asOfLabel(i.tcgplayerUpdatedAt))}${m.source === "market-condition" ? " \xB7 " + esc10(i.condition || "") + " est." : ""}</small>` : m.source === "market-condition" ? `<small class="hint">${esc10(i.condition || "")} est.</small>` : ""}
+        </span>
+      </a>
+      <div class="stock-row-actions">
+        ${isGraded(i) ? `<a class="btn btn-sm" href="#/stock/${esc10(i.id)}">Edit value (manual)</a>` : `<button type="button" class="btn btn-sm" data-refresh-one="${esc10(i.id)}">Refresh price</button>`}
+      </div></div>`;
+    }).join("") : emptyMsg}</div>`;
   }
-  async function refreshMarketPrices() {
+  async function refreshMarketPrices(onlyId) {
+    const msg = () => $7("#refresh-market-msg");
     const btn = $7("#refresh-market");
-    const msg = $7("#refresh-market-msg");
-    const items = state.inventory.filter((i) => i.apiId && !i.grader);
-    if (!items.length) {
-      if (msg) msg.textContent = "No catalog-matched raw cards to price.";
+    const raw = state.inventory.filter((i) => !isGraded(i) && (!onlyId || i.id === onlyId));
+    const gradedSkipped = onlyId ? 0 : state.inventory.filter((i) => isGraded(i)).length;
+    const setMsg = (text) => {
+      const m = msg();
+      if (m) m.textContent = text;
+    };
+    if (!raw.length) {
+      setMsg(onlyId ? "Graded slabs are priced manually." : "No raw cards to refresh. Graded slabs are priced manually.");
       return;
     }
-    btn.disabled = true;
-    if (msg) msg.textContent = "Getting prices\u2026";
-    const { byId, error } = await fetchMarketPrices(items.map((i) => i.apiId));
-    let changed = 0;
-    let missing = 0;
-    for (const it of items) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setMsg("You\u2019re offline. Prices can\u2019t be refreshed until you\u2019re back online. Saved prices are unchanged.");
+      return;
+    }
+    const withId = raw.filter((i) => i.apiId);
+    if (btn) btn.disabled = true;
+    setMsg("Getting TCGplayer prices\u2026");
+    let byId = {}, error = null;
+    try {
+      ({ byId, error } = await fetchMarketPrices(withId.map((i) => i.apiId)));
+    } catch {
+      error = "Couldn\u2019t reach the price service. Check your connection and try again.";
+    }
+    let changed = 0, missing = raw.length - withId.length;
+    for (const it of withId) {
       const card = byId[it.apiId];
       if (!card) {
         missing++;
@@ -15631,7 +16007,7 @@ ${xref}
       }
       const sv = splitVariant(it.variant);
       const ref = sv.finish || sv.print ? tcgReference(card, sv.finish, sv.print) : defaultReference(card);
-      if (!ref.marketCents) {
+      if (!ref || !ref.marketCents) {
         missing++;
         continue;
       }
@@ -15639,13 +16015,22 @@ ${xref}
       if (ref.marketCents !== it.tcgplayerMarketCents || at !== it.tcgplayerUpdatedAt) {
         await putInventoryItem({ ...it, tcgplayerMarketCents: ref.marketCents, tcgplayerPriceKey: ref.priceKey, tcgplayerUpdatedAt: at, tcgplayerSource: ref.sourceId, tcgplayerUrl: ref.url || it.tcgplayerUrl });
         changed++;
+      } else {
+        changed++;
       }
     }
     await refresh();
     render();
-    const newest = items.map((it) => byId[it.apiId] ? tcgReference(byId[it.apiId], splitVariant(it.variant).finish, splitVariant(it.variant).print).updatedAt : "").filter(Boolean).sort().pop();
-    const m = $7("#refresh-market-msg");
-    if (m) m.textContent = (newest && isStalePrice(newest) ? `The price source's newest data is ${asOfLabel(newest)}: it has not updated recently. ` : "") + error && !changed ? error : `Updated ${changed} card${changed === 1 ? "" : "s"}.${missing ? " " + missing + " had no TCGplayer price." : ""}${error ? " " + error : ""}`;
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+    const parts = [];
+    if (error && !Object.keys(byId).length) parts.push(offline ? "You\u2019re offline. Prices can\u2019t be refreshed until you\u2019re back online. Saved prices are unchanged." : error);
+    else {
+      parts.push(`Refreshed ${changed} raw card${changed === 1 ? "" : "s"} from TCGplayer market (by printing; condition adjustment is an estimate).`);
+      if (missing) parts.push(`${missing} had no TCGplayer match.`);
+      if (gradedSkipped) parts.push(`${gradedSkipped} graded slab${gradedSkipped === 1 ? "" : "s"} skipped (manual).`);
+      if (error) parts.push(error);
+    }
+    setMsg(parts.join(" "));
   }
   function startSlabScanFromStock() {
     openSlabScanner({
@@ -15675,7 +16060,25 @@ ${xref}
     });
   }
   function bindStock() {
-    $7("#refresh-market")?.addEventListener("click", refreshMarketPrices);
+    $7("#stock-sort")?.addEventListener("change", (e) => {
+      try {
+        localStorage.setItem(STOCK_SORT_KEY, e.target.value);
+      } catch {
+      }
+      render();
+    });
+    $7("#stock-year")?.addEventListener("change", (e) => {
+      try {
+        localStorage.setItem(STOCK_YEAR_KEY, e.target.value);
+      } catch {
+      }
+      render();
+    });
+    $7("#refresh-market")?.addEventListener("click", () => refreshMarketPrices());
+    $$("[data-refresh-one]").forEach((b) => b.addEventListener("click", (e) => {
+      e.preventDefault();
+      refreshMarketPrices(b.dataset.refreshOne);
+    }));
     $7("#scan-slab")?.addEventListener("click", startSlabScanFromStock);
     $7("#scan-stock")?.addEventListener("click", () => openBatchScan("scan"));
     $7("#scan-resume")?.addEventListener("click", () => openBatchScan("review"));
@@ -16023,6 +16426,19 @@ ${xref}
         </div>
         <button type="button" class="switch" id="round-switch" role="switch" aria-checked="${s.roundListUp !== false ? "true" : "false"}"><i></i></button>
       </div>
+      <h2>Show re-price reminders</h2>
+      <div class="toggle">
+        <div>
+          <strong>Show re-price reminders</strong>
+          <p class="hint" style="margin:4px 0 0">Get a phone notification 12 hours before each upcoming show: \u201CShow tomorrow: &lt;name&gt; at &lt;time&gt;. Time to re-price your cards.\u201D Tap it to open Stock. Needs your account signed in on this device.</p>
+          <p class="hint" style="margin:4px 0 0">iPhone: install VendorFriendly to your Home Screen first (iOS 16.4+). Android Chrome works in the browser or installed.</p>
+        </div>
+        <button type="button" class="switch" id="reminder-switch" role="switch" aria-checked="false"><i></i></button>
+      </div>
+      <div class="row" style="gap:8px;align-items:center">
+        <button type="button" class="btn" id="reminder-test">Send test notification</button>
+        <span class="hint" id="reminder-msg" role="status"></span>
+      </div>
       <h2>Card reader fees</h2>
       <p class="hint">Card sales are taken on a reader such as Square or PayPal Zettle. When you mark a sale as Card, VendorFriendly logs an estimated processing fee as an expense. These figures are an editable placeholder \u2014 match them to your reader.</p>
       <div class="grid-2">
@@ -16054,7 +16470,71 @@ ${xref}
     </form>
     ${tokenSettingsHtml()}`;
   }
+  async function syncReminderSwitch() {
+    const sw = $7("#reminder-switch");
+    if (!sw) return;
+    let on = false;
+    try {
+      const sub = await currentSubscription();
+      on = !!sub && Notification.permission === "granted";
+    } catch {
+    }
+    sw.setAttribute("aria-checked", on ? "true" : "false");
+  }
+  function bindReminderSettings() {
+    const sw = $7("#reminder-switch");
+    const msg = $7("#reminder-msg");
+    const say = (t) => {
+      if (msg) msg.textContent = t;
+    };
+    syncReminderSwitch();
+    sw?.addEventListener("click", async () => {
+      const on = sw.getAttribute("aria-checked") === "true";
+      const client2 = cloudClient && cloudClient();
+      const uid2 = userId && userId();
+      if (!client2 || !uid2) {
+        say("Sign in to your account first so reminders can reach this phone.");
+        return;
+      }
+      if (on) {
+        const sub = await currentSubscription();
+        const err = await disableSubscription(client2, sub);
+        sw.setAttribute("aria-checked", "false");
+        say(err ? "Turned off on this phone, but the server said: " + err : "Reminders off on this phone.");
+        return;
+      }
+      try {
+        const r = await subscribe();
+        if (!r.ok) {
+          say(r.reason);
+          return;
+        }
+        const err = await saveSubscription(client2, r.subscription, uid2);
+        if (err) {
+          say("Couldn\u2019t save this phone for reminders: " + err);
+          return;
+        }
+        sw.setAttribute("aria-checked", "true");
+        say("Reminders on. You\u2019ll get one 12 hours before each upcoming show.");
+      } catch (e) {
+        say("Couldn\u2019t turn on notifications: " + (e && e.message ? e.message : e));
+      }
+    });
+    $7("#reminder-test")?.addEventListener("click", async () => {
+      const client2 = cloudClient && cloudClient();
+      if (!client2) {
+        say("Sign in to your account to send a test notification.");
+        return;
+      }
+      say("Sending test\u2026");
+      const out = await sendTestPush(client2);
+      if (out.error) say(out.error);
+      else if (!out.devices) say("No phone is subscribed yet. Turn on Show re-price reminders first.");
+      else say(out.sent ? "Test sent. Check your notifications." : "Test couldn\u2019t be delivered to this phone.");
+    });
+  }
   function bindSettings2() {
+    bindReminderSettings();
     accountCardHtml().then((html) => {
       const slot = $7("#account-slot");
       if (!slot || !html) return;
