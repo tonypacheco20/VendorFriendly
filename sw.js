@@ -1,5 +1,5 @@
 /* VendorFriendly service worker — versioned cache, offline-first shell. */
-const CACHE = "vendorfriendly-pwa-v20";
+const CACHE = "vendorfriendly-pwa-v21";
 const OCR_CACHE = "vendorfriendly-ocr-v1"; // scanner library from jsdelivr; survives app cache bumps
 const PRICES_CACHE = "vendorfriendly-prices-v1"; // prices/*.json: network-first, last copy kept for offline
 const ASSETS = [
@@ -80,13 +80,25 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // v21: SEO files and the static About page are always fetched fresh from the network (offline: last copy if any).
+  // They never touch the cached app shell.
+  if (/\/(robots\.txt|sitemap\.xml|about\.html|og-image\.png)$/i.test(url.pathname)) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => { putInCache(req, res); return res; })
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || Response.error()))
+    );
+    return;
+  }
+
   // Navigations: network-first, fall back to the cached app shell.
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)
         .then((res) => {
           putInCache(req, res);
-          if (res && res.ok) putInCache("./index.html", res);
+          // v21: only the app itself refreshes the cached shell (not about.html or other pages).
+          if (res && res.ok && isIndexRequest(url)) putInCache("./index.html", res);
           return res;
         })
         .catch(() =>

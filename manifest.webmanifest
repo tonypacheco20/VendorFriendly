@@ -1,7 +1,7 @@
 {
   "name": "VendorFriendly",
   "short_name": "VendorFriendly",
-  "description": "Show-table books and a simple point of sale for card vendors and resellers.",
+  "description": "Free app for Pokémon card vendors: stock with market and listed prices, card scanner, PSA slab lookup, sales and Ledger, shows, and profit.",
   "id": "./",
   "lang": "en-US",
   "start_url": "./",
