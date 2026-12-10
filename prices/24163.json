@@ -1,17 +1,17 @@
-{"g":24163,"n":"McDonald's Promos 2024","a":"M24","u":"2026-12-09T20:06:35Z","m":"2026-07-18T03:03:38.667","o":[615609],"c":[
-[614370,"Charizard","001/015","Promo",{"Normal":[300,199,289,9695,899]}],
-[614371,"Pikachu","002/015","Promo",{"Holofoil":[384,299,422,15000,null]}],
-[614372,"Miraidon","003/015","Promo",{"Holofoil":[57,1,64,1956,null]}],
+{"g":24163,"n":"McDonald's Promos 2024","a":"M24","u":"2026-12-10T20:05:21Z","m":"2026-07-18T03:03:38.667","o":[615609],"c":[
+[614370,"Charizard","001/015","Promo",{"Normal":[317,199,296,9695,899]}],
+[614371,"Pikachu","002/015","Promo",{"Holofoil":[384,299,415,15000,384]}],
+[614372,"Miraidon","003/015","Promo",{"Holofoil":[64,1,63,1956,null]}],
 [614373,"Jigglypuff","004/015","Promo",{"Normal":[29,1,30,1956,null]}],
-[614374,"Hatenna","005/015","Promo",{"Normal":[23,1,25,1956,null]}],
+[614374,"Hatenna","005/015","Promo",{"Normal":[24,1,25,1956,null]}],
 [614375,"Dragapult","006/015","Promo",{"Normal":[33,1,30,2000,null]}],
-[614376,"Quagsire","007/015","Promo",{"Normal":[25,4,25,1956,null]}],
+[614376,"Quagsire","007/015","Promo",{"Normal":[25,4,26,1956,null]}],
 [614377,"Koraidon","008/015","Promo",{"Holofoil":[47,1,50,2000,null]}],
-[614378,"Umbreon","009/015","Promo",{"Normal":[141,48,157,6000,null]}],
-[614379,"Hydreigon","010/015","Promo",{"Holofoil":[62,1,64,4800,null]}],
+[614378,"Umbreon","009/015","Promo",{"Normal":[142,48,155,6000,null]}],
+[614379,"Hydreigon","010/015","Promo",{"Holofoil":[62,1,65,4800,null]}],
 [614380,"Roaring Moon","011/015","Promo",{"Holofoil":[56,25,62,1956,null]}],
-[614381,"Dragonite","012/015","Promo",{"Holofoil":[488,347,588,98783,null]}],
-[614382,"Eevee","013/015","Promo",{"Normal":[46,10,48,1956,null]}],
-[614383,"Rayquaza","014/015","Promo",{"Normal":[151,100,154,1956,null]}],
+[614381,"Dragonite","012/015","Promo",{"Holofoil":[491,347,584,98783,540]}],
+[614382,"Eevee","013/015","Promo",{"Normal":[44,10,48,1956,null]}],
+[614383,"Rayquaza","014/015","Promo",{"Normal":[152,100,154,1956,null]}],
 [614384,"Drampa","015/015","Promo",{"Holofoil":[84,39,99,1956,null]}]
 ]}
