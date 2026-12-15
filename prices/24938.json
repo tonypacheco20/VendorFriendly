@@ -1,17 +1,17 @@
-{"g":24938,"n":"McDonald's Promos 2026","a":"M26","u":"2026-12-14T20:06:31Z","m":"2026-11-18T22:10:49.187","o":[],"c":[
-[730416,"Decidueye","001/015","Promo",{"Normal":[37,8,43,999,null]}],
-[730417,"Chandelure","002/015","Promo",{"Holofoil":[45,5,61,5000,null]}],
-[730418,"Palafin","003/015","Promo",{"Holofoil":[30,5,49,1999,null]}],
-[730419,"Pikachu","004/015","Promo",{"Holofoil":[320,250,405,2999,null]}],
-[730420,"Mimikyu","005/015","Promo",{"Holofoil":[480,325,558,2499,null]}],
-[730421,"Lucario","006/015","Promo",{"Holofoil":[64,15,100,2199,null]}],
-[730422,"Hawlucha","007/015","Promo",{"Normal":[62,15,69,1198,null]}],
-[730423,"Tyranitar","008/015","Promo",{"Holofoil":[102,50,129,1000,null]}],
-[730424,"Absol","009/015","Promo",{"Normal":[69,15,71,1000,null]}],
-[730426,"Zoroark","010/015","Promo",{"Normal":[45,10,50,1500,null]}],
-[730427,"Metagross","011/015","Promo",{"Normal":[52,10,62,999,null]}],
-[730429,"Jirachi","012/015","Promo",{"Holofoil":[204,149,225,1500,null]}],
-[730430,"Eevee","013/015","Promo",{"Normal":[226,100,250,2500,null]}],
-[730431,"Snorlax","014/015","Promo",{"Normal":[177,100,200,1000,null]}],
-[730432,"Wooloo","015/015","Promo",{"Normal":[63,20,75,1025,null]}]
+{"g":24938,"n":"McDonald's Promos 2026","a":"M26","u":"2026-12-15T20:10:36Z","m":"2026-11-18T22:10:49.187","o":[],"c":[
+[730416,"Decidueye","001/015","Promo",{"Normal":[42,8,43,999,null]}],
+[730417,"Chandelure","002/015","Promo",{"Holofoil":[48,5,60,5000,null]}],
+[730418,"Palafin","003/015","Promo",{"Holofoil":[33,5,48,1999,null]}],
+[730419,"Pikachu","004/015","Promo",{"Holofoil":[345,250,415,2999,null]}],
+[730420,"Mimikyu","005/015","Promo",{"Holofoil":[479,375,525,2499,null]}],
+[730421,"Lucario","006/015","Promo",{"Holofoil":[75,15,100,2199,null]}],
+[730422,"Hawlucha","007/015","Promo",{"Normal":[62,10,68,1198,null]}],
+[730423,"Tyranitar","008/015","Promo",{"Holofoil":[105,50,129,1000,null]}],
+[730424,"Absol","009/015","Promo",{"Normal":[91,20,75,1000,null]}],
+[730426,"Zoroark","010/015","Promo",{"Normal":[47,10,50,1500,null]}],
+[730427,"Metagross","011/015","Promo",{"Normal":[44,10,60,999,null]}],
+[730429,"Jirachi","012/015","Promo",{"Holofoil":[207,149,226,1500,null]}],
+[730430,"Eevee","013/015","Promo",{"Normal":[238,100,250,2500,null]}],
+[730431,"Snorlax","014/015","Promo",{"Normal":[208,100,200,800,null]}],
+[730432,"Wooloo","015/015","Promo",{"Normal":[76,20,75,1025,null]}]
 ]}
