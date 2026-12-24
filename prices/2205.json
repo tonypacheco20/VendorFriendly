@@ -1,5 +1,5 @@
-{"g":2205,"n":"Pikachu World Collection Promos","a":"PWCP","u":"2026-12-23T20:06:05Z","m":"2026-12-04T18:56:37.173","o":[161757,215153,215162,215163,215164],"c":[
-[159115,"______'s Pikachu","24","Promo",{"Normal":[31000,35000,57500,79999,null]}],
+{"g":2205,"n":"Pikachu World Collection Promos","a":"PWCP","u":"2026-12-24T20:06:06Z","m":"2026-12-04T18:56:37.173","o":[161757,215153,215162,215163,215164],"c":[
+[159115,"______'s Pikachu","24","Promo",{"Normal":[31000,52000,57500,79999,null]}],
 [161747,"Pikachu (Baby)","27","Promo",{"Normal":[8221,3998,10450,19874,null]}],
 [161748,"Pikachu (Base Set)","58","Promo",{"Normal":[6537,8999,14998,14998,null]}],
 [161749,"Pikachu (Flying)","25","Promo",{"Normal":[4949,4999,6067,7399,null]}],
@@ -7,7 +7,7 @@
 [161751,"Pikachu (Jungle)","60","Promo",{"Normal":[10820,12000,14649,59774,null]}],
 [161752,"Pikachu (Movie)","4","Promo",{"Normal":[5801,3879,5204,5595,null]}],
 [161753,"Pikachu (Snap)","4","Promo",{"Normal":[9266,9300,9550,9800,null]}],
-[161754,"Pikachu (Surfing)","28","Promo",{"Normal":[8166,4950,4983,12474,null]}],
+[161754,"Pikachu (Surfing)","28","Promo",{"Normal":[8166,4950,4983,12472,null]}],
 [215154,"Pikachu (Italian)","PW 2","Promo",{"Holofoil":[13750,14000,30499,46998,null]}],
 [215155,"Pikachu (Korean)","PW 3","Promo",{"Holofoil":[7499,10000,12500,15000,null]}],
 [215156,"Pikachu (Spanish)","PW 4","Promo",{"Holofoil":[10000,20000,20000,20000,null]}],
@@ -15,5 +15,5 @@
 [215158,"Pikachu (German)","PW 6","Promo",{"Holofoil":[9499,10000,25000,40000,null]}],
 [215159,"Pikachu (French)","PW 7","Promo",{"Holofoil":[7500,27498,27499,28699,null]}],
 [215160,"Pikachu (Polish)","PW 8","Promo",{"Holofoil":[10000,34999,36050,100000,null]}],
-[215161,"Pikachu (Portuguese)","PW 9","Promo",{"Holofoil":[15499,12499,13087,86899,null]}]
+[215161,"Pikachu (Portuguese)","PW 9","Promo",{"Holofoil":[15499,12499,13750,86899,null]}]
 ]}
