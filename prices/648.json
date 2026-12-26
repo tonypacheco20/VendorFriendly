@@ -1,20 +1,20 @@
-{"g":648,"n":"Southern Islands","a":"SI","u":"2026-12-25T20:05:55Z","m":"2026-07-11T00:04:03.753","o":[610709],"c":[
+{"g":648,"n":"Southern Islands","a":"SI","u":"2026-12-26T20:05:26Z","m":"2026-07-11T00:04:03.753","o":[610709],"c":[
 [46466,"Mew","01/18","Promo",{"Reverse Holofoil":[69468,49200,72999,99649,72999]}],
-[46467,"Tentacruel","10/18","Promo",{"Normal":[6371,4489,6428,51798,null]}],
+[46467,"Tentacruel","10/18","Promo",{"Normal":[6371,4489,6371,51798,null]}],
 [46468,"Marill","11/18","Promo",{"Reverse Holofoil":[30229,17000,39848,124995,null]}],
-[46469,"Lapras","12/18","Promo",{"Normal":[8355,6300,10499,48598,null]}],
+[46469,"Lapras","12/18","Promo",{"Normal":[8355,6585,10750,48598,null]}],
 [46470,"Exeggutor","13/18","Promo",{"Normal":[4364,2892,5134,22596,null]}],
 [46471,"Slowking","14/18","Promo",{"Reverse Holofoil":[49707,44609,50000,299054,null]}],
-[46472,"Wartortle","15/18","Promo",{"Normal":[8684,6499,11247,59774,null]}],
-[46473,"Lickitung","16/18","Rare",{"Normal":[4415,4143,5749,35836,null]}],
+[46472,"Wartortle","15/18","Promo",{"Normal":[8684,6499,11293,59774,null]}],
+[46473,"Lickitung","16/18","Rare",{"Normal":[4431,4143,5749,35836,null]}],
 [46474,"Vileplume","17/18","Promo",{"Reverse Holofoil":[11483,8099,17500,64769,null]}],
-[46475,"Primeape","18/18","Promo",{"Normal":[4467,3300,4457,39246,null]}],
+[46475,"Primeape","18/18","Promo",{"Normal":[4467,2864,4429,39246,null]}],
 [46476,"Pidgeot","02/18","Promo",{"Normal":[5762,4471,7996,42076,null]}],
 [46477,"Onix","03/18","Promo",{"Normal":[6831,5000,7002,62695,null]}],
-[46478,"Togepi","04/18","Promo",{"Reverse Holofoil":[41332,25199,93999,184718,null]}],
-[46479,"Ivysaur","05/18","Promo",{"Normal":[6511,4900,8498,100960,null]}],
-[46480,"Raticate","06/18","Promo",{"Normal":[4241,2876,4995,8999,4995]}],
-[46481,"Ledyba","07/18","Promo",{"Reverse Holofoil":[8136,5578,8560,56085,null]}],
-[46482,"Jigglypuff","08/18","Promo",{"Normal":[8104,6161,10804,57701,null]}],
-[46483,"Butterfree","09/18","Promo",{"Normal":[5585,3875,6999,100000,33650]}]
+[46478,"Togepi","04/18","Promo",{"Reverse Holofoil":[42415,25199,85049,184718,null]}],
+[46479,"Ivysaur","05/18","Promo",{"Normal":[6511,4900,8304,100960,null]}],
+[46480,"Raticate","06/18","Promo",{"Normal":[4265,2876,4995,8999,4995]}],
+[46481,"Ledyba","07/18","Promo",{"Reverse Holofoil":[8136,5593,8560,56085,null]}],
+[46482,"Jigglypuff","08/18","Promo",{"Normal":[8104,6161,11500,57701,null]}],
+[46483,"Butterfree","09/18","Promo",{"Normal":[5585,3875,6786,100000,33650]}]
 ]}
