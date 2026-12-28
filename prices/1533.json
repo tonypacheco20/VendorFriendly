@@ -1,4 +1,4 @@
-{"g":1533,"n":"XY Trainer Kit: Bisharp & Wigglytuff","a":"PR","u":"2026-12-27T20:05:31Z","m":"2023-03-31T16:31:12.98","o":[97792,98148,98149,98155,98156,98157,98180,98184,98188,98189,283260],"c":[
+{"g":1533,"n":"XY Trainer Kit: Bisharp & Wigglytuff","a":"PR","u":"2026-12-28T20:05:28Z","m":"2023-03-31T16:31:12.98","o":[97792,98148,98149,98155,98156,98157,98180,98184,98188,98189,283260],"c":[
 [98147,"Fletchling","1/30","Common",{"Normal":[647,333,440,4740,null]}],
 [98150,"Metal Energy (#5)","5/30","Common",{"Normal":[null,75,75,499,null]}],
 [98151,"Metal Energy (#6)","6/30","Common",{"Normal":[23,21,21,21,null]}],
@@ -14,7 +14,7 @@
 [98164,"Slakoth (#15)","15/30","Common",{"Normal":[915,1120,2060,2999,null]}],
 [98165,"Bisharp (#16 Non-Holo)","16/30","Common",{"Normal":[85,79,1499,1956,null]}],
 [98166,"Patrat","17/30","Common",{"Normal":[25,20,60,1500,null]}],
-[98167,"Tierno (Bisharp)","19/30","Common",{"Normal":[40,25,39,1962,null]}],
+[98167,"Tierno (Bisharp)","19/30","Common",{"Normal":[40,25,40,1962,null]}],
 [98168,"Trevor (Bisharp)","20/30","Common",{"Normal":[174,75,174,3754,null]}],
 [98169,"Pawniard (#21)","21/30","Common",{"Normal":[65,65,218,1956,null]}],
 [98170,"Doublade (#23)","23/30","Common",{"Normal":[23,49,1500,7920,null]}],
@@ -39,7 +39,7 @@
 [98195,"Clefable (#16)","16/30","Common",{"Normal":[574,326,389,820,null]}],
 [98196,"Potion (#15 - Wigglytuff)","15/30","Common",{"Normal":[null,25,35,1956,null]}],
 [98197,"Potion (#20 - Wigglytuff)","20/30","Common",{"Normal":[81,76,81,1956,null]}],
-[98198,"Swirlix (#18)","18/30","Common",{"Normal":[687,561,3236,4949,null]}],
+[98198,"Swirlix (#18)","18/30","Common",{"Normal":[687,561,1673,4949,null]}],
 [98199,"Clefairy (#19)","19/30","Common",{"Normal":[1225,574,1787,3000,null]}],
 [98200,"Pidgeotto (#23)","23/30","Common",{"Normal":[603,337,450,6056,null]}],
 [98201,"Trevor (Wigglytuff)","24/30","Common",{"Normal":[104,94,190,4294,null]}],
