@@ -1,20 +1,20 @@
-{"g":1450,"n":"POP Series 8","a":"POP","u":"2026-12-29T20:06:10Z","m":"2025-11-20T01:24:25.957","o":[190536],"c":[
-[84100,"Carnivine","007/017","Uncommon",{"Normal":[560,340,581,6199,null],"Reverse Holofoil":[334,630,1065,9999,null]}],
+{"g":1450,"n":"POP Series 8","a":"POP","u":"2026-12-30T20:05:56Z","m":"2025-11-20T01:24:25.957","o":[190536],"c":[
+[84100,"Carnivine","007/017","Uncommon",{"Normal":[560,340,581,6199,null],"Reverse Holofoil":[371,630,1244,9999,null]}],
 [84253,"Cherrim","006/017","Uncommon",{"Normal":[1418,3942,8942,9884,null],"Reverse Holofoil":[1409,5922,14300,129564,null]}],
 [84287,"Chimchar","012/017","Common",{"Normal":[290,150,295,1956,null],"Reverse Holofoil":[4979,1520,1994,2999,null]}],
-[84475,"Croagunk","13/17","Common",{"Normal":[69,34,69,1956,null],"Holofoil":[3197,524,633,2558,null]}],
-[86007,"Happiny","014/017","Common",{"Normal":[1474,1012,2332,15617,null],"Holofoil":[2375,1343,2315,21300,null]}],
-[86049,"Heatran","001/017","Rare",{"Normal":[243,100,237,3264,null],"Holofoil":[520,199,373,4750,null]}],
-[86877,"Lucario","002/017","Rare",{"Normal":[2840,1650,4249,22377,null],"Holofoil":[2729,1510,3960,18265,18265]}],
+[84475,"Croagunk","13/17","Common",{"Normal":[69,34,67,1956,null],"Holofoil":[3197,524,633,2558,null]}],
+[86007,"Happiny","014/017","Common",{"Normal":[1474,1012,2332,15617,null],"Holofoil":[2375,1500,2345,21300,null]}],
+[86049,"Heatran","001/017","Rare",{"Normal":[243,100,237,3264,null],"Holofoil":[520,125,369,4750,null]}],
+[86877,"Lucario","002/017","Rare",{"Normal":[2840,1650,4249,22377,null],"Holofoil":[2729,1510,3917,18265,18265]}],
 [86941,"Luxio","008/017","Uncommon",{"Normal":[1025,1364,3774,9924,null],"Holofoil":[1575,285,1108,1487,null]}],
-[86948,"Luxray","003/017","Rare",{"Normal":[2341,1499,2999,15617,null],"Holofoil":[3495,900,3355,17456,null]}],
+[86948,"Luxray","003/017","Rare",{"Normal":[2341,2335,4400,15617,null],"Holofoil":[3495,900,3495,17456,null]}],
 [87752,"Night Maintenance","009/017","Uncommon",{"Normal":[305,242,312,4341,null]}],
-[88148,"Piplup","015/017","Common",{"Normal":[1808,1180,1824,14696,14696]}],
-[88376,"Probopass","004/017","Rare",{"Normal":[455,51,699,9695,9001],"Holofoil":[654,325,627,7162,null]}],
+[88148,"Piplup","015/017","Common",{"Normal":[1808,1200,1856,14696,14696]}],
+[88376,"Probopass","004/017","Rare",{"Normal":[455,51,699,9695,8999],"Holofoil":[654,325,627,7162,null]}],
 [88594,"Rare Candy","010/017","Uncommon",{"Normal":[743,649,867,7741,null]}],
-[88755,"Riolu","016/017","Common",{"Normal":[582,260,524,15818,15818],"Reverse Holofoil":[4599,2500,2750,4800,null]}],
+[88755,"Riolu","016/017","Common",{"Normal":[582,296,582,15818,15818],"Reverse Holofoil":[4599,2500,2750,4800,null]}],
 [88816,"Roseanne's Research","011/017","Uncommon",{"Normal":[1066,721,4931,8110,null]}],
-[90076,"Turtwig","017/017","Common",{"Normal":[453,300,505,15408,null]}],
+[90076,"Turtwig","017/017","Common",{"Normal":[460,300,524,15408,null]}],
 [90691,"Yanmega","005/017","Rare",{"Normal":[464,240,483,5258,null],"Holofoil":[561,350,475,9695,null]}],
-[616999,"Chimchar (Cracked Ice Holo)","012/017","Common",{"Holofoil":[5750,868,2900,3044,null]}]
+[616999,"Chimchar (Cracked Ice Holo)","012/017","Common",{"Holofoil":[5750,868,1956,3044,null]}]
 ]}
